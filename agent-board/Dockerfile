@@ -4,7 +4,7 @@ COPY LICENSE.md ./
 COPY integrations/ integrations/
 RUN python integrations/plugin-distribution/build_release.py --root /src --output /packages
 
-FROM node:24-bookworm-slim AS frontend
+FROM node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS frontend
 WORKDIR /web
 COPY src/agent-board-web/package*.json ./
 RUN npm ci
@@ -29,6 +29,10 @@ RUN node scripts/build-notices.mjs nuget /notice-input/project.assets.json /noti
 # Pin the refreshed runtime so security fixes cannot regress through a stale local tag.
 # Review this digest on security updates; pinning alone does not keep the image current.
 FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:aac50ceef10391e78a899e3d2ccd00bbafa2dcb56ccf4586cbccf00edb84fc21 AS final
+# Apply the available ICU security fix without changing the tested .NET runtime.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade libicu74=74.2-1ubuntu3.2 \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY LICENSE.md ./LICENSE.md
 COPY --from=backend /out ./

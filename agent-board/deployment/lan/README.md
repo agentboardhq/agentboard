@@ -1,4 +1,19 @@
-# Move the running AgentBoard to another desktop
+# Historical PostgreSQL 17 database-only transfer tool
+
+**Do not use this utility to transfer a current AgentBoard installation.** It supports the
+historical PostgreSQL 17 mount layout only. It exports the app image, database image and
+database dump, but does **not** export attachment bytes or recreate the object-store service.
+A successful database restore therefore does not establish a complete modern board restore.
+The PostgreSQL 19 volume layout is unsupported and must not be forced past the mount check.
+
+For current boards, keep a paired database/blob backup as described in
+[Backups and restores](../../docs/backup.md). For PostgreSQL 17 to 19, follow the
+[separate-volume upgrade runbook](../../docs/postgresql-upgrade.md), including baseline
+adoption on 17 when required. Keep the original data volumes, images and configuration for
+rollback. The historical instructions below are retained to explain existing transfer bundles;
+they are not the current installation or migration procedure.
+
+## Historical bundle format
 
 This package contains the **exact running app and PostgreSQL images**, a consistent
 database snapshot, private deployment settings, checksums and a restore utility.

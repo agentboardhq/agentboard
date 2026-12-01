@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "bundleId": "agentboard-starter",
-  "version": 13,
+  "version": 15,
   "pages": [
     {
       "id": "onboarding",
@@ -158,7 +158,7 @@
         "setup"
       ],
       "file": "local-setup.md",
-      "sha256": "1a120249d69aa3198f36b1ab6300f5fc28500961c0b250ea918a08f03d43a0f5"
+      "sha256": "d22a65eb52c7086b1d01fbd8a9f127db215cd5162a810b1ec27dd97ef1ede0bf"
     },
     {
       "id": "wiki-bundles",

@@ -1,14 +1,15 @@
 # Run from agent-board: docker compose -p <unique> -f tests/wiki-bundle/compose.yaml up --build --abort-on-container-exit --exit-code-from tests
-# Afterwards: same prefix and file, down -v. No production mounts, ports or credentials.
+# Preflight WIKI_TEST_SUBNET with scripts/test-network.py first; use a unique project.
+# Afterwards: same prefix and file, down -v --rmi local. No production mounts, ports or credentials.
 services:
   db:
-    image: postgres:17-bookworm
+    build: ../../deployment/postgres
     environment:
       POSTGRES_DB: wiki_bundle_test
       POSTGRES_USER: wiki_bundle_test
       POSTGRES_PASSWORD: disposable-test-only
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U wiki_bundle_test -d wiki_bundle_test"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U wiki_bundle_test -d wiki_bundle_test"]
       interval: 1s
       timeout: 3s
       retries: 30

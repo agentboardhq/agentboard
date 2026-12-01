@@ -1,19 +1,19 @@
 # Isolated containers and volume; no published ports.
 services:
   db:
-    image: postgres:17-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    build: ./deployment/postgres
     environment:
       POSTGRES_DB: agentboard
       POSTGRES_USER: agentboard
       POSTGRES_PASSWORD: test-database-only
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U agentboard -d agentboard"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U agentboard -d agentboard"]
       interval: 2s
       timeout: 3s
       retries: 20
   blobs:
     # The store compose.yaml runs (#528), so the suite tests what is deployed.
-    image: chrislusf/seaweedfs:4.55@sha256:7ca46aeae2f223b37e5d91593c17ab37738eec6df6ab69b48a0487f7643342b9
+    build: ./deployment/seaweed
     command: ["mini", "-dir=/data"]
     environment:
       AWS_ACCESS_KEY_ID: test-blob-access-key
@@ -53,13 +53,13 @@ services:
   # would depend on which file ran when. So they run against their own board, on their own database, which
   # nothing else touches: see tests/fresh-board.mjs.
   db-fresh:
-    image: postgres:17-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    build: ./deployment/postgres
     environment:
       POSTGRES_DB: agentboard
       POSTGRES_USER: agentboard
       POSTGRES_PASSWORD: test-database-only
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U agentboard -d agentboard"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U agentboard -d agentboard"]
       interval: 2s
       timeout: 3s
       retries: 20

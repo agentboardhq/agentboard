@@ -95,11 +95,16 @@ Read this runbook from that reviewed revision before running setup scripts.
 - Internet access for application dependencies/base images. Setup is **not fully offline**.
 - Python 3.10+ for the Codex plugin bootstrap; Claude Code for the Claude plugin.
 
-Attachment storage is **SeaweedFS**, pulled at the release and digest pinned in Compose.
+Attachment storage is **SeaweedFS**. Compose builds its local image from the upstream release
+and digest pinned in `deployment/seaweed/Dockerfile`, with reviewed security package updates.
+PostgreSQL 19 uses the same approach in `deployment/postgres/Dockerfile`.
 The source repository contains no storage image, database or uploaded files. Do not substitute arbitrary
 images or publish storage ports: SeaweedFS also serves APIs outside its S3 authentication.
 Existing MinIO deployments require the reviewed migration in `agent-board/docs/backup.md`;
 fresh installations use the normal Compose file below.
+
+Existing PostgreSQL 17 boards must follow `agent-board/docs/postgresql-upgrade.md`
+before using this candidate. Fresh setup initializes `postgres19-data`; it does not migrate an old volume.
 
 ## Create configuration and start the board
 

@@ -2,10 +2,10 @@
 
 For agents on other machines, the server can additionally host the [central MCP gateway](central-mcp.md) behind HTTPS `/mcp`. The default app Compose stack does not implicitly enable it. Route it explicitly, preserve per-agent authentication and test from each client. Local Docker/SSH adapters remain fallbacks; browser reachability alone does not verify MCP.
 
-For a portable copy of the **currently running** board to another desktop on a LAN,
-use [the image-and-database transfer package](../deployment/lan/README.md). It exports
-the exact running images and a consistent snapshot without rebuilding or stopping
-the source, and verifies restoration in a separate temporary Compose project.
+To move a current board, preserve a [paired database and attachment backup](backup.md)
+and follow the [separate-volume PostgreSQL 19 restore procedure](postgresql-upgrade.md).
+The historical `deployment/lan/transfer.py` helper supports only the old PostgreSQL 17
+database layout and omits attachment storage; it is not a transfer path for this candidate.
 
 ## Publisher wiki freshness gate
 

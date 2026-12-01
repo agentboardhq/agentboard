@@ -2,7 +2,7 @@
 # Prove a dump actually restores. An untested backup is a hypothesis, not a backup.
 #
 # This NEVER touches the live `db` service or its volume: it starts its own
-# throwaway postgres:17-bookworm container on a random name with no published
+# throwaway patched PostgreSQL 19 container on a random name with no published
 # port and its own volume, restores into that, asks it a few questions, and
 # destroys both on the way out (including when something fails).
 #
@@ -23,28 +23,32 @@ fi
 suffix="$(openssl rand -hex 4)"
 name="agentboard-restore-verify-$suffix"
 volume="$name-data"
+image="$name:local"
 
 cleanup() {
     docker rm -f "$name" >/dev/null 2>&1 || true
     docker volume rm "$volume" >/dev/null 2>&1 || true
+    docker image rm "$image" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT INT TERM
 
+# A verification from another checkout must not replace the retained candidate tag.
+docker build -t "$image" deployment/postgres
 docker volume create "$volume" >/dev/null
 # No -p: nothing outside Docker can reach this instance. The password only
 # matters for host connections, which do not exist here.
-docker run -d --name "$name" \
-    -v "$volume:/var/lib/postgresql/data" \
+docker run -d --network none --name "$name" \
+    -v "$volume:/var/lib/postgresql" \
     -e POSTGRES_DB=agentboard \
     -e POSTGRES_USER=agentboard \
     -e "POSTGRES_PASSWORD=$(openssl rand -hex 16)" \
-    postgres:17-bookworm >/dev/null
+    "$image" >/dev/null
 echo "restore-verify: started scratch instance $name"
 
 ready=0
 i=0
 while [ "$i" -lt 60 ]; do
-    if docker exec "$name" pg_isready -U agentboard -d agentboard >/dev/null 2>&1; then
+    if docker exec "$name" pg_isready -h 127.0.0.1 -U agentboard -d agentboard >/dev/null 2>&1; then
         ready=1
         break
     fi
@@ -250,4 +254,4 @@ if [ -z "$versions" ]; then
 fi
 echo "$versions" | sed 's/^/  /'
 
-echo "restore-verify: PASS - $dump restored cleanly into a fresh PostgreSQL 17 instance"
+echo "restore-verify: PASS - $dump restored cleanly into a fresh patched PostgreSQL 19 instance"
