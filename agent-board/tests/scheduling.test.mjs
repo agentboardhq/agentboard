@@ -286,42 +286,47 @@ test('a storm of claims across the instant a blocker completes resolves to exact
   await gatekeeper.api.expect(200, `/tasks/${blocker.id}/claim`, 'POST',
     { agent: gatekeeper.id, leaseSeconds: 300 })
 
-  // Six real agent identities, five attempts each, spread over a window that certainly contains the
-  // completion: a genuine multi-token storm rather than one caller shouting thirty times.
+  // Await the boundary probes: a fixed delay cannot guarantee which side of completion a slow
+  // container observes. Six real identities still make five attempts each, with twelve racing it.
   const contenders = await Promise.all(Array.from({ length: 6 }, (_, index) => newAgent(admin, 'racer' + index)))
-  const storm = contenders.map(async contender => {
-    const attempts = []
-    for (let round = 0; round < 5; round++) {
-      if (round > 0) await pause(60)
-      const response = await contender.api.send(`/tasks/${contested.id}/claim`, 'POST',
-        { agent: contender.id, leaseSeconds: 300 })
-      attempts.push({ status: response.status, body: await response.json() })
-    }
-    return attempts
-  })
-  const greenLight = (async () => {
-    await pause(60)
-    return gatekeeper.api.expect(200, `/tasks/${blocker.id}/complete`, 'POST',
-      { agent: gatekeeper.id, note: 'go' })
-  })()
+  const claim = async contender => {
+    const response = await contender.api.send(`/tasks/${contested.id}/claim`, 'POST',
+      { agent: contender.id, leaseSeconds: 300 })
+    return { status: response.status, body: await response.json() }
+  }
+  const before = await Promise.all(contenders.map(claim))
+  for (const result of before) {
+    assert.equal(result.status, 409)
+    assert.match(result.body.title, /is not claimable yet/)
+    assert.ok(result.body.title.includes(`#${blocker.id}`),
+      'before completion every refusal names the unfinished blocker')
+  }
+
+  const storm = contenders.map(async contender => [await claim(contender), await claim(contender)])
+  const greenLight = gatekeeper.api.expect(200, `/tasks/${blocker.id}/complete`, 'POST',
+    { agent: gatekeeper.id, note: 'go' })
   const [rounds, released] = await Promise.all([Promise.all(storm), greenLight])
-  const results = rounds.flat()
-  assert.equal(results.length, 30)
   assert.equal(released.state, 'done')
+  // All racing attempts may have arrived before completion. This final round of the storm ensures
+  // someone has claimed the released task before checking the stable holder diagnostics below.
+  const resolution = await Promise.all(contenders.map(claim))
+  const after = await Promise.all(contenders.map(claim))
+  const results = [...before, ...rounds.flat(), ...resolution, ...after]
+  assert.equal(results.length, 30)
 
   const winners = results.filter(result => result.status === 200)
   const losers = results.filter(result => result.status === 409)
   assert.equal(winners.length, 1, `exactly one claim may win; ${winners.length} did`)
   assert.equal(losers.length, results.length - 1, `every other claim must be a 409; got ${losers.length}`)
   const holder = winners[0].body.assignee
-  const tooEarly = losers.filter(loser => /is not claimable yet/.test(loser.body.title))
-  const tooLate = losers.filter(loser => !/is not claimable yet/.test(loser.body.title))
-  assert.ok(tooEarly.length > 0, 'some claims arrived while the blocker was still unfinished')
-  assert.ok(tooEarly.every(loser => loser.body.title.includes(`#${blocker.id}`)),
-    'and each of those is refused for the precondition, naming the task it is still waiting on')
-  assert.ok(tooLate.length > 0, 'and some arrived after it committed')
-  assert.ok(tooLate.every(loser => loser.body.title.includes(holder)),
-    'and each of those is told who actually holds the work, not that it is still blocked')
+  // A failed claim's diagnostic rereads current state after the conditional UPDATE; it is not a
+  // historical snapshot. During the race it may see open after completion but before the winner.
+  // Only the awaited boundary probes have a stable reason; every overlapping refusal still must be 409.
+  for (const result of after) {
+    assert.equal(result.status, 409)
+    assert.ok(result.body.title.includes(holder),
+      'after the storm every refusal names the actual holder')
+  }
 
   const events = await admin.get(`/tasks/${contested.id}/events`)
   assert.deepEqual(eventNames(events), ['created', 'dep_added', 'claimed'],
@@ -331,8 +336,8 @@ test('a storm of claims across the instant a blocker completes resolves to exact
   assert.equal(current.assignee, holder)
   assert.equal(current.state, 'claimed')
   assert.equal(current.version, 2, 'and the row was written exactly once')
-  console.log(`Verified: 30 claims spanning a blocker's completion resolved to one 200, ${tooEarly.length} blocked `
-    + `refusals and ${tooLate.length} lost races, with one 'claimed' event.`)
+  console.log("Verified: 30 claims spanning a blocker's completion resolved to one 200 and 29 refusals, "
+    + "with six blocked probes, six holder probes and one 'claimed' event.")
 })
 
 // One thirty-second sleep, three precedence pairs and the live-claim rule.
