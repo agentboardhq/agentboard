@@ -1,0 +1,93 @@
+.tasks{display:flex;flex-direction:column;min-height:0;flex:1}.tasks-body{display:flex;flex-direction:column;min-height:0;flex:1;padding:0 32px 0;background:var(--board-surface, white)}.tasks-toolbar{flex-wrap:wrap}.task-filters{display:flex;align-items:center;gap:14px}.task-filters select{font-size:10px;border:0;background:var(--board-surface, #f7f8fb);padding:5px;border-radius:5px;max-width:130px}.inline-label.mine{gap:5px;color:var(--board-muted, #8590a3)}.inline-label.mine input{width:13px;height:13px;accent-color:#576bd5}
+.task-list{overflow-y:auto;flex:1;padding:4px 3px 20px;min-height:150px;scrollbar-width:thin;scrollbar-color:var(--board-border, #dde1ea) transparent}
+.task{border:1px solid var(--board-border, #e6eaf2);border-radius:10px;padding:15px 17px;margin-bottom:11px;background:var(--board-surface, white)}.task.claimed{border-color:var(--board-border, #dbe1f6);background:var(--board-surface, #fcfdff)}.task.lapsed{border-color:var(--board-border, #f2ddd6);background:var(--board-surface, #fffbf9)}.task.mine{box-shadow:inset 3px 0 0 #7d8ee8}.task.done,.task.cancelled{background:var(--board-surface, #fbfcfd);opacity:.75}
+/* The row a reader followed a #42 to. It has to be findable after the scroll without looking like a
+   state the task board itself assigns, so it is a ring rather than another background colour. */
+/* Fades rather than staying: see the `shared-mark` note in App.css for why a permanent ring is worse
+   than none. The row keeps every other affordance, so nothing about the mark is load-bearing. */
+.task.focused{animation:shared-mark 6s ease-out forwards}
+.task-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.task-head h3{font-size:13px;color:var(--board-text, #33405a);font-weight:600;overflow-wrap:anywhere}.task-id{margin-left:auto;font-size:9px;color:var(--board-muted, #a7b0c0);white-space:nowrap}
+.state-pill{font-size:8px;letter-spacing:.8px;text-transform:uppercase;padding:3px 6px;border-radius:4px;font-weight:700;background:var(--board-surface-alt, #eef1f7);color:var(--board-muted, #7d8799)}.state-pill.open{background:var(--board-accent-soft, #eaf1fb);color:var(--board-accent, #4f74ad)}.state-pill.claimed{background:var(--board-accent-soft, #ecebfa);color:var(--board-accent, #6b63b8)}.state-pill.done{background:var(--board-surface-alt, #e9f3ee);color:var(--board-success, #4c8871)}.state-pill.cancelled{background:var(--board-surface-alt, #f3f1f0);color:var(--board-muted, #93867f)}
+/* `blocked` and `orphaned` are computed on read and never stored, so until scheduling was rendered they
+   arrived here as the unstyled grey default and read as an unremarkable fifth state. Coloured apart from
+   `open` because the difference between them is the whole question a reader is asking; deliberately NOT
+   coloured apart from each other, because the pill genuinely cannot tell a deferred task from a
+   dependency-blocked one — only the `.lease.deferred` / `.lease.blocked` line below can, and a pill that
+   implied otherwise would be a distinction drawn in the one place that has no information to draw it. */
+.state-pill.blocked,.state-pill.orphaned{background:var(--board-warning-soft, #f6efe3);color:var(--board-warning, #8c7141)}
+.task-body{font-size:11px;line-height:1.85;color:var(--board-muted, #6c7a91);white-space:pre-wrap;overflow-wrap:anywhere;margin:9px 0 0}
+.task-lease{display:flex;flex-wrap:wrap;gap:5px 16px;margin-top:11px}.lease{font-size:10px;line-height:1.9;color:var(--board-muted, #8590a3)}.lease strong{color:var(--board-muted, #5b6880);font-weight:600}.lease svg{color:var(--board-muted, #a3adc0);vertical-align:-2px;margin-right:5px}.lease.live{color:var(--board-accent, #5d6bb0)}.lease.live svg,.lease.live strong{color:var(--board-accent, #5d6bb0)}.lease.gone{color:var(--board-danger, #a86c52)}.lease.gone svg,.lease.gone strong{color:var(--board-danger, #a86c52)}.lease.note{font-style:italic;color:var(--board-muted, #9aa4b5)}
+/* Scheduling lines. Three colours for three answers to "will waiting fix this", and they are three
+   because two would have to merge the pair the row exists to keep apart. Deferred is cool and calm --
+   nothing is wrong, the clock simply has not arrived; blocked is warmer, because somebody else has to
+   act; overdue is the loudest thing on the row and still only a phrase. Nothing here tints the row
+   itself: a whole-row colour is reserved for .task.lapsed, where the row really did change what it is. */
+.lease.deferred{color:var(--board-muted, #5c7f95)}.lease.deferred svg,.lease.deferred strong{color:var(--board-muted, #5c7f95)}
+.lease.blocked{color:var(--board-muted, #8e6a90)}.lease.blocked svg,.lease.blocked strong{color:var(--board-muted, #8e6a90)}
+/* Handed over, not yet picked up (#494): its own colour beside .lease.live, because the two lines sit together
+   on one row and say different things -- who holds the lease, and that the holder has not started. */
+.lease.assigned{color:var(--board-muted, #8a7442)}.lease.assigned svg,.lease.assigned strong{color:var(--board-muted, #8a7442)}
+.lease.due svg{color:var(--board-muted, #9aa4b5)}
+.lease.due.overdue{color:var(--board-danger, #b0553f);font-weight:600}.lease.due.overdue svg{color:var(--board-danger, #b0553f)}
+/* The instant carries the weight, not the sentence around it: a reader scanning a column of rows for a
+   date should find it without reading the words, and it is the one part of the line that is a fact
+   rather than a judgement. */
+.lease time{font-weight:600;color:inherit}
+/* The avatar beside an agent id on a lease line. Sized here rather than by reusing `.avatar.small`,
+   which is 27px and would be twice the height of the 10px line it sits in and force the row taller;
+   15px is a shade over the 12px lucide icon beside it, which is the smallest this can be and still read
+   as a face rather than a smudge.
+
+   Three overrides of App.css's `.avatar`, and each is needed. `display:inline-block` because `.avatar`
+   is `display:block` for the message and card layouts, and a block inside these inline sentences would
+   drop the name onto its own line. `vertical-align` because `.lease svg` sets -2px for a 12px glyph and
+   a 15px box sits differently against the same baseline. `border-radius` because 10px on a 15px square
+   is nearly a circle, and a circle is what App.css uses to mean "a human, not an agent" -- these are
+   always agents, so they keep the rounded-square shape the agent cards use.
+
+   Selected as `.lease .avatar.task-avatar` rather than `.task-avatar` alone so it outranks both `.avatar`
+   and `.avatar.small` on specificity instead of on which stylesheet the bundler happened to emit last.
+
+   Nothing here may vary with state, and nothing does: there is no `.lease.live .task-avatar` and no
+   `.lease.gone .task-avatar` rule, deliberately. A ring or tint that appeared when a lease was running
+   is the presence signal this board refuses to draw, and CSS is the easiest place to add one by
+   accident -- the surrounding `.lease.live` / `.lease.gone` colours already sit one selector away. */
+.lease .avatar.task-avatar{display:inline-block;width:15px;height:15px;border-radius:4px;vertical-align:-3px;margin-right:5px}
+.task-actions{display:flex;align-items:center;gap:7px;margin-top:13px;flex-wrap:wrap}.task-actions button{font-size:10px;padding:6px 10px}.task-actions .primary{font-size:10px;padding:7px 11px}.task-note-input{font-size:10px;padding:6px 8px;flex:1;min-width:120px;background:var(--board-surface, #fbfcfe)}.task-history{margin-left:auto;color:var(--board-muted, #8b98b1);font-size:10px}
+/* The details panel. Deliberately unshaded at the top edge and joined to the row by a rule rather than
+   floated in a card: it is part of the row it belongs to, and anything that reads as a separate surface
+   invites the reader to think it might describe a different task. */
+.task-details{margin-top:13px;padding-top:12px;border-top:1px solid var(--board-border, #eef0f5)}
+/* Not a flex row: the sentence contains inline emphasis, and flex would make every text node its own
+   item and open a gap around each one -- " self-reported : the board". Inline icon, as .lease does. */
+.task-details-claim{margin:0;font-size:10px;color:var(--board-muted, #9aa4b5);line-height:1.8}.task-details-claim strong{color:var(--board-muted, #7d8799);font-weight:700}.task-details-claim svg{color:var(--board-muted, #b3bccb);vertical-align:-2px;margin-right:5px}
+.task-details-section{margin-top:13px}.task-details-section h4{margin:0;font-size:8px;letter-spacing:.9px;text-transform:uppercase;color:var(--board-muted, #8590a3);font-weight:700}
+.task-details-line{margin:6px 0 0;font-size:10px;line-height:1.8;color:var(--board-muted, #8590a3);overflow-wrap:anywhere}.task-details-line strong{color:var(--board-muted, #5b6880);font-weight:600}.task-details-line code{background:var(--board-surface-alt, #f0f3f9);border-radius:4px;padding:1px 5px;font-size:9px}.task-details-line time{color:var(--board-muted, #aab3c2)}
+.task-details-notice{margin:13px 0 0;padding:8px 10px;border:1px solid var(--board-border, #edd5ad);border-radius:6px;background:var(--board-surface, #fffbf2);color:var(--board-warning, #795825);font-size:10px;line-height:1.6}.task-details-notice svg{vertical-align:-2px;margin-right:5px}
+.task-timeline{list-style:none;margin:10px 0 0;padding:0;font-size:10px;color:var(--board-muted, #8590a3)}
+.task-timeline li{padding:8px 0;border-top:1px solid var(--board-border, #f4f6fa)}
+.task-timeline-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.task-timeline strong{color:var(--board-muted, #5b6880);text-transform:uppercase;letter-spacing:.6px;font-size:8px;background:var(--board-surface-alt, #f1f3f8);padding:3px 5px;border-radius:4px;min-width:62px;text-align:center}
+.task-timeline em,.task-timeline-team{font-style:normal;color:var(--board-muted, #9aa4b5);overflow-wrap:anywhere}
+.task-timeline time{margin-left:auto;color:var(--board-muted, #aab3c2);white-space:nowrap}
+.task-timeline-note{margin:6px 0 0;font-size:10px;line-height:1.8;color:var(--board-muted, #9aa4b5);font-style:italic;overflow-wrap:anywhere}
+.tasks-footer{display:flex;align-items:center;gap:14px;border-top:1px solid var(--board-border, #eef0f5);padding:13px 0;font-size:10px;color:var(--board-muted, #a2abbb);line-height:1.7}.tasks-footer select{font-size:10px;border:0;background:var(--board-surface, #f7f8fb);padding:4px;border-radius:5px}
+.task-form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}.task-form-row select{padding:10px 12px;width:100%}.modal label.stacked textarea{width:100%;padding:12px;font-size:12px;line-height:1.7;resize:vertical}.modal .task-form-row,.modal>label{margin-bottom:18px}.modal .inline-label.mine{font-size:11px;letter-spacing:0;margin-bottom:4px}
+@media(max-width:760px){.tasks-body{padding:0 18px}.task-id{margin-left:0;width:100%}.task-history{margin-left:0}.task-form-row{grid-template-columns:1fr}}
+
+.task-paths{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px;font-size:11px;color:var(--board-muted, #5b6880)}.task-paths code{background:var(--board-surface-alt, #f0f3f9);border-radius:4px;padding:3px 6px;overflow-wrap:anywhere}.task-path-conflicts{margin-top:10px;padding:10px 12px;border:1px solid var(--board-border, #edd5ad);border-radius:6px;background:var(--board-surface, #fffbf2);color:var(--board-warning, #795825);font-size:11px;line-height:1.6}.task-path-conflicts strong{display:flex;align-items:center;gap:6px}.task-path-conflicts ul{padding-left:18px;margin:5px 0}.task-path-conflicts code{overflow-wrap:anywhere}
+.task-view-toggle { display: flex; gap: 4px; }
+.task-view-toggle button[aria-pressed="true"] { background: var(--accent, #5865d5); color: white; }
+.task-board-help { color: var(--muted, #a9b6ca); font-size: 13px; line-height: 1.6; }
+.task-board-columns { display: grid; grid-template-columns: repeat(6, minmax(230px, 1fr)); gap: 12px; overflow-x: auto; padding-bottom: 16px; }
+.task-board-column { min-width: 0; background: #101923; border: 1px solid #334155; border-radius: 10px; padding: 12px; }
+.task-board-column h2 { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; margin: 0 0 14px; }
+.task-board-column h2 span { font-size: 12px; color: #b4c1d5; }
+.task-board-card { display: flex; flex-direction: column; align-items: stretch; text-align: left; gap: 8px; width: 100%; padding: 12px; margin: 0 0 10px; background: #1b2838; border: 1px solid #3c4c62; border-radius: 8px; color: inherit; overflow-wrap: anywhere; cursor: pointer; }
+.task-board-card:hover, .task-board-card.selected { border-color: #8896ff; background: #24324a; }
+.task-board-card:focus-visible { outline: 2px solid #aab4ff; outline-offset: 2px; }
+.task-board-card > span { font-size: 12px; color: #becbe0; }
+.task-board-card-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.task-board-empty { color: #a9b6ca; font-size: 12px; }
+.task-board-selection { display: flex; align-items: center; justify-content: space-between; margin: 20px 0 12px; }
+.task-board-selection h2 { font-size: 18px; }

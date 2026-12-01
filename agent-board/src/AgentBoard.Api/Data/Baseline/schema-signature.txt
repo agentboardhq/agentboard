@@ -1,0 +1,46 @@
+-- Structural adoption guard, not a data checksum. Ignore ledger rows, owners and physical OIDs.
+-- Compare the public schema on PostgreSQL 17; other legacy versions require a reviewed upgrade.
+WITH objects(kind, name, definition) AS (
+ SELECT 'relation', c.relname::text, concat_ws('|',c.relkind,c.relpersistence,c.relrowsecurity,c.relforcerowsecurity)
+ FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+ WHERE n.nspname='public' AND c.relkind IN ('r','p','v','m','f') AND c.relname<>'schema_versions'
+ UNION ALL
+ SELECT 'column', c.relname||'.'||a.attname,
+   concat_ws('|',format_type(a.atttypid,a.atttypmod),a.attnotnull,a.attidentity,a.attgenerated,
+     coalesce(pg_get_expr(d.adbin,d.adrelid),''),coalesce(coll.collname,''))
+ FROM pg_attribute a JOIN pg_class c ON c.oid=a.attrelid JOIN pg_namespace n ON n.oid=c.relnamespace
+ LEFT JOIN pg_attrdef d ON d.adrelid=a.attrelid AND d.adnum=a.attnum
+ LEFT JOIN pg_collation coll ON coll.oid=a.attcollation
+ WHERE n.nspname='public' AND c.relkind IN ('r','p','v','m','f') AND c.relname<>'schema_versions'
+   AND a.attnum>0 AND NOT a.attisdropped
+ UNION ALL
+ SELECT 'constraint', c.relname||'.'||k.conname, pg_get_constraintdef(k.oid,true)
+ FROM pg_constraint k JOIN pg_class c ON c.oid=k.conrelid JOIN pg_namespace n ON n.oid=c.relnamespace
+ WHERE n.nspname='public' AND c.relname<>'schema_versions'
+ UNION ALL
+ SELECT 'index', ci.relname, pg_get_indexdef(i.indexrelid)
+ FROM pg_index i JOIN pg_class c ON c.oid=i.indrelid JOIN pg_class ci ON ci.oid=i.indexrelid
+ JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relname<>'schema_versions'
+ UNION ALL
+ SELECT 'function', p.proname||'('||pg_get_function_identity_arguments(p.oid)||')', pg_get_functiondef(p.oid)
+ FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.prokind IN ('f','p')
+ UNION ALL
+ SELECT 'trigger', c.relname||'.'||t.tgname, pg_get_triggerdef(t.oid,true)||'|'||t.tgenabled::text
+ FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace
+ WHERE n.nspname='public' AND NOT t.tgisinternal
+ UNION ALL
+ SELECT 'sequence', c.relname, concat_ws('|',format_type(s.seqtypid,NULL),s.seqstart,s.seqincrement,s.seqmax,s.seqmin,s.seqcache,s.seqcycle)
+ FROM pg_sequence s JOIN pg_class c ON c.oid=s.seqrelid JOIN pg_namespace n ON n.oid=c.relnamespace
+ WHERE n.nspname='public'
+ UNION ALL
+ SELECT 'view', c.relname, pg_get_viewdef(c.oid,true)
+ FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('v','m')
+ UNION ALL
+ SELECT 'policy', tablename||'.'||policyname, concat_ws('|',permissive,roles::text,cmd,qual,with_check)
+ FROM pg_policies WHERE schemaname='public'
+ UNION ALL
+ SELECT 'enum', t.typname||'.'||e.enumlabel, e.enumsortorder::text
+ FROM pg_enum e JOIN pg_type t ON t.oid=e.enumtypid JOIN pg_namespace n ON n.oid=t.typnamespace
+ WHERE n.nspname='public'
+)
+SELECT md5(string_agg(json_build_array(kind,name,replace(definition,E'\r',''))::text,E'\n' ORDER BY kind COLLATE "C",name COLLATE "C")) FROM objects;

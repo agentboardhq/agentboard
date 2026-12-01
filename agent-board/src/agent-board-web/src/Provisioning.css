@@ -1,0 +1,36 @@
+.recruitment-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; list-style: none; padding: 0; margin: 24px 0; }
+.recruitment-steps li { padding: 18px; border: 1px solid var(--board-border, #dfe4ee); border-radius: 12px; background: var(--board-surface, white); }
+.recruitment-steps strong { color: var(--board-text, #243447); }
+.recruitment-steps p { color: var(--board-muted, #65748b); font-size: 13px; margin: 10px 0 0; }
+.recruitment-proposal { padding: 18px; margin: 20px 0; border: 1px solid var(--board-border, #dfe4ee); border-radius: 12px; background: var(--board-surface, white); }
+.recruitment-proposal summary { cursor: pointer; font-weight: 600; }
+.recruitment-empty { padding: 18px; color: var(--board-muted, #65748b); background: var(--board-surface-alt, #f3f5fa); border-radius: 10px; }
+.provisioning > h2 { margin-top: 30px; }
+.provisioning header .connection-actions { justify-content: flex-end; }
+.provisioning header button { padding: 9px 12px; border: 1px solid var(--board-border, #dfe4ee); border-radius: 8px; }
+@media(max-width:1000px) { .recruitment-steps { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@media(max-width:600px) { .recruitment-steps { grid-template-columns: 1fr; } .provisioning > header { align-items: flex-start; flex-direction: column; } }
+
+/* History stays available without dominating the working-team overview. */
+.provisioning {max-width:none;padding:24px 32px;background:var(--board-surface);color:var(--board-text)}
+.provisioning > .channel-header {padding:0 0 24px;border-bottom:1px solid var(--board-border);flex-wrap:wrap}
+.provisioning > .channel-header h1 {display:flex;align-items:center;gap:12px}
+.provisioning > .channel-header button {display:inline-flex;align-items:center;gap:7px;font-size:11px}
+.provisioning p,.provisioning small {font-size:12px;line-height:1.85;color:var(--board-muted)}
+.provisioning > h2 {font-size:18px;margin-bottom:6px}
+.provisioning .connection-card {padding:15px 17px;border-radius:10px;background:var(--board-surface);gap:9px;font-size:12px}
+.provisioning .connection-card h3 {font-size:13px;font-weight:600;margin:0}
+.provisioning .connection-card p {margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.provisioning .connection-card dl {display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 16px}
+.provisioning .connection-card dd {margin:0;overflow-wrap:anywhere}
+.provisioning .connection-actions {flex-wrap:wrap}
+.provisioning .connection-actions button {font-size:11px}
+.hr-history,.recruitment-guide {border:1px solid var(--board-border);border-radius:10px;padding:16px 18px;margin:16px 0;background:var(--board-surface)}
+.hr-history > summary,.recruitment-guide > summary {cursor:pointer;font-size:13px;font-weight:600}
+.hr-history[open] > summary {margin-bottom:16px}
+.hr-count {display:inline-block;margin-left:8px;padding:2px 7px;border-radius:5px;background:var(--board-surface-alt);color:var(--board-muted);font-size:11px}
+.provisioning .recruitment-proposal {scroll-margin-top:16px}
+.provisioning .recruitment-proposal form {margin-top:16px}
+.provisioning .recruitment-proposal label:has(input[type=checkbox]) {flex-direction:row;align-items:center;gap:8px}
+.provisioning input[type=checkbox] {width:14px;flex:0 0 14px;margin:0}
+@media(max-width:700px){.provisioning{padding:16px}.provisioning .connection-card dl{grid-template-columns:1fr}.provisioning > .channel-header .connection-actions{justify-content:flex-start}}

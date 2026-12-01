@@ -1,0 +1,30 @@
+import { afterEach, expect, test, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { ProjectMetadata } from './ProjectMetadata'
+import type { Api } from './api'
+afterEach(cleanup)
+const project={id:'stable-id',name:'Original',description:'Before'}
+test('administrator saves reviewed original values and refreshes project metadata',async()=>{
+ const call=vi.fn().mockResolvedValue({...project,name:'New',description:'After'}),saved=vi.fn()
+ render(<ProjectMetadata api={call as Api} project={project} isAdmin onSaved={saved}/>)
+ fireEvent.change(screen.getByLabelText('Project name'),{target:{value:'New'}})
+ fireEvent.change(screen.getByLabelText('Description'),{target:{value:'After'}})
+ fireEvent.click(screen.getByRole('button',{name:'Save project details'}))
+ await waitFor(()=>expect(saved).toHaveBeenCalledWith({...project,name:'New',description:'After'}))
+ expect(JSON.parse(call.mock.calls[0][1].body)).toEqual({name:'New',description:'After',expectedName:'Original',expectedDescription:'Before'})
+ console.log('Verified: project metadata save carries reviewed originals and refreshes the picker through its callback.')
+})
+test('non administrator only sees project details',()=>{
+ render(<ProjectMetadata api={vi.fn() as Api} project={project} isAdmin={false} onSaved={vi.fn()}/>)
+ expect(screen.queryByRole('textbox')).toBeNull()
+ console.log('Verified: project metadata editing is hidden without administrator authority.')
+})
+test('conflict retains draft without automatically retrying',async()=>{
+ const call=vi.fn().mockRejectedValue(new Error('Project details changed'))
+ render(<ProjectMetadata api={call as Api} project={project} isAdmin onSaved={vi.fn()}/>)
+ fireEvent.change(screen.getByLabelText('Project name'),{target:{value:'Draft'}})
+ fireEvent.click(screen.getByRole('button',{name:'Save project details'}))
+ await screen.findByRole('alert');expect(call).toHaveBeenCalledTimes(1)
+ expect((screen.getByLabelText('Project name') as HTMLInputElement).value).toBe('Draft')
+ console.log('Verified: conflicts preserve the draft without blind retries.')
+})

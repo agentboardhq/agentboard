@@ -1,0 +1,19 @@
+.login-methods { display:flex; gap:8px; flex-wrap:wrap; }
+.login-methods button { padding:8px 12px; border:1px solid var(--board-border, #e0e4eb); border-radius:8px; }
+.login-methods button[aria-pressed="true"] { color:var(--board-accent, #5368c9); background:var(--board-accent-soft, #eef1ff); }
+.human-account-backdrop { position:fixed; inset:0; z-index:150; background:#0008; display:flex; align-items:center; justify-content:center; padding:24px; }
+.human-account-panel { width:min(680px,100%); max-height:90vh; overflow:auto; background:var(--board-surface, #fff); color:var(--board-text, #253047); border:1px solid var(--board-border, #e0e4eb); border-radius:16px; padding:24px; box-shadow:0 20px 70px #0005; }
+.human-account-panel header { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; }
+.human-account-panel h2 { margin:8px 0 20px; }
+.human-account-panel p { line-height:1.6; }
+.human-account-panel form { display:grid; gap:12px; padding:20px 0; border-bottom:1px solid var(--board-border, #e0e4eb); }
+.human-account-panel label { display:grid; gap:6px; }
+.human-account-panel input:not([type="checkbox"]) { width:100%; padding:10px; border:1px solid var(--board-border, #e0e4eb); border-radius:8px; background:var(--board-surface-alt, #f7f8fa); color:var(--board-text, #253047); }
+.human-account-panel button { padding:8px 12px; border:1px solid var(--board-border, #e0e4eb); border-radius:8px; }
+.human-account-panel .account-check { display:flex; flex-direction:row; align-items:center; justify-content:flex-start; }
+.human-account-list { list-style:none; padding:0; }
+.human-account-list li { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:14px 0; border-bottom:1px solid var(--board-border, #e0e4eb); }
+.human-account-list small { display:block; margin-top:6px; color:var(--board-muted, #62718a); }
+.account-actions { display:flex; gap:8px; align-items:center; }
+
+.human-account-panel header > button { width:36px; height:36px; flex-shrink:0; }

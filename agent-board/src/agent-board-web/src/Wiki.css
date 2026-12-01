@@ -1,0 +1,34 @@
+/* Wiki-only rules. The shared vocabulary lives in App.css; everything the lifecycle added is here. */
+
+.page-link.stub{color:var(--board-muted, #a6afc0)}.page-link.stub svg{color:var(--board-muted, #b7bfcd)}.page-link.stub small{color:var(--board-muted, #b3bbc9)}
+.page-link.trashed{color:var(--board-muted, #b09a9a)}.page-link.trashed>span>:first-child,.page-link.trashed>span{text-decoration:line-through;text-decoration-color:var(--board-muted, #d9c2c0)}.page-link.trashed small{text-decoration:none;color:var(--board-muted, #bda9a9)}
+.tree-toggle{width:100%;justify-content:flex-start;gap:7px;padding:9px;margin:-12px 0 8px;border-radius:6px;font-size:10px;color:var(--board-muted, #98a3b6)}.tree-toggle:hover{background:var(--board-surface, #f5f6fa)}.tree-toggle[aria-pressed=true]{color:var(--board-accent, #6173b6);background:var(--board-surface, #f3f4fb)}
+
+.wiki-link{cursor:pointer;text-decoration:underline;text-decoration-color:var(--board-accent, #b9c4ea);text-underline-offset:2px}.wiki-link svg{vertical-align:-1px;margin-left:3px}
+.wiki-link.unknown{color:var(--board-danger, #a3714f);text-decoration-style:dashed;text-decoration-color:var(--board-warning, #dcb99c)}
+.markdown a[target=_blank] svg{vertical-align:-1px;margin-left:3px;color:var(--board-muted, #94a0bd)}
+
+.redirect-note{line-height:1.9}.redirect-note>svg{vertical-align:-3px;margin-right:7px}.redirect-note code{background:var(--board-warning-soft, #f6eed8);border-radius:3px;padding:1px 5px}
+
+.wiki-recovery{display:flex;flex-direction:column;align-items:center;text-align:center;padding:60px 25px;color:var(--board-muted, #8c98ad)}
+.wiki-recovery h2{font-size:20px;color:var(--board-text, #53627b);margin:18px 0 10px;letter-spacing:-.5px}
+.wiki-recovery p{font-size:12px;line-height:1.9}.wiki-recovery code{background:var(--board-surface-alt, #f1f3f8);border-radius:3px;padding:2px 5px;font-size:11px;overflow-wrap:anywhere}
+.wiki-recovery .recovery-detail{max-width:520px;font-size:11px;color:var(--board-muted, #98a3b6);margin-top:8px}
+.wiki-recovery>small{margin-top:22px;font-size:10px;color:var(--board-muted, #a2adbd);max-width:420px;line-height:1.8}
+.recovery-actions{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap;justify-content:center}.recovery-actions .primary{font-size:11px}.recovery-actions .secondary{font-size:11px;color:var(--board-muted, #75839b)}
+
+.wiki-move{padding:18px 24px;background:var(--board-surface, #f7f9fe);border-bottom:1px solid var(--board-border, #e3e8f4);font-size:11px}
+.wiki-move>strong{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--board-text, #4d5c78)}
+.wiki-move label{margin-top:14px;font-size:10px;color:var(--board-muted, #8b99af)}.wiki-move input[type=text],.wiki-move input:not([type]){font-size:12px;font-family:Consolas,monospace;max-width:520px}
+.wiki-move .inline-check{flex-direction:row;align-items:center;gap:9px;font-weight:400;color:var(--board-muted, #75839b);line-height:1.7}.wiki-move .inline-check input{width:14px;height:14px;flex-shrink:0}
+.wiki-move p{margin-top:12px;font-size:10px;color:var(--board-muted, #98a3b6);line-height:1.8}.wiki-move code{background:var(--board-surface-alt, #eef1f8);border-radius:3px;padding:1px 4px}
+.wiki-move .warn{display:inline-flex;align-items:center;gap:6px;color:var(--board-danger, #a3684f)}.wiki-move .warn code{background:var(--board-warning-soft, #f8ede4)}
+.wiki-move .recovery-actions{margin-top:16px;justify-content:flex-start}
+
+.document-toolbar .danger{color:var(--board-muted, #a3736c)}.document-toolbar .danger:hover{color:var(--board-danger, #8f4a41)}
+.revision-panel>button:not(.float-right) span{color:var(--board-muted, #95a1b6)}
+
+/* The library filter is a checkbox row, not a stacked text-input field. */
+.wiki-tree .wiki-starter-filter{flex-direction:row;align-items:center;gap:9px;width:100%;margin:0 0 16px;font-size:12px;font-weight:400;line-height:1.5;cursor:pointer}
+.wiki-starter-filter input[type=checkbox]{flex:0 0 15px;width:15px;height:15px;margin:0;padding:0;accent-color:var(--board-accent, #6378d4);cursor:pointer}
+.wiki-starter-filter input[type=checkbox]:focus-visible{outline:2px solid var(--board-accent, #6378d4);outline-offset:3px}

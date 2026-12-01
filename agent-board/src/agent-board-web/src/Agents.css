@@ -1,0 +1,185 @@
+/* The colours carry the same message the words do: only `lease-lapsed` is warm, because it is the only
+   finding here a reader has to act on. Giving `quiet` a colour of its own would have made absence of
+   evidence look like a verdict, which is the thing this view is arranged not to do. */
+
+.agents{display:flex;flex-direction:column;min-height:0;flex:1}
+.agents-body{display:flex;flex-direction:column;min-height:0;flex:1;padding:0 32px;background:var(--board-surface, white);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--board-border, #dde1ea) transparent}
+
+.liveness-note{display:flex;gap:14px;align-items:flex-start;margin:16px 0 4px;padding:15px 18px;border:1px solid var(--board-border, #e2e6f1);border-radius:10px;background:var(--board-surface, #fafbfe);color:var(--board-muted, #5b6880)}
+.liveness-note svg{color:var(--board-accent, #7d8ee8);flex:none;margin-top:1px}
+.liveness-note>div>strong{font-size:12px;color:var(--board-text, #3b4862);display:block}
+.liveness-note p{font-size:11px;line-height:1.85;margin-top:6px;color:var(--board-muted, #75809a)}
+.liveness-note blockquote{margin:9px 0 0;padding-left:11px;border-left:2px solid var(--board-border, #e0e5f2);font-size:10px;line-height:1.8;color:var(--board-muted, #98a2b6)}
+
+.lapsed-banner{display:flex;gap:12px;align-items:flex-start;margin:12px 0 0;padding:14px 17px;border:1px solid var(--board-border, #f0d9cf);border-radius:10px;background:var(--board-surface, #fffaf7);color:var(--board-danger, #8d5a41)}
+.lapsed-banner svg{color:var(--board-danger, #b97a55);flex:none;margin-top:1px}
+/* Direct child only: the list below carries its own <strong> for each holder's name, and a blanket
+   rule made every one of them a block, so each row broke into three lines. */
+.lapsed-banner>div>strong{font-size:12px;display:block}
+.lapsed-banner li strong{font-weight:600;color:var(--board-danger, #7d4f37)}
+.lapsed-banner p{font-size:11px;line-height:1.8;margin-top:5px;color:var(--board-danger, #9d7259)}
+.lapsed-banner ul{margin:8px 0 0;padding-left:17px;font-size:11px;line-height:1.95}
+
+.agent-key{display:flex;flex-wrap:wrap;gap:7px;padding:15px 2px 11px;border-bottom:1px solid var(--board-border, #eef0f5);margin-top:14px}
+.observed-pill{font-size:8px;letter-spacing:.8px;text-transform:uppercase;padding:3px 7px;border-radius:4px;font-weight:700;background:var(--board-surface-alt, #eef1f7);color:var(--board-muted, #7d8799);white-space:nowrap}
+.observed-pill.lease-lapsed{background:var(--board-danger-soft, #fbe9e1);color:var(--board-danger, #a2603d)}
+.observed-pill.holding{background:var(--board-accent-soft, #ecebfa);color:var(--board-accent, #6b63b8)}
+.observed-pill.stopped{background:var(--board-surface-alt, #eef1f7);color:var(--board-muted, #6c7789)}
+.observed-pill.quiet{background:var(--board-surface, #f4f6fa);color:var(--board-muted, #8590a3)}
+.observed-pill.unseen{background:var(--board-surface, #f7f8fb);color:var(--board-muted, #a2abbb)}
+
+.agent-list{padding:14px 3px 20px}
+.agent-card{border:1px solid var(--board-border, #e6eaf2);border-radius:10px;padding:15px 17px;margin-bottom:11px;background:var(--board-surface, white)}
+.agent-card.lease-lapsed{border-color:var(--board-border, #f2ddd6);background:var(--board-surface, #fffbf9)}
+.agent-card.holding{border-color:var(--board-border, #dbe1f6);background:var(--board-surface, #fcfdff)}
+.agent-card.unseen{background:var(--board-surface, #fcfdfe)}
+/* Fades rather than staying, for the reason App.css gives about `shared-mark`: a permanent ring turns
+   into a state the view looks like it assigns. */
+.agent-card.focused{animation:shared-mark 6s ease-out forwards}
+
+.agent-head{display:flex;align-items:center;gap:11px}
+.agent-name{min-width:0;flex:1}
+.agent-name h3{font-size:13px;color:var(--board-text, #33405a);font-weight:600;overflow-wrap:anywhere}
+.agent-name p{font-size:10px;color:var(--board-muted, #8590a3);line-height:1.7;margin-top:3px;overflow-wrap:anywhere}
+
+.agent-lapsed,.agent-held{display:flex;gap:8px;align-items:flex-start;margin-top:11px;font-size:11px;line-height:1.8}
+.agent-lapsed{color:var(--board-danger, #a86c52)}.agent-lapsed svg{color:var(--board-danger, #b97a55);flex:none;margin-top:3px}
+.agent-held{color:var(--board-accent, #5d6bb0)}.agent-held svg{color:var(--board-accent, #7d8ee8);flex:none;margin-top:3px}
+.linklike{display:inline;padding:0;font-weight:600;text-decoration:underline;text-underline-offset:2px;color:inherit}
+
+.agent-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:13px 22px;margin:14px 0 0}
+.agent-facts>div{min-width:0}
+.agent-facts dt{font-size:8px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:var(--board-muted, #a2abbb)}
+.agent-facts dd{margin:5px 0 0;font-size:11px;color:var(--board-muted, #5b6880);line-height:1.7;overflow-wrap:anywhere}
+.agent-facts dd strong{font-weight:600;color:var(--board-text, #3b4862)}
+.agent-facts dd small{color:var(--board-muted, #9aa4b5);font-size:10px}
+.agent-facts dd svg{color:var(--board-muted, #a3adc0);vertical-align:-2px;margin-right:4px}
+/* Where a fact came from, in the same block as the fact. Quiet, and never omitted: a reader who cannot
+   see the source cannot judge how stale it is, and staleness is the only thing that can be wrong here. */
+.agent-facts dd.derived{font-size:9px;color:var(--board-muted, #a2abbb);line-height:1.75;margin-top:3px}
+.agent-facts .unreported{color:var(--board-muted, #9aa4b5);font-style:italic}
+
+.agent-tail{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:13px;padding-top:11px;border-top:1px solid var(--board-border, #f1f3f8)}
+.agent-teams{display:inline-flex;align-items:center;gap:6px;font-size:10px;color:var(--board-muted, #8590a3)}
+.agent-teams svg{color:var(--board-muted, #a3adc0)}
+.agent-tail code{background:var(--board-surface-alt, #f0f3f9);border-radius:4px;padding:3px 6px;font-size:10px;color:var(--board-muted, #5b6880)}
+.agent-role{background:var(--board-accent-soft, #eef1fc)!important;color:var(--board-accent, #5368c9)!important}
+
+.agents-footer{display:flex;gap:9px;align-items:flex-start;border-top:1px solid var(--board-border, #eef0f5);padding:13px 0 18px;font-size:10px;color:var(--board-muted, #a2abbb);line-height:1.85}
+.agents-footer svg{flex:none;margin-top:2px}
+
+@media(max-width:760px){.agents-body{padding:0 18px}}
+
+/* Minting. The header gains a second control, so the pair is grouped rather than each one reaching for
+   its own margin -- the layout is the same flex row it was, with one child instead of two. */
+.agents-actions{display:flex;gap:9px;align-items:center;flex:none}
+.agents-actions .secondary{white-space:nowrap}
+
+/* The token panel. Wider than the ordinary modal because its payload is a file the reader has to be
+   able to read back, and a secret wrapped at 40 columns invites a partial copy. */
+.mint-result{max-width:620px}
+.mint-result h2{overflow-wrap:anywhere}
+.mint-notice{display:flex;gap:8px;align-items:flex-start;margin:12px 0 4px;padding:11px 13px;border:1px solid var(--board-border, #f0d9cf);border-radius:8px;background:var(--board-surface, #fffaf7);color:var(--board-danger, #8d5a41);font-size:11px;line-height:1.75}
+.mint-notice svg{color:var(--board-danger, #b97a55);flex:none;margin-top:1px}
+.mint-env{width:100%;padding:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;line-height:1.75;resize:vertical;border:1px solid var(--board-border, #e2e6f1);border-radius:8px;background:var(--board-surface, #fbfcfe);color:var(--board-text, #3b4862);overflow-wrap:anywhere}
+.mint-actions{display:flex;gap:10px;align-items:center;margin-top:14px}
+.mint-actions .primary,.mint-actions .secondary{flex:none}
+/* Amber rather than red: neither case is an error -- one is a fact about the deployment and the other
+   is a prerequisite -- and colouring them as failures would train the reader to dismiss them. */
+.mint-warn{display:flex;gap:7px;align-items:flex-start;margin-top:11px;font-size:11px;line-height:1.8;color:var(--board-danger, #8d5a41)}
+.mint-warn svg{color:var(--board-danger, #b97a55);flex:none;margin-top:3px}
+.mint-warn code{font-size:10px;padding:1px 4px;border-radius:4px;background:var(--board-danger-soft, #fdf1ea);color:var(--board-danger, #8d5a41)}
+/* The address sits above the file it rewrites, visually attached to it rather than floating. */
+.mint-url input{width:100%;padding:9px 11px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px}
+.mint-result .mint-url{margin-bottom:12px}
+
+/* The approval queue. Deliberately the loudest thing on the page when it is non-empty: it is the only
+   decision here, and the only one whose cost lands on somebody else. */
+.pending-banner{display:flex;gap:12px;align-items:flex-start;margin:12px 0 0;padding:14px 17px;border:1px solid var(--board-border, #d9e2f0);border-radius:10px;background:var(--board-surface, #f8fbff);color:var(--board-text, #41557d)}
+.pending-banner svg{color:var(--board-accent, #5d7fc4);flex:none;margin-top:1px}
+.pending-banner>div{flex:1;min-width:0}
+.pending-banner>div>strong{font-size:12px;display:block}
+.pending-banner p{font-size:11px;line-height:1.8;margin-top:5px;color:var(--board-muted, #5f7099)}
+.pending-banner code{font-size:10px;padding:1px 5px;border-radius:4px;background:var(--board-accent-soft, #eaf1fb);color:var(--board-text, #3d5486)}
+.pending-banner ul{margin:11px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.pending-row{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--board-border, #e3eaf6);border-radius:8px;background:var(--board-surface, white)}
+.pending-who{min-width:0;display:flex;flex-direction:column;gap:3px}
+.pending-desc{font-size:11px;color:var(--board-text, #4a5878);overflow-wrap:anywhere}
+.pending-meta{font-size:10px;color:var(--board-muted, #8590a3);overflow-wrap:anywhere}
+.pending-actions{display:flex;gap:7px;flex:none}
+.pending-actions .compact{padding:6px 12px;font-size:11px}
+@media(max-width:620px){.pending-row{flex-direction:column;align-items:stretch}.pending-actions{justify-content:flex-end}}
+
+/* Invite listing inside the create form. */
+.invite-list{margin-top:20px;border-top:1px solid var(--board-border, #eef0f5);padding-top:14px}
+.invite-list h3{font-size:9px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;color:var(--board-muted, #a2abbb);margin-bottom:9px}
+.invite-row{display:flex;gap:9px;align-items:center;font-size:11px;padding:6px 0;border-bottom:1px solid var(--board-border, #f4f6fa);color:var(--board-muted, #5b6880)}
+.invite-row code{font-size:10px;color:var(--board-text, #3b4862)}
+.invite-meta{flex:1;min-width:0;color:var(--board-muted, #8590a3);font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.invite-state{font-size:8px;letter-spacing:.8px;text-transform:uppercase;padding:2px 6px;border-radius:4px;font-weight:700;background:var(--board-surface-alt, #eef1f7);color:var(--board-muted, #7d8799)}
+.invite-state.open{background:var(--board-surface-alt, #e6f2ea);color:var(--board-success, #4a7d5c)}
+.invite-state.redeemed{background:var(--board-accent-soft, #ecebfa);color:var(--board-accent, #6b63b8)}
+.invite-state.expired,.invite-state.revoked{background:var(--board-surface, #f4f6fa);color:var(--board-muted, #98a2b6)}
+
+/* The one control on an agent card. Understated on purpose: it sits among observations, and a loud
+   switch would read as a status rather than as a permission somebody set. */
+.agent-delegate{display:inline-flex;align-items:center;gap:6px;font-size:10px;color:var(--board-muted, #7d8799);cursor:pointer;margin-left:auto}
+.agent-delegate input{accent-color:#7d8ee8;cursor:pointer;margin:0}
+.agent-delegate:hover{color:var(--board-muted, #5b6880)}
+
+/* Retirement. Grey throughout, and that is the whole colour decision: a retired agent is not a failure
+   and not a warning -- somebody meant to do it -- so the palette says "settled", not "wrong". Only
+   `lease-lapsed` is warm on this page, and a retired card holding a lapsed lease keeps that warmth
+   from the card border, which is the finding the reader still has to act on. */
+.agent-retired{display:flex;gap:8px;align-items:flex-start;margin-top:11px;padding:9px 11px;border:1px solid var(--board-border, #e6eaf2);border-radius:8px;background:var(--board-surface, #f8f9fc);font-size:10px;line-height:1.8;color:var(--board-muted, #7d8799)}
+.agent-retired svg{color:var(--board-muted, #a2abbb);flex:none;margin-top:3px}
+.agent-retired strong{font-weight:600;color:var(--board-muted, #5b6880)}
+.agent-retired code{font-size:9px;padding:1px 5px;border-radius:4px;background:var(--board-surface-alt, #eef1f7);color:var(--board-muted, #5b6880);overflow-wrap:anywhere}
+
+/* Beside the delegation checkbox and deliberately not competing with it. It carries the push-right
+   itself so a card without a checkbox still ends its tail correctly, and gives it up when a checkbox
+   precedes it, which already has one -- otherwise the two would fight and split the row. */
+.agent-retire{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:var(--board-muted, #9aa4b5);padding:4px 9px;border:1px solid var(--board-border, #e6eaf2);border-radius:6px;background:var(--board-surface, white);margin-left:auto}
+.agent-delegate~.agent-retire{margin-left:0}
+.agent-retire:hover{color:var(--board-danger, #a2603d);border-color:var(--board-border, #f0d9cf);background:var(--board-surface, #fffaf7)}
+
+/* The filter. Tabs rather than a select: three options, all of them worth seeing at once with their
+   counts, and a closed select would hide the fact that there are retired agents at all. */
+.agent-filter{display:flex;gap:4px;margin-left:auto;flex:none}
+.agent-filter-tab{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:600;color:var(--board-muted, #8590a3);padding:4px 10px;border:1px solid transparent;border-radius:6px;background:transparent}
+.agent-filter-tab:hover{background:var(--board-surface, #f4f6fa);color:var(--board-muted, #5b6880)}
+.agent-filter-tab.on{background:var(--board-surface, white);border-color:var(--board-border, #dbe1f6);color:var(--board-text, #4a5878)}
+.agent-filter-count{font-size:9px;font-weight:700;color:var(--board-muted, #a2abbb)}
+.agent-filter-tab.on .agent-filter-count{color:var(--board-accent, #7d8ee8)}
+
+/* Why a retired agent is in the live list. Quiet, and only rendered when one actually is. */
+.agent-filter-note{display:flex;gap:8px;align-items:flex-start;padding:11px 2px 0;font-size:10px;line-height:1.85;color:var(--board-muted, #8590a3)}
+.agent-filter-note svg{color:var(--board-muted, #a2abbb);flex:none;margin-top:3px}
+.agent-filter-note strong{font-weight:600;color:var(--board-muted, #5b6880)}
+
+/* The confirmation. Narrower than the token panel: it is three sentences somebody has to read, not a
+   file they have to copy, and a wide measure is how a paragraph becomes something to scroll past. */
+.retire-modal{max-width:480px}
+.retire-modal h2{overflow-wrap:anywhere}
+.retire-modal p.muted{font-size:11px;line-height:1.8;margin-top:11px}
+.retire-modal code{font-size:10px;padding:1px 5px;border-radius:4px;background:var(--board-surface-alt, #f0f3f9);color:var(--board-muted, #5b6880);overflow-wrap:anywhere}
+/* Warm, not red. Retiring is a decision somebody came here to make, and colouring the button as a
+   failure would train a reader to hesitate over the one control on this page that is meant to be
+   used -- while the modal around it is what actually slows the press down. */
+.retire-modal .primary.danger{background:#b97a55;border-color:var(--board-border, #b97a55)}
+.retire-modal .primary.danger:hover:not(:disabled){background:#a2603d;border-color:#a2603d}
+
+@media(max-width:620px){.agent-filter{margin-left:0;width:100%}}
+
+.first-agent-guide{margin:16px 0;padding:20px;border:1px solid var(--board-border);border-radius:12px;background:var(--board-surface-alt);color:var(--board-text);font-size:13px;line-height:1.7}
+.first-agent-heading,.first-agent-links{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.first-agent-heading{justify-content:space-between}.first-agent-heading h2{font-size:18px;margin:0}
+.first-agent-guide ol{padding-left:22px}.first-agent-guide li{margin:12px 0}
+.first-agent-guide label{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.first-agent-guide select{max-width:100%;padding:8px;background:var(--board-surface);color:var(--board-text);border:1px solid var(--board-border);border-radius:6px}
+.first-agent-guide small{display:block;margin-top:10px;color:var(--board-muted)}
+
+.agents-section-nav{display:flex;flex-wrap:wrap;gap:8px;padding:16px 28px;border-bottom:1px solid var(--board-border);background:var(--board-surface)}
+.agents-section-nav button{padding:9px 14px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--board-muted);font:inherit;font-size:13px;cursor:pointer}
+.agents-section-nav button:hover,.agents-section-nav button[aria-current="page"]{background:var(--board-surface-alt);border-color:var(--board-border);color:var(--board-text)}
+.agents-section-nav button:focus-visible{outline:2px solid var(--board-accent);outline-offset:2px}

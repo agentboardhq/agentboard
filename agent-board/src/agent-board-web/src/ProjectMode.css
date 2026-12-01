@@ -1,0 +1,25 @@
+.project-mode-trigger { margin-top: 6px; }
+.project-mode-dialog { width: min(640px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--board-border, #dfe4ee); border-radius: 16px; color: var(--board-text, #253047); background: var(--board-surface, white); box-shadow: 0 24px 80px #0005; }
+.project-mode-dialog::backdrop { background: #10172299; backdrop-filter: blur(3px); }
+.project-mode-dialog header, .project-mode-dialog footer { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 22px 26px; }
+.project-mode-dialog header { border-bottom: 1px solid var(--board-border, #dfe4ee); }
+.project-mode-dialog h2 { margin: 5px 0 0; font-size: 24px; }
+.project-mode-dialog .eyebrow { color: var(--board-muted, #64748b); font-size: 10px; letter-spacing: .12em; }
+.project-mode-close { padding: 8px; border-radius: 8px; color: inherit; }
+.project-mode-body { padding: 4px 26px 24px; line-height: 1.6; font-size: 14px; }
+.project-mode-current { padding: 12px 14px; border-radius: 8px; background: var(--board-surface-alt, #f3f5fa); }
+.project-mode-body label { display: block; font-weight: 600; margin-top: 20px; }
+.project-mode-body select { display: block; width: 100%; margin-top: 8px; padding: 12px; border: 1px solid var(--board-border, #dfe4ee); border-radius: 8px; background: var(--board-surface, white); color: inherit; }
+.project-mode-help { color: var(--board-muted, #64748b); }
+.project-mode-preview { margin-top: 24px; border-top: 1px solid var(--board-border, #dfe4ee); }
+.project-mode-preview ul { list-style: none; padding: 0; }
+.project-mode-preview li { padding: 12px 0; border-bottom: 1px solid var(--board-border, #dfe4ee); }
+.project-mode-preview li div { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.project-mode-preview li span, .project-mode-preview li p { color: var(--board-muted, #64748b); font-size: 12px; }
+.project-mode-preview li p { margin: 4px 0 0; }
+.project-mode-dialog footer { border-top: 1px solid var(--board-border, #dfe4ee); color: var(--board-muted, #64748b); font-size: 12px; }
+.project-mode-dialog button:focus-visible, .project-mode-dialog select:focus-visible { outline: 2px solid var(--board-accent, #667adb); outline-offset: 3px; }
+@media (max-width: 480px) { .project-mode-dialog header, .project-mode-dialog footer { padding: 18px; } .project-mode-body { padding: 0 18px 20px; } }
+
+.project-mode-body .project-mode-acknowledge { display: flex; flex-direction: row; align-items: flex-start; gap: 10px; margin: 20px 0; font-weight: 400; }
+.project-mode-acknowledge input { flex: 0 0 auto; margin-top: 5px; accent-color: var(--board-accent, #667adb); }

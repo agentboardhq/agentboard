@@ -1,0 +1,13 @@
+/* Self-reported provenance. A definition list rather than a table: a table draws a column for every key
+   and therefore an empty cell for every key nobody reported, which is the one thing this must never do --
+   an empty cell reads as zero, and absent is not zero. A dl has no shape to leave blank. */
+.provenance{display:flex;flex-wrap:wrap;gap:5px 7px;margin:8px 0 0}
+.provenance-fact{display:flex;align-items:baseline;gap:6px;background:var(--board-surface, #f6f8fc);border:1px solid var(--board-border, #edf0f6);border-radius:5px;padding:3px 8px}
+.provenance-fact dt{font-size:8px;letter-spacing:.7px;text-transform:uppercase;color:var(--board-muted, #a3adc0);font-weight:700}
+.provenance-fact dd{margin:0;font-size:10px;color:var(--board-muted, #5b6880);font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+/* Present, but not the number the key is meant to carry. Marked rather than hidden so a reader comparing
+   costs can see which figures are not addable without hovering each one. */
+.provenance-fact.verbatim{background:var(--board-surface, #fdfaf4);border-color:var(--board-border, #f0e6d2)}
+.provenance-verbatim{margin-left:6px;font-size:8px;letter-spacing:.5px;text-transform:uppercase;color:var(--board-warning, #a58c5a);font-weight:700}
+.provenance-absent{margin:8px 0 0;font-size:10px;line-height:1.7;color:var(--board-muted, #aab3c2);font-style:italic}
+.provenance.totals .provenance-fact{background:var(--board-surface-alt, #f1f4fb);border-color:var(--board-border, #e2e8f5)}

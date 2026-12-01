@@ -1,0 +1,10 @@
+.upload-permission{flex-basis:100%;font-size:11px;color:var(--board-muted, #617087)}
+.upload-permission summary{cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.upload-permission-body{display:flex;flex-direction:column;gap:6px;padding-top:8px}
+.upload-permission-answer{margin:0;color:var(--board-text, #39465e)}
+.upload-permission-answer.refused{color:var(--board-warning, #967542)}
+.upload-permission-mode{margin:0}
+.upload-permission form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px}
+.upload-permission form label{display:flex;flex-direction:column;gap:3px}
+.upload-permission select{min-width:0;max-width:100%}
+.upload-permission-why{margin:0;font-style:italic}

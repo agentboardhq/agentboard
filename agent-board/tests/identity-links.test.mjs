@@ -1,0 +1,65 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {randomUUID} from 'node:crypto'
+import {admin as operator,api,uid,newAgent,waitForReady,accountAdmin} from './helpers.mjs'
+const admin=operator(),password='identity-link-tests-only-384'
+async function account(isAdmin=false){
+ const email=uid()+'@example.test',user=await (await accountAdmin()).expect(201,'/auth/accounts','POST',{name:'Same name',email,password,isAdmin})
+ const login=async()=>api((await api().expect(200,'/auth/login','POST',{email,password})).token)
+ return {user,login,client:await login()}
+}
+test('only administrators link legacy sponsors without rewriting agent owner records or public attribution',async()=>{
+ await waitForReady();const h=await account(),a=await newAgent(admin,'sponsor-link')
+ // A user that owns agents AND is a legacy user: a human account's own user can own agents too (#492's
+ // administered-mode tests make one), and it is not a legacy user, so the first agent-owning user is not enough.
+ const legacyIds=new Set((await admin.get('/auth/legacy-users')).map(x=>x.id))
+ const legacy=(await admin.get('/users')).find(u=>u.agentCount>0&&legacyIds.has(u.id))
+ assert.ok(legacy)
+ const original=await admin.get('/agents')
+ const row=(await admin.get('/auth/legacy-users')).find(x=>x.id===legacy.id)
+ await a.api.expect(403,'/auth/legacy-users')
+ await h.client.expect(403,'/auth/legacy-users/'+legacy.id,'PUT',{humanId:h.user.id,expectedVersion:row.version,reason:'Verified sponsor'})
+ await admin.expect(200,'/auth/legacy-users/'+legacy.id,'PUT',{humanId:h.user.id,expectedVersion:row.version,reason:'Verified sponsor'})
+ const updated=(await admin.get('/auth/legacy-users')).find(x=>x.id===legacy.id);assert.equal(updated.humanId,h.user.id)
+ await admin.expect(409,'/auth/legacy-users/'+legacy.id,'PUT',{humanId:null,expectedVersion:row.version,reason:'Stale'})
+ assert.deepEqual((await admin.get('/agents')).map(x=>[x.id,x.owner]),original.map(x=>[x.id,x.owner]))
+ await admin.expect(200,'/auth/legacy-users/'+legacy.id,'PUT',{humanId:null,expectedVersion:updated.version,reason:'Explicit unlink'})
+ assert.ok((await admin.get('/auth/identity-links/history')).some(x=>x.target===legacy.id&&x.reason==='Verified sponsor'))
+ console.log('Verified: administrator-only versioned sponsor links and unlink audit preserve original agent ownership records.')
+})
+test('legacy inbox adoption requires possession, preserves participant history and revokes alternate credentials',async()=>{
+ const h=await account(true),other=await account(),legacy=await admin.expect(201,'/pm/admin/humans','POST',{name:'Same name'})
+ const peer=await admin.expect(201,'/pm/admin/humans','POST',{name:'Peer'}),old=api(legacy.token),peerApi=api(peer.token)
+ const conversation=await old.expect(200,'/pm/conversations','POST',{recipient:'human:'+peer.id})
+ await peerApi.expect(204,'/pm/conversations/'+conversation.id+'/accept','POST')
+ await old.expect(201,'/pm/conversations/'+conversation.id+'/messages','POST',{requestId:randomUUID(),body:'Private legacy history'})
+ const native=await h.client.get('/pm/me');assert.equal(native.principal,'human:'+h.user.id);assert.equal(native.isAdmin,true)
+ await admin.expect(403,'/auth/inbox-link','POST',{token:legacy.token,expectedVersion:0})
+ await h.client.expect(400,'/auth/inbox-link','POST',{token:'pmh_invalid',expectedVersion:0})
+ await h.client.expect(200,'/auth/inbox-link','POST',{token:legacy.token,expectedVersion:0})
+ await h.client.expect(401,'/whoami');await old.expect(401,'/pm/me')
+ h.client=await h.login()
+ assert.equal((await h.client.get('/whoami')).humanId,h.user.id)
+ assert.equal((await h.client.get('/pm/me')).principal,'human:'+legacy.id)
+ assert.equal((await h.client.get('/pm/conversations/'+conversation.id+'/messages')).items[0].body,'Private legacy history')
+ await other.client.expect(404,'/pm/conversations/'+conversation.id+'/messages')
+ await admin.expect(403,'/pm/conversations/'+conversation.id+'/messages')
+ await admin.expect(409,'/pm/admin/humans/'+legacy.id+'/rotate','POST')
+ await admin.expect(409,'/pm/admin/humans/'+h.user.id+'/rotate','POST')
+ await other.client.expect(400,'/auth/inbox-link','POST',{token:legacy.token,expectedVersion:0})
+ await h.client.expect(409,'/auth/inbox-link','DELETE',{expectedVersion:0})
+ await h.client.expect(200,'/auth/inbox-link','DELETE',{expectedVersion:1})
+ await h.client.expect(401,'/whoami');h.client=await h.login()
+ assert.equal((await h.client.get('/pm/me')).principal,'human:'+h.user.id)
+ await h.client.expect(404,'/pm/conversations/'+conversation.id+'/messages')
+ await old.expect(401,'/pm/me')
+ const nativeConversation=await h.client.expect(200,'/pm/conversations','POST',{recipient:'human:'+peer.id})
+ assert.ok(nativeConversation.id)
+ const newLegacy=await admin.expect(201,'/pm/admin/humans','POST',{name:'Another inbox'})
+ await h.client.expect(409,'/auth/inbox-link','POST',{token:newLegacy.token,expectedVersion:2})
+ await admin.expect(204,'/pm/admin/humans/'+h.user.id,'DELETE')
+ const pmDisabled=await h.client.get('/pm/me');assert.equal(pmDisabled.principal,null);assert.equal(pmDisabled.isAdmin,true)
+ await h.client.expect(200,'/pm/admin/humans')
+ await h.client.expect(403,'/auth/inbox-link','POST',{token:newLegacy.token,expectedVersion:2})
+ console.log('Verified: proof-bound inbox adoption preserves history/public identity, rejects foreign access and token minting, revokes sessions/tokens and refuses nonempty inbox displacement.')
+})

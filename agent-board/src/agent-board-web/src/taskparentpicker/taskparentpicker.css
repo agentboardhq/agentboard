@@ -1,0 +1,13 @@
+.task-parent-picker { width: min(36rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow: auto; padding: 1.5rem; border: 1px solid var(--board-border, #dfe4ec); border-radius: 15px; background: var(--board-surface, white); color: var(--board-text, #34425e); }
+.task-parent-picker::backdrop { background: #131a32aa; backdrop-filter: blur(4px); }
+.task-parent-picker form { display: grid; gap: .8rem; }
+.task-parent-picker h2, .task-parent-picker p { margin: 0; overflow-wrap: anywhere; }
+.task-parent-picker fieldset { min-width: 0; border: 1px solid var(--board-border, #dfe4ec); }
+.task-parent-picker fieldset label { display: flex; align-items: baseline; gap: .5rem; padding: .4rem 0; overflow-wrap: anywhere; }
+.task-parent-picker fieldset input { flex: none; width: auto; }
+.task-parent-picker-options { max-height: 16rem; overflow: auto; }
+.task-parent-picker small { color: var(--board-muted, #67758b); }
+.task-parent-picker textarea { min-height: 5rem; resize: vertical; }
+.task-parent-picker-preview { display: grid; gap: .4rem; padding: .75rem; border: 1px solid var(--board-border, #dfe4ec); white-space: pre-wrap; }
+.task-parent-picker footer { display: flex; justify-content: flex-end; gap: .75rem; }
+.task-parent-picker :focus-visible { outline: 2px solid var(--board-accent, #667adb); outline-offset: 2px; }

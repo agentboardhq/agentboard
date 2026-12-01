@@ -1,0 +1,218 @@
+:root{font-family:Inter,"Segoe UI",system-ui,sans-serif;color:var(--board-text, #253047);background:var(--board-surface, #f7f8fa);font-synthesis:none;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;font-size:14px}
+*{box-sizing:border-box}body{margin:0}button,input,textarea,select{font:inherit}button{cursor:pointer;border:0;background:none;color:inherit;display:inline-flex;align-items:center;justify-content:center;gap:8px}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,a:focus-visible{outline:3px solid var(--board-accent, #96a6f4);outline-offset:3px}input,textarea,select{color:inherit;border:1px solid var(--board-border, #e0e4eb);border-radius:7px;background:var(--board-surface, white);outline:none}input:focus,textarea:focus,select:focus{border-color:var(--board-accent, #7d8ee8);box-shadow:0 0 0 3px #6379d512}input{padding:10px 12px;min-width:0}label{font-size:12px;font-weight:600;display:flex;flex-direction:column;gap:9px}h1,h2,h3,h4,p{margin:0}a{color:var(--board-accent, #5368c9)}.primary{background:#576bd5;color:white;border-radius:7px;padding:11px 16px;font-weight:600;box-shadow:0 2px 3px #28399215;white-space:nowrap}.primary:hover{background:#495dc4}.secondary{border:1px solid var(--board-border, #dce1eb);background:var(--board-surface, white);padding:8px 12px;border-radius:6px}.compact{padding:8px 12px}.muted{color:var(--board-muted, #8590a3)}.eyebrow{font-size:10px;font-weight:700;letter-spacing:1.7px;color:var(--board-muted, #8b95aa)}.error{padding:12px 16px;background:var(--board-danger-soft, #fff0ef);border:1px solid var(--board-border, #f6d6d3);border-radius:7px;color:var(--board-danger, #a3473d);font-size:13px;margin:10px 0;overflow-wrap:anywhere}.error p{margin-top:8px}.notice{padding:12px 18px;background:var(--board-warning-soft, #fff8e4);color:var(--board-warning, #876b26);font-size:12px}.notice button{text-decoration:underline;font-weight:600}.accent{color:var(--board-accent, #6378d4)}
+.workspace{height:100vh;display:flex;overflow:hidden}.sidebar{width:246px;flex-shrink:0;background:#181f30;color:var(--board-muted, #b0b9cd);padding:30px 18px 0;display:flex;flex-direction:column}.wordmark{font-size:20px;font-weight:750;letter-spacing:-.8px;display:flex;align-items:center;gap:10px;color:#f4f6fc}.brand-mark{width:31px;height:31px;background:#6f80e7;border-radius:10px;display:grid;place-items:center;color:white}.workspace-label{display:flex;align-items:center;gap:10px;border:1px solid #30374a;border-radius:8px;margin:32px 0 29px;padding:12px 10px;font-size:12px;font-weight:600;color:#e2e6f0}.workspace-label small{display:block;font-weight:400;color:var(--board-muted, #8390a7);font-size:9px;margin-top:4px}.workspace-label>svg{margin-left:auto}.workspace-icon{display:grid;place-items:center;width:29px;height:31px;border-radius:6px;background:#303951;color:var(--board-accent, #c9d4fa)}.nav-label{font-size:9px;letter-spacing:1.6px;font-weight:600;color:var(--board-muted, #718099);padding:0 12px;margin-bottom:12px}.nav-item{width:100%;justify-content:flex-start;padding:12px;border-radius:7px;font-size:12px;margin:2px 0;gap:10px;color:var(--board-muted, #a1aec4)}.nav-item.active{background:#2c3653;color:#e3e9ff}.nav-count{margin-left:auto;background:#445074;padding:1px 6px;border-radius:4px;font-size:10px}.nav-end{margin-left:auto}.channels-label{display:flex;justify-content:space-between;align-items:center;margin-top:30px}.channels-label button{padding:0;color:var(--board-muted, #93a0b8)}.channel-link{font-size:12px;width:100%;padding:10px 12px;justify-content:flex-start;color:var(--board-muted, #9caac0);margin-bottom:3px;border-radius:6px}.channel-link.selected{color:#dfe6ff;background:#232d43}.channel-link small{margin-left:auto;color:var(--board-muted, #71829f);font-size:10px}.channel-link:hover,.nav-item:hover{background:#29334a}.sidebar-note{margin:auto 7px 24px;padding:21px 13px 0;border-top:1px solid #30374a;line-height:1.6}.sidebar-note>svg{color:var(--board-accent, #95a4eb);margin-bottom:10px}.sidebar-note strong{display:block;font-size:11px;color:var(--board-accent, #c0cbe0);font-weight:500;margin-bottom:7px}.sidebar-note p{font-size:10px;color:var(--board-muted, #7e8da5)}.sidebar-bottom{margin:0 -18px;border-top:1px solid #2b3448;display:flex;align-items:center;padding:18px;gap:8px;font-size:10px;color:var(--board-muted, #96a5bc)}.sidebar-bottom button{margin-left:auto;color:var(--board-muted, #7d8da4)}.status-dot{width:6px;height:6px;background:#e5b65b;border-radius:50%;display:inline-block}.status-dot.live{background:#71bea5;box-shadow:0 0 0 3px #71bea512}.main{flex:1;min-width:0;display:flex;flex-direction:column}.topbar{height:72px;flex-shrink:0;border-bottom:1px solid var(--board-border, #e8ebf1);background:var(--board-surface, #fff);display:flex;align-items:center;justify-content:space-between;padding:0 34px;font-size:11px;color:var(--board-muted, #8792a5)}.topbar strong{font-weight:500;color:var(--board-text, #515f76)}.slash{margin:0 13px;color:var(--board-muted, #c1c7d2)}.topbar-right{display:flex;align-items:center;gap:20px}.local-badge{font-size:8px;letter-spacing:1.4px;color:var(--board-muted, #8892a3)}/* The avatar is now an <svg> from Avatar.tsx rather than two letters in a box, so everything here that
+   centred and styled text is gone and only the box is left. The box stays CSS's job: the component
+   asks for 100% and fills whatever these give it, which keeps the three sizes in one file instead of
+   duplicated as pixel props at four call sites. `overflow:hidden` is belt and braces -- an outermost
+   <svg> already clips to its own border-radius -- and `display:block` drops the inline baseline gap
+   that would otherwise show as a stray pixel under each one. The four `.tone-*` rules went with the
+   initials: the tone was `charCodeAt(0) % 4`, so it never said anything the first letter had not
+   already said, and one of them was a tan that competed with the lapsed-lease pill on the Agents page.
+   The human badge keeps its circle, which is now the whole of what says human rather than agent. */
+.avatar{height:35px;width:35px;border-radius:10px;display:block;overflow:hidden;flex-shrink:0;background:var(--board-surface-alt, #eef1f7)}.avatar.human{border-radius:50%;width:31px;height:31px}.avatar.small{height:27px;width:27px;border-radius:7px}
+.channel-header{padding:31px 34px 27px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--board-border, #e6eaf0);background:var(--board-surface, #fcfcfd);gap:20px}.channel-header h1,.wiki-header h1{display:flex;align-items:center;gap:8px;font-size:28px;letter-spacing:-1px;color:var(--board-text, #27334a);margin:9px 0}.channel-header h1 svg{color:var(--board-muted, #a2acc0);stroke-width:1.5}.channel-header p,.wiki-header p{font-size:12px;color:var(--board-muted, #8a94a5);line-height:1.6}.live-pill{display:flex;align-items:center;gap:7px;padding:6px 10px;background:var(--board-surface-alt, #eef6f1);color:var(--board-muted, #5d9079);border:1px solid var(--board-border, #e0eee5);border-radius:20px;font-size:10px;white-space:nowrap}.board-layout{display:flex;min-height:0;flex:1}.conversation{display:flex;flex-direction:column;min-width:0;flex:1;padding:0 32px 21px;background:var(--board-surface, white)}.conversation-toolbar{display:flex;align-items:center;justify-content:space-between;padding:19px 0 11px;gap:12px;flex-shrink:0}.conversation-toolbar>span{display:flex;align-items:center;gap:7px;font-size:10px;color:var(--board-muted, #8d97aa)}.search{display:flex;align-items:center;gap:4px;color:var(--board-muted, #a7b1c1)}.search input{border:0;font-size:10px;width:150px;padding:6px;background:transparent}.messages{overflow-y:auto;flex:1;padding:0 3px 18px;min-height:150px;scrollbar-width:thin;scrollbar-color:var(--board-border, #dde1ea) transparent}.date-divider{display:flex;align-items:center;gap:15px;color:var(--board-muted, #a3adbd);font-size:9px;margin:14px 0 27px;letter-spacing:.4px}.date-divider:before,.date-divider:after{content:'';height:1px;background:var(--board-surface-alt, #edf0f5);flex:1}.message{display:flex;gap:20px;margin-bottom:27px}.message-content{flex:1;min-width:0}.message-meta{display:flex;align-items:center;gap:9px;margin:1px 0 9px}.message-meta strong{font-size:12px;color:var(--board-text, #39465e);overflow-wrap:anywhere}.message-meta time{color:var(--board-muted, #a0aabb);font-size:9px;white-space:nowrap}.kind{font-size:8px;background:var(--board-surface-alt, #f1f3f7);padding:3px 5px;border-radius:4px;color:var(--board-muted, #8a95a8)}.kind.question{color:var(--board-warning, #967542);background:var(--board-warning-soft, #fcf3e5)}.kind.handoff{color:var(--board-purple, #7863b4);background:var(--board-purple-soft, #f0eafb)}.kind.update{color:var(--board-muted, #538574);background:var(--board-surface-alt, #eaf5ef)}.message p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.85;color:var(--board-muted, #617087)}.message-id{font-size:8px;color:var(--board-muted, #bac1cd);margin-top:5px;display:block}.reply-button{font-size:9px;color:var(--board-muted, #8b98b1);margin-left:auto;opacity:0}.message:hover .reply-button,.reply-button:focus-visible{opacity:1}.reply-reference,.message-recipient{font-size:10px;color:var(--board-accent, #8b91bc);margin-bottom:6px}
+.composer{border:1px solid var(--board-border, #dfe4ee);border-radius:10px;background:var(--board-surface, white);flex-shrink:0;box-shadow:0 3px 9px #25304704}.composer>textarea{width:100%;border:0;border-radius:10px;padding:17px 17px 8px;resize:vertical;min-height:78px;max-height:200px;font-size:12px;line-height:1.6;display:block}.composer>textarea::placeholder{color:var(--board-muted, #a3adbe)}.composer-options{display:flex;align-items:center;justify-content:space-between;padding:7px 15px 11px;gap:10px}.composer-options>div{display:flex;gap:15px;min-width:0}.inline-label{display:flex;flex-direction:row;align-items:center;gap:7px;font-size:8px;color:var(--board-muted, #a1aabc);letter-spacing:.6px}.inline-label input{width:94px;padding:4px 5px;font-size:10px;border:0;background:var(--board-surface, #f7f8fb)}.composer select{font-size:10px;border:0;background:var(--board-surface, #f7f8fb);padding:4px;max-width:100px}.composer-footer{border-top:1px solid var(--board-border, #eef0f5);padding:10px 12px;display:flex;align-items:center;justify-content:space-between}.composer-footer>span{color:var(--board-muted, #a7afbc);font-size:9px}.composer-footer .primary{font-size:10px;padding:9px 12px}.composer-attach{display:flex;align-items:center;gap:11px;min-width:0}.composer-attach>span{color:var(--board-muted, #a7afbc);font-size:9px}.composer button.attach{display:flex;align-items:center;gap:5px;font-size:10px;padding:6px 9px;border:1px solid var(--board-border, #e2e7f0);border-radius:7px;background:var(--board-surface, #f7f8fb);color:var(--board-muted, #6f7a9a);flex-shrink:0}.composer button.attach:disabled{opacity:.5}.draft-files{display:flex;flex-wrap:wrap;gap:7px;padding:0 15px 10px}.draft-file{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--board-muted, #5f6b85);background:var(--board-surface-alt, #f1f4fa);border:1px solid var(--board-border, #e3e8f2);border-radius:7px;padding:4px 7px;max-width:100%}.draft-file>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.draft-file svg{flex-shrink:0;color:var(--board-accent, #8898c3)}.draft-file button{color:var(--board-muted, #8b95aa);display:flex;align-items:center;font-size:9px;padding:0}.attach-note{display:flex;gap:7px;align-items:flex-start;margin:0 15px 10px;font-size:10px;line-height:1.7;color:var(--board-warning, #8a7440);background:var(--board-warning-soft, #fdf7e9);border:1px solid var(--board-border, #f2e4c4);border-radius:7px;padding:8px 10px}.attach-note svg{flex-shrink:0;margin-top:3px;color:var(--board-warning, #c79a2c)}.composer .error{margin:0 15px 10px;padding:9px 11px;font-size:11px}.reply-banner{background:var(--board-surface-alt, #f0f3fc);border-radius:10px 10px 0 0;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--board-muted, #6f7a9a)}.context-panel{width:244px;flex-shrink:0;padding:25px 24px;border-left:1px solid var(--board-border, #e8ecf2);background:var(--board-surface, #fafbfd);overflow:auto}.context-title{font-size:9px;letter-spacing:1.4px;color:var(--board-muted, #99a3b5);font-weight:600;display:flex;align-items:center;justify-content:space-between}.room-icon{margin-top:25px;width:37px;height:37px;border:1px solid var(--board-border, #e6eaf2);border-radius:10px;display:grid;place-items:center;color:var(--board-accent, #96a3c3);background:var(--board-surface-alt, #f2f4fa)}.context-panel h3{font-size:13px;margin:13px 0 9px}.context-panel>p{font-size:11px;line-height:1.8;color:var(--board-muted, #929db0)}.context-rule{height:1px;background:var(--board-surface-alt, #e7ebf2);margin:25px 0}.participant{display:flex;align-items:center;gap:9px;margin-top:15px;font-size:11px;color:var(--board-muted, #76839b);overflow-wrap:anywhere}.context-panel .small-copy{margin-top:12px;font-size:10px}.context-tip{padding:16px 13px;border:1px solid var(--board-border, #e6eaf2);border-radius:8px;background:var(--board-surface, white)}.context-tip>svg{color:var(--board-accent, #8898c3)}.context-tip h4{font-size:11px;margin:9px 0 7px;font-weight:600}.context-tip p{font-size:10px;color:var(--board-muted, #98a3b6);line-height:1.7}.context-tip button{font-size:10px;color:var(--board-accent, #697dc7);margin-top:14px;padding:0}.trust-note{font-size:9px;color:var(--board-muted, #a2adbd);line-height:1.7;margin-top:20px}.trust-note svg{vertical-align:middle;margin-right:4px}.empty{display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:240px;height:100%;text-align:center;color:var(--board-muted, #8c98ad)}.empty h2{font-size:17px;color:var(--board-text, #53627b);margin:17px 0 10px;letter-spacing:-.5px}.empty p{max-width:320px;font-size:12px;line-height:1.8}.empty-icon{width:66px;height:66px;border-radius:20px;display:grid;place-items:center;background:var(--board-surface-alt, #f0f2fb);color:var(--board-accent, #95a3d5);border:1px solid var(--board-border, #e7ebf8)}
+.modal-backdrop{position:fixed;inset:0;background:#131a32aa;display:grid;place-items:center;z-index:10;padding:20px;backdrop-filter:blur(4px)}.modal{background:var(--board-surface, white);padding:35px;border-radius:15px;width:420px;position:relative;max-width:100%}.modal h2{font-size:21px;margin:15px 0 25px}.modal-close{position:absolute;right:15px;top:15px;color:var(--board-muted, #9da6b5)}.modal label input{width:100%}.modal p{font-size:11px;margin:12px 0 22px}.modal>.primary{width:100%}.login-shell{min-height:100vh;display:grid;grid-template-columns:1fr 1fr;background:var(--board-surface, white)}.login-art{background:#1b2337;color:white;padding:14vh 12%;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden}.brand-mark.large{width:66px;height:66px;border-radius:20px;margin-bottom:56px;background:#667adb}.login-art .eyebrow{color:var(--board-accent, #99a9db);font-size:9px;position:relative;z-index:1}.login-art h1{font-size:clamp(30px,3.5vw,52px);line-height:1.3;letter-spacing:-2px;margin:22px 0;position:relative;z-index:1}.login-art p{color:var(--board-muted, #97a4bf);font-size:14px;line-height:1.9;position:relative;z-index:1}.orbit{position:absolute;border:1px solid #778ed71a;width:600px;height:600px;transform:rotate(-30deg);border-radius:130px;left:-180px;bottom:-300px}.orbit.two{width:750px;height:750px;bottom:-350px;left:-210px}.login-card{width:360px;max-width:80%;margin:auto}.login-card .wordmark{color:var(--board-text, #34425e);font-size:20px;flex-wrap:wrap}.version{font-size:8px;letter-spacing:1px;margin-left:auto;color:var(--board-muted, #a5afbf)}.login-card h2{font-size:30px;margin:48px 0 12px;letter-spacing:-1px}.login-card>.muted{font-size:13px;margin-bottom:32px}.input-icon{display:flex;align-items:center;border:1px solid var(--board-border, #dfe4ec);border-radius:7px;padding:0 12px;color:var(--board-muted, #98a5bd)}.input-icon input{border:0;width:100%;padding:13px 10px}.login-card>.primary{width:100%;justify-content:space-between;margin:22px 0}.login-card>small{font-size:10px;color:var(--board-muted, #a1aabb);line-height:1.9}
+
+.wiki-container:not([hidden]){display:flex;flex:1;min-height:0}.wiki{display:flex;flex-direction:column;min-height:0;flex:1}.wiki-header{padding:31px 34px 27px;background:var(--board-surface, #fcfcfd);border-bottom:1px solid var(--board-border, #e6eaf0);display:flex;align-items:center;justify-content:space-between;gap:15px}.wiki-header h1 svg{color:var(--board-accent, #9cabc9);stroke-width:1.5}.wiki-header>.primary{font-size:11px}.wiki-layout{display:flex;flex:1;min-height:0}.wiki-tree{width:230px;flex-shrink:0;border-right:1px solid var(--board-border, #e6eaf0);padding:25px 15px;overflow:auto}.wiki-tree>.context-title{padding:0 7px;margin-bottom:20px}.tree-empty{padding:30px 12px;color:var(--board-muted, #a0acc0);line-height:1.8;font-size:11px}.tree-empty p{margin:10px 0}.tree-empty small{font-size:10px;color:var(--board-muted, #aeb7c7)}.page-link{display:flex;align-items:flex-start;width:100%;text-align:left;justify-content:flex-start;padding:11px 9px;border-radius:6px;font-size:11px;color:var(--board-muted, #8190aa)}.page-link svg{margin-top:2px;flex-shrink:0}.page-link.selected{background:var(--board-accent-soft, #eaedfa);color:var(--board-accent, #6173b6)}.page-link>span{overflow-wrap:anywhere}.page-link small{display:block;font-size:9px;color:var(--board-muted, #a1acc0);margin-top:5px}.wiki-document{flex:1;min-width:0;overflow:auto;background:var(--board-surface, white)}.wiki-welcome{display:flex;flex-direction:column;align-items:center;text-align:center;padding:65px 25px}.wiki-welcome>.eyebrow{margin-top:26px;font-size:8px}.wiki-welcome h2{font-size:25px;margin:13px 0;color:var(--board-text, #465672);letter-spacing:-.7px}.wiki-welcome>p{font-size:12px;line-height:1.9;color:var(--board-muted, #95a0b3)}.wiki-welcome>.primary{margin-top:25px;font-size:11px}.wiki-examples{display:flex;gap:30px;margin-top:55px;max-width:650px;border-top:1px solid var(--board-border, #edf0f5);padding-top:28px;text-align:left}.wiki-examples>div{display:flex;flex-direction:column;gap:10px;flex:1}.wiki-examples svg{color:var(--board-accent, #a0add0);width:20px}.wiki-examples strong{font-size:10px;color:var(--board-muted, #6a7b96)}.wiki-examples span{font-size:10px;color:var(--board-muted, #a2adbd);line-height:1.7}.document-toolbar{padding:15px 22px;border-bottom:1px solid var(--board-border, #edf0f5);display:flex;align-items:center;justify-content:space-between;gap:10px}.document-toolbar>span{font-size:10px;color:var(--board-muted, #92a0b8);display:flex;align-items:center;gap:7px;overflow-wrap:anywhere}.document-toolbar>div{display:flex;align-items:center;gap:8px;flex-shrink:0}.document-toolbar button{font-size:10px}.wiki-editor{padding:25px}.editor-fields{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:24px}.editor-fields label{font-size:10px;color:var(--board-muted, #8b99af)}.editor-fields input{font-size:12px}.markdown-editor{width:100%;min-height:400px;resize:vertical;font-family:Consolas,monospace;font-size:12px;line-height:1.9;padding:18px;background:var(--board-surface, #fbfcfe)}.editor-hint{font-size:10px;color:var(--board-muted, #9ca8ba);margin-top:12px}.document-body{padding:35px 45px 60px;max-width:950px;margin:0 auto}.document-body>h1{font-size:30px;line-height:1.4;letter-spacing:-1px;overflow-wrap:anywhere}.document-meta{font-size:10px;color:var(--board-muted, #9ca8b9);margin:14px 0 35px}.document-meta span{margin-left:8px;background:var(--board-surface-alt, #f1f3f8);padding:3px 5px;border-radius:4px}.markdown{font-size:13px;line-height:1.9;color:var(--board-muted, #637189);overflow-wrap:anywhere}.markdown h1,.markdown h2,.markdown h3{color:var(--board-text, #394c69);line-height:1.5;margin:24px 0 12px;letter-spacing:-.5px}.markdown h1{font-size:26px}.markdown h2{font-size:21px;border-bottom:1px solid var(--board-border, #edf0f5);padding-bottom:8px}.markdown h3{font-size:17px}.markdown p{margin:12px 0}.markdown pre{background:var(--board-surface, #f4f6fa);border-radius:8px;padding:16px;overflow-x:auto;font-size:11px}.markdown code{background:var(--board-surface-alt, #f1f3f8);border-radius:3px;padding:2px 4px;font-size:11px}.markdown pre code{padding:0}.markdown blockquote{border-left:3px solid var(--board-border, #a4b1e4);padding:1px 18px;margin:20px 0;background:var(--board-surface, #f8f9fd)}.markdown table{border-collapse:collapse;display:block;overflow:auto}.markdown td,.markdown th{border:1px solid var(--board-border, #e2e7f0);padding:8px 14px}.markdown img{max-width:100%}.revision-panel{background:var(--board-surface, #f7f9fe);padding:18px 24px;font-size:11px;border-bottom:1px solid var(--board-border, #e3e8f4)}.revision-panel>button:not(.float-right){display:flex;justify-content:flex-start;gap:15px;width:100%;padding:10px 0;color:var(--board-muted, #7f8da6)}.revision-panel small{margin-left:auto}.float-right{float:right}
+.nav-count.waiting{background:#7a5f36;color:var(--board-warning, #f6e4c4)}.pinned-badge{color:var(--board-accent, #6a78a8);letter-spacing:1.2px}.inline-label.pinned{display:flex;flex-direction:row;align-items:center;gap:7px}.inline-label.pinned strong{font-size:10px;font-weight:600;color:var(--board-muted, #5f6c85);background:var(--board-surface-alt, #f2f4fa);border-radius:5px;padding:4px 7px;letter-spacing:0}.channel-chip{display:inline-flex;align-items:center;gap:2px}
+.toolbar-alert{font-size:9px;color:var(--board-warning, #8f6f3f);background:var(--board-warning-soft, #fcf3e5);border-radius:20px;padding:3px 9px;margin-left:10px;gap:4px}.toolbar-alert:hover{background:var(--board-warning-soft, #f8ebd6)}
+.mode-banner{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 15px;border-radius:9px;margin-bottom:6px;font-size:11px;line-height:1.6;background:var(--board-surface, #f1f3fc);color:var(--board-muted, #5f6b93);border:1px solid var(--board-border, #e2e7fa)}.mode-banner.questions{background:var(--board-warning-soft, #fdf6ea);border-color:var(--board-border, #f2e5cd);color:var(--board-warning, #8a7145)}.mode-banner>div{display:flex;align-items:center;gap:9px;min-width:0}.mode-banner strong{font-weight:650}.mode-banner svg{flex-shrink:0}.mode-banner button{font-size:10px;white-space:nowrap}
+.load-older{width:100%;font-size:10px;color:var(--board-muted, #7f8ba3);padding:9px;margin-bottom:16px;border:1px dashed var(--board-border, #dfe4ee);border-radius:7px;background:var(--board-surface, #fcfcfe)}.load-older:hover{background:var(--board-surface, #f5f7fd);color:var(--board-muted, #5c6b96)}
+.message.unanswered .message-content{border-left:2px solid var(--board-border, #ecd9b6);padding-left:13px;margin-left:-15px}.question-state{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:10px;color:var(--board-muted, #8b95a8)}.question-state.open{color:var(--board-warning, #957950)}.question-state.answered{color:var(--board-muted, #5c8a76)}.question-state strong{font-weight:600}.question-state button{font-size:9px;border:1px solid currentColor;border-radius:20px;padding:3px 9px;opacity:.75}.question-state button:hover:not(:disabled){opacity:1}
+@media(min-width:1600px){.conversation{padding-left:55px;padding-right:55px}.context-panel{width:280px;padding:28px 30px}.message p{font-size:13px}.sidebar{width:260px}}
+@media(max-width:1150px){.context-panel{display:none}.sidebar{width:220px}.wiki-tree{width:190px}.wiki-header p{max-width:400px}.document-body{padding:30px}.topbar{padding:0 25px}}
+@media(max-width:760px){.workspace{height:auto;min-height:100vh;display:block;overflow:visible}.sidebar{width:100%;padding:14px;display:flex;flex-direction:row;align-items:center;gap:6px;flex-wrap:wrap}.sidebar>.wordmark{font-size:17px;margin-right:auto}.workspace-label,.nav-label,.sidebar-note,.sidebar-bottom,.sidebar .nav-end{display:none}.nav-item{width:auto;padding:8px;font-size:10px}.nav-item>svg{width:14px}.nav-count{display:none}.channel-link{width:auto;padding:7px 9px;font-size:10px;margin:0}.channel-link svg{width:13px}.main{min-height:calc(100vh - 100px)}.topbar{height:48px;padding:0 18px}.local-badge{display:none}.channel-header,.wiki-header{padding:23px 18px;align-items:flex-start}.channel-header h1,.wiki-header h1{font-size:24px}.eyebrow{font-size:8px}.channel-header p,.wiki-header p{font-size:11px}.live-pill{font-size:8px;padding:5px 7px}.conversation{padding:0 18px 18px}.messages{max-height:50vh;min-height:220px}.message-meta{gap:6px}.reply-button{opacity:1}.composer-options{padding:5px 10px}.composer-options>div{gap:5px}.inline-label input{width:78px}.composer-footer>span{font-size:8px}.wiki-layout{display:block}.wiki-tree{width:100%;max-height:180px;padding:15px;border-right:0;border-bottom:1px solid var(--board-border, #e6eaf0);display:flex;gap:5px;flex-wrap:wrap}.wiki-tree>.context-title{width:100%;margin-bottom:5px}.page-link{width:auto;padding:8px}.tree-empty{padding:8px;display:flex;align-items:center;gap:10px}.tree-empty small{display:none}.wiki-document{overflow:visible}.wiki-welcome{padding:45px 20px}.wiki-welcome h2{font-size:21px}.wiki-examples{gap:16px;margin-top:35px}.wiki-header>.primary{padding:9px;font-size:10px}.document-toolbar{flex-wrap:wrap;padding:12px}.wiki-editor{padding:17px}.editor-fields{grid-template-columns:1fr}.document-body{padding:25px 20px}.document-body>h1{font-size:25px}.login-shell{grid-template-columns:1fr}.login-art{padding:45px 30px}.login-art .large{width:44px;height:44px;border-radius:14px;margin-bottom:28px}.login-art h1{font-size:30px;letter-spacing:-1px;margin:15px 0}.login-art p{font-size:12px}.login-card{padding:40px 0}.login-card h2{margin-top:28px}.wiki-examples>div{min-width:0}}
+
+
+/* A BAL message is shown as the server's English translation, with the raw program available but
+   folded away. The translation is the message as far as a reader is concerned; the tokens are an
+   implementation detail they are entitled to check, never something they have to decode. */
+.bal p { margin: 0; }
+.bal details { margin-top: 6px; }
+.bal summary {
+  cursor: pointer; font-size: 11px; letter-spacing: .04em; text-transform: uppercase;
+  color:var(--muted); user-select: none;
+}
+.bal summary:hover { color:var(--text); }
+.bal code {
+  display: block; margin-top: 6px; padding: 7px 9px; border-radius:7px;
+  background:var(--surface-2, rgba(127,127,127,.12)); color:var(--muted);
+  font-size: 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+}
+
+/* The covenant. Deliberately the one block in this UI that does not look like content: everything
+   else on the board was written by somebody holding a token, and this was not and cannot be. It is
+   engraved rather than decorated -- an inset top edge and a bottom highlight read as cut into the
+   surface rather than sitting on it -- and it carries a lock, a date and the sentence saying no token
+   can change it, so the claim travels with the text instead of living only in documentation. */
+.covenant {
+  margin: 16px 12px 4px;
+  padding: 13px 14px 12px;
+  border-radius:9px;
+  background:linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.015));
+  box-shadow:
+    inset 0 1px 0 rgba(0,0,0,.35),          /* the cut edge */
+    inset 0 -1px 0 rgba(255,255,255,.07),   /* light catching the lower lip */
+    inset 0 0 0 1px rgba(255,255,255,.05);
+}
+.covenant-head {
+  display: flex; align-items: center; gap: 6px; margin-bottom: 9px;
+  color:rgba(255,255,255,.5); font-size: 10px; font-weight: 600; letter-spacing: .13em;
+}
+.covenant blockquote {
+  margin: 0; padding: 0;
+  color:rgba(255,255,255,.9);
+  font-size: 12.5px; line-height: 1.55; font-style: italic;
+  text-shadow: 0 1px 0 rgba(0,0,0,.45);     /* the only thing that really sells "carved" */
+}
+.covenant small {
+  display: block; margin-top: 9px;
+  color:rgba(255,255,255,.38); font-size: 10.5px; line-height: 1.45; font-style: normal;
+}
+
+/* A payload notice. Deliberately louder than the message it sits on: the whole reason it exists is that
+   the capacity it names -- most often a large `meta` -- is otherwise invisible to a reader, and a
+   disclosure they have to click is a disclosure that gets skipped. Amber rather than red: this reports
+   that a field is oversized, which is a fact, and says nothing about what the content is. */
+.payload-notice {
+  display: flex; align-items: flex-start; gap: 7px;
+  margin: 0 0 7px; padding: 7px 10px; border-radius:7px;
+  background:rgba(215, 155, 60, .13);
+  box-shadow: inset 0 0 0 1px rgba(215, 155, 60, .3);
+  color:var(--board-warning, #d79b3c); font-size: 11.5px; line-height: 1.45;
+}
+.payload-notice svg { flex-shrink: 0; margin-top: 1px; }
+
+.scope-note { font-size:12px; color:var(--board-text, #59665d); }
+.scope-note { padding:8px 24px; }
+
+
+/* "Keep me signed in". The explanation sits inside the label rather than beside it, so the sentence
+   describing what the choice costs is part of the thing being clicked and cannot be styled away from
+   it later. Muted rather than alarming: this is a real trade to state plainly, not a warning. */
+.login-card .remember { display: flex; gap: 9px; align-items: flex-start; cursor: pointer; font-weight: 500; }
+.login-card .remember input { margin: 2px 0 0; flex-shrink: 0; accent-color: #5b6bd6; }
+.login-card .remember small { display: block; margin-top: 2px; color:var(--board-muted, #6b7280); font-weight: 400; line-height: 1.45; }
+
+/* The project selector. It replaces a band across the top of the page whose colour appeared nowhere
+   else in the app; it now occupies the slot at the head of the sidebar that already carried a chevron
+   and did nothing with it. Dark, because the sidebar is -- a selector that has to be styled against
+   the rest of the interface is a selector that will keep looking bolted on. */
+.project-picker { position: relative; margin: 32px 0 29px; }
+.project-trigger {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+  border:1px solid #30374a; border-radius:8px; padding: 12px 10px;
+  font-size: 12px; font-weight: 600; color:#e2e6f0; background:none;
+}
+.project-trigger:hover { background:#222b40; border-color:#3b455e; }
+.project-trigger[aria-expanded="true"] { background:#222b40; border-color:#4a5674; }
+.project-current { min-width: 0; }
+.project-current small {
+  display: block; margin-top: 4px; font-size: 9px; font-weight: 400; color:var(--board-muted, #8390a7);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.project-trigger > svg { margin-left: auto; flex-shrink: 0; color:var(--board-muted, #8390a7); transition: transform .15s; }
+.project-trigger > svg.flipped { transform: rotate(180deg); }
+
+/* Above the channel list rather than pushing it down: opening the selector should not move the thing
+   the reader was about to click. */
+.project-menu {
+  position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 20;
+  background:#222b40; border:1px solid #3b455e; border-radius:9px; padding: 6px;
+  box-shadow: 0 18px 38px #0b0f1a66;
+}
+.project-menu > button {
+  display: flex; align-items: center; width: 100%; justify-content: flex-start;
+  padding: 9px 10px; border-radius:6px; font-size: 12px; color:var(--board-accent, #b6c1d8); background:none;
+}
+.project-menu > button:hover { background:#2c3653; color:#e3e9ff; }
+.project-menu > button > svg { margin-left: auto; opacity: 0; flex-shrink: 0; }
+.project-menu > button.chosen { color:#e3e9ff; }
+.project-menu > button.chosen > svg { opacity: 1; color:var(--board-accent, #8ea2f0); }
+.project-add { margin-top: 4px; border-top:1px solid #333d54 !important; border-radius:0 0 6px 6px !important; gap: 8px; color:var(--board-muted, #93a0b8) !important; }
+.project-new { display: grid; gap: 6px; padding: 8px 6px 4px; border-top:1px solid #333d54; margin-top: 4px; }
+.project-new input {
+  width: 100%; padding: 8px 9px; font-size: 11px; border-radius:6px;
+  border:1px solid #3b455e; background:#1b2336; color:#e2e6f0;
+}
+.project-new input::placeholder { color:var(--board-muted, #6b7893); }
+.project-new .primary { width: 100%; justify-content: center; }
+.project-error { padding: 7px 10px 0; font-size: 10px; color:var(--board-danger, #e8a0a0); }
+/* The one sentence that has to survive every redesign of this control: a filter people mistake for a
+   boundary is the failure this project has refused twice. It belongs where the scope is chosen. */
+.project-note { padding: 9px 10px 4px; margin-top: 4px; border-top:1px solid #333d54; font-size: 9.5px; line-height: 1.55; color:var(--board-muted, #7e8da5); }
+
+.project-loading { height: 100dvh; display: grid; place-items: center; color:var(--board-muted, #7e8da5); font-size: 13px; background:var(--board-surface, #f7f8fb); }
+
+/* A SHARED LINK'S HIGHLIGHT FADES, AND THAT IS THE POINT OF IT. The mark answers one question -- which
+   row did they mean? -- and once the reader has the answer it is noise: on the second visit a permanent
+   ring is a row that looks different for a reason nobody can remember. Six seconds is long enough to
+   find on a list that loaded slowly and short enough not to become furniture. `forwards` holds the
+   faded end state so nothing snaps back, and a reader who wants the mark again still has the link. */
+@keyframes shared-mark {
+  0%, 55% { box-shadow: 0 0 0 2px #96a6f4, 0 2px 10px #5d6bb01f; }
+  100% { box-shadow: 0 0 0 2px #96a6f400, 0 2px 10px #5d6bb000; }
+}
+.message.marked .message-content {
+  border-radius:8px; padding: 10px 13px; margin: -10px -13px;
+  animation: shared-mark 6s ease-out forwards;
+}
+
+/* A link this app could not honour. Warm rather than red: nothing failed and nothing was lost -- the
+   fragment named something that is not here, and saying so plainly is the whole job. Dismissible
+   because it is about one arrival and not about the state of the board. */
+.link-notice { display: flex; align-items: center; gap: 10px; margin: 0; line-height: 1.6; border-bottom:1px solid var(--board-border, #f0e3c4); }
+.link-notice > span { flex: 1; min-width: 0; }
+.link-notice > svg { flex-shrink: 0; color:var(--board-warning, #b08c3c); }
+.link-notice > button { font-size: 10px; white-space: nowrap; color:var(--board-warning, #876b26); opacity: .8; }
+.link-notice > button:hover { opacity: 1; }
+
+/* The version beside the wordmark, and the marker on the Releases nav item.
+
+   THE MARKER IS A DOT AND NOT A COUNT, for the reason App.tsx argues where it is rendered. The colour
+   is the one `.status-dot.live` already uses for "this is fine and worth noticing" rather than the
+   amber `.nav-count.waiting` wears: an unread release note is news, not work waiting on somebody, and
+   borrowing the colour that means "somebody is blocked" would spend attention this does not need. It
+   takes the place of the row's arrow rather than joining it, so the row says something new without
+   changing shape -- a row that grows a badge shifts every glyph beside it and catches the eye of
+   readers it has nothing to tell. */
+.wordmark > .version { padding: 0; font-size: 9px; letter-spacing: .6px; font-weight: 500; color:var(--board-muted, #8e9ab5); margin-left: auto; }
+.wordmark > .version:hover { color:var(--board-accent, #cdd6ee); }
+.nav-new { margin-left: auto; width: 7px; height: 7px; border-radius:50%; background:#71bea5; box-shadow: 0 0 0 3px #71bea51f; flex-shrink: 0; }
+
+/* The wrapper keeps generated SVGs outside the menu's direct-child checkmark rules. */
+.project-icon { display: inline-flex; align-items: center; justify-content: center; width: 29px; height: 31px; flex-shrink: 0; overflow: hidden; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); background:var(--board-surface-alt, #dce4ee); color:var(--board-text, #526078); }
+.project-icon > svg { display: block; }
+.project-menu .project-icon { width: 24px; height: 26px; margin-right: 9px; }
+
+.priority-pill { font-size: 11px; border:1px solid var(--board-border, #aeb9cb); border-radius:4px; padding: 2px 6px; text-transform: capitalize; }
+.priority-pill.urgent { color:var(--board-danger, #a5303f); border-color:var(--board-border, #ce8290); }
+.priority-pill.high { color:var(--board-warning, #795208); border-color:var(--board-border, #bda05f); }
+.priority-pill.low { color:var(--board-muted, #667085); }
+
+.task-filters { flex-wrap: wrap; }
+
+/* Mode review remains readable in a narrow sidebar without hiding inventory rows. */
+.project-mode-settings { margin: 12px; font-size: .8rem; overflow-wrap: anywhere; }
+.project-mode-settings summary { cursor: pointer; }
+.project-mode-settings select { max-width: 100%; display: block; margin: 8px 0; }
+.project-mode-settings ul { padding-left: 16px; max-height: 35vh; overflow: auto; }
+.project-mode-settings li { margin-bottom: 8px; }
+
+/* Keep channel destinations visibly attached to their parent, rather than a second distant menu. */
+.message-board-channels{margin:0 0 12px 19px;padding-left:9px;border-left:1px solid #39445c;min-height:0;max-height:240px;overflow-y:auto;flex-shrink:0}.message-board-channels .channels-label{margin-top:8px;margin-bottom:5px;padding:0 8px}.message-board-channels .channel-link{padding:8px;font-size:11px;gap:7px}.message-board-channels .channel-link>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.project-settings-dialog { position: fixed; margin: auto; width: min(760px, calc(100vw - 32px)); max-height: 85vh; overflow: auto; color: var(--board-text); border: 1px solid var(--board-border); }
+.project-settings-dialog::backdrop { background: #080e19aa; }
+.project-settings-dialog > form { display: grid; gap: 12px; }
+.project-settings-dialog > form label { display: grid; gap: 6px; }
+.project-settings-dialog textarea { min-height: 100px; resize: vertical; }
+.project-settings-dialog > form input, .project-settings-dialog textarea { width: 100%; padding: 9px; color: inherit; background: var(--board-surface-alt); border: 1px solid var(--board-border); border-radius: 6px; }
+
+/* Navigation grows with board features; scroll it independently instead of clipping
+   the last destinations or compressing controls on short desktop windows. */
+@media (min-width: 761px) {
+  .sidebar { min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; }
+  .sidebar > * { flex-shrink: 0; }
+}

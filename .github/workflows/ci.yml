@@ -1,0 +1,139 @@
+name: CI
+
+# Automatic CI is paused at the owner's request. Run explicitly from Actions when needed.
+on:
+  workflow_dispatch:
+
+# Keep only the latest explicitly requested run for each ref.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api-tests:
+    name: api-tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: agent-board
+    steps:
+      - uses: actions/checkout@v4
+      # compose.test.yaml carries its own throwaway credentials, so no secrets here.
+      - name: Run containerized integration suite
+        run: python3 scripts/test-network.py --subnet 10.253.64.0/24 --run
+
+  rate-limits:
+    name: rate-limits-${{ matrix.case }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [writes, admission]
+    defaults:
+      run:
+        working-directory: agent-board
+    steps:
+      - uses: actions/checkout@v4
+      # Each case needs untouched budgets and a fresh database; ordinary suite traffic would
+      # spend these deliberately tiny limits and turn a security regression into a timing test.
+      - name: Verify dedicated low-limit fixture
+        run: python3 scripts/test-network.py --subnet 10.253.66.0/24 --command python3 scripts/test-rate-limits.py --case ${{ matrix.case }}
+
+  web:
+    name: web
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: agent-board/src/agent-board-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: agent-board/src/agent-board-web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      # Run the type check on its own first so a type error is reported as a type
+      # error rather than as a failed bundle.
+      - run: npx tsc -b
+      # Before the bundle, for the same reason: a failing regression test should name
+      # the guarantee it lost, not show up as a build that went red.
+      - run: npm test
+      - run: npm run build
+
+  api-build:
+    name: api-build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: agent-board
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build src/AgentBoard.Api/AgentBoard.Api.csproj -warnaserror
+      - run: dotnet run --project tests/security-contracts/SecurityContracts.csproj
+      - name: Verify schema baseline and legacy data preservation
+        run: python3 tests/schema-baseline.py
+
+  mcp-smoke:
+    name: mcp-smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build adapter under test
+        run: docker build -t agentboard-mcp-ci agent-board/integrations/mcp
+      - name: Check CA parsing without network access
+        run: >-
+          docker run --rm --network none --entrypoint node
+          --mount "type=bind,source=${{ github.workspace }}/agent-board/integrations/mcp/ca-check.test.mjs,target=/adapter/ca-check.test.mjs,readonly"
+          agentboard-mcp-ci --test /adapter/ca-check.test.mjs
+      # Separate from the API suite: its abort-on-exit lifecycle and fixture mutations must not
+      # interrupt the smoke client or make either suite depend on the other's existing rows.
+      - name: Run isolated smoke board and client with route preflight
+        working-directory: agent-board
+        run: python3 scripts/test-network.py --subnet 10.253.65.0/24 --command bash ../.github/scripts/mcp-smoke.sh
+
+  python-integrations:
+    name: python-${{ matrix.suite }}-${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: runner
+            os: ubuntu-latest
+          - suite: runner
+            os: windows-latest
+          - suite: connection-runtime
+            os: ubuntu-latest
+          - suite: plugin-distribution
+            os: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      # These suites use the standard library and synthetic peers, not installed agents or board
+      # credentials. Windows also exercises the Job Object admission guarantee Linux must skip.
+      - name: Verify worker, connection runtime and packaged plugin guarantees
+        working-directory: agent-board/integrations/${{ matrix.suite }}
+        run: python -m unittest discover -v -p 'test_*.py'
+
+  release-tooling:
+    name: release-tooling-${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python agent-board/scripts/test_test_network.py
+      - run: python agent-board/scripts/test_wiki_bundle.py
+      - run: python agent-board/scripts/test_wiki_sync.py
+      - run: python agent-board/scripts/test_publication_sync.py

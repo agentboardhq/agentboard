@@ -1,0 +1,26 @@
+.worker-workspace .worker-workspace-grid { display:grid; grid-template-columns:minmax(360px, 1.4fr) minmax(280px, 0.85fr); gap:1rem; align-items:start; }
+.worker-workspace .worker-chat-pane { min-width:0; grid-column:1; grid-row:1; }
+.worker-workspace .worker-run-pane { min-width:0; grid-column:2; grid-row:1; }
+.worker-workspace .worker-diagnostics { margin-block:.75rem; border:1px solid var(--board-border, #dde1ea); border-radius:12px; padding:.75rem 1rem; }
+.worker-workspace summary { cursor:pointer; }
+.worker-activity-filters { display:flex; flex-wrap:wrap; gap:.4rem; margin-block:.75rem; }
+.worker-activity-filters button[aria-pressed="true"] { border-color:var(--board-accent, #6f80e7); box-shadow:inset 0 0 0 1px var(--board-accent, #6f80e7); }
+.worker-workspace .worker-chat { margin:0; }
+.worker-correspondence { display:flex; flex-direction:column; gap:.6rem; }
+.worker-conversation-scroll { max-height:48vh; min-height:10rem; overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable; padding:.5rem; }
+.worker-conversation-scroll .connection-card { margin-block:.6rem; padding:.85rem; }
+.worker-composer { display:grid; gap:.65rem; position:sticky; bottom:0; background:var(--board-surface, #fff); padding:.85rem; border:1px solid var(--board-border, #dde1ea); border-radius:12px; }
+.worker-composer textarea { width:100%; min-height:6rem; resize:vertical; box-sizing:border-box; }
+.worker-composer select { max-width:100%; }
+.worker-composer button { justify-self:end; }
+.worker-chat-help { font-size:.9rem; }
+.worker-workspace .worker-run-history { margin-block:1rem; }
+.worker-workspace .worker-run-history > summary { padding:.75rem; }
+.worker-workspace .worker-run-history-content { max-height:50vh; overflow:auto; }
+@media(max-width:1000px) { .worker-workspace .worker-workspace-grid { display:flex; flex-direction:column; } .worker-workspace .worker-chat-pane,.worker-workspace .worker-run-pane { width:100%; } }
+
+.worker-workspace .worker-response { padding:1rem; border-radius:12px; background:var(--board-surface, #fff); border-left:3px solid var(--board-accent, #6f80e7); margin-block:.75rem; }
+.worker-workspace .worker-tool-card { padding:.6rem .8rem; border:1px solid var(--board-border, #dde1ea); border-radius:8px; margin-block:.4rem; }
+
+.worker-workspace .worker-task-queue ul { max-height:14rem; overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable; padding-left:1.4rem; }
+.worker-workspace .worker-task-queue li { margin-block:.4rem; }

@@ -1,0 +1,12 @@
+.agent-details{margin-top:20px;border-top:1px solid var(--board-border,#dfe4ee);padding-top:20px}
+.agent-details>header h3{margin:0 0 8px}.agent-details p{line-height:1.6;color:var(--board-muted,#667085)}
+.agent-details>section{margin-top:16px;padding:20px;border:1px solid var(--board-border,#dfe4ee);border-radius:12px;background:var(--board-surface,#fff)}
+.agent-details h4{font-size:15px;margin:0 0 10px}.agent-details button{white-space:normal}
+.recruitment-allowance{padding:0!important}.recruitment-allowance summary{cursor:pointer;padding:12px 0;font-weight:600}
+.recruitment-allowance fieldset{border:0;padding:0;margin:0;min-width:0}
+.recruitment-allowance .recruitment-toggle{display:flex;align-items:center;gap:10px;padding:14px 0;font-weight:600}
+.recruitment-allowance .recruitment-toggle input{width:18px;height:18px;margin:0}
+.recruitment-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:16px;margin:8px 0 20px}
+.recruitment-fields label{display:flex;flex-direction:column;gap:8px;text-transform:none;font-size:13px}
+.recruitment-fields input{width:100%;box-sizing:border-box;min-width:0;padding:10px;border:1px solid var(--board-border,#dfe4ee);border-radius:7px;color:var(--board-text,#253047);background:var(--board-surface,#fff)}
+.recruitment-impact{border-left:3px solid var(--board-accent,#6f80e7);padding:10px 14px;background:var(--board-surface,#fff)}

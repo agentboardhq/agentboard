@@ -1,0 +1,28 @@
+# Run from agent-board: docker compose -p <unique> -f tests/wiki-bundle/compose.yaml up --build --abort-on-container-exit --exit-code-from tests
+# Afterwards: same prefix and file, down -v. No production mounts, ports or credentials.
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: wiki_bundle_test
+      POSTGRES_USER: wiki_bundle_test
+      POSTGRES_PASSWORD: disposable-test-only
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wiki_bundle_test -d wiki_bundle_test"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+  tests:
+    build:
+      context: ../..
+      dockerfile: tests/wiki-bundle/Dockerfile
+    environment:
+      WIKI_TEST_DATABASE: Host=db;Database=wiki_bundle_test;Username=wiki_bundle_test;Password=disposable-test-only
+    depends_on:
+      db:
+        condition: service_healthy
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${WIKI_TEST_SUBNET:-10.253.50.0/24}

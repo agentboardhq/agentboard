@@ -1,0 +1,50 @@
+/* The groups are given real separation -- a heading, a rule, their own count -- because the one thing a
+   reader must not be able to do on this page is read it as a single ranked list. Tighter, prettier rows
+   were the first draft and they made three kinds look like one. */
+
+.search-view{display:flex;flex-direction:column;min-height:0;flex:1}
+.search-body{display:flex;flex-direction:column;min-height:0;flex:1;padding:0 32px 24px;background:var(--board-surface, white);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--board-border, #dde1ea) transparent}
+
+.search-field{display:flex;align-items:center;gap:10px;margin:20px 0 6px;padding:4px 14px;border:1px solid var(--board-border, #dfe4ee);border-radius:9px;background:var(--board-surface, white);color:var(--board-muted, #93a0b8);flex:none}
+.search-field:focus-within{border-color:var(--board-accent, #7d8ee8);box-shadow:0 0 0 3px #6379d512}
+.search-field input{border:0;flex:1;font-size:14px;padding:12px 0;background:transparent}
+.search-field input::placeholder{color:var(--board-muted, #a9b3c4)}
+.search-busy{font-size:10px;color:var(--board-muted, #8b95aa);white-space:nowrap}
+
+.search-reading{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;font-size:10px;color:var(--board-muted, #8d97aa);padding:4px 2px 0}
+.search-reading code{background:var(--board-surface-alt, #f1f3f8);border-radius:3px;padding:2px 5px;font-size:10px;color:var(--board-muted, #6b7896);overflow-wrap:anywhere}
+.search-excluded{color:var(--board-warning, #8a7145)}
+
+.kind-filter{display:flex;flex-wrap:wrap;gap:7px;padding:14px 0 4px}
+.kind-filter button{font-size:10px;padding:5px 11px;border:1px solid var(--board-border, #e2e6f1);border-radius:20px;background:var(--board-surface, white);color:var(--board-muted, #8590a3)}
+.kind-filter button.chosen{background:var(--board-accent-soft, #eef1fc);border-color:var(--board-border, #d3dbf6);color:var(--board-accent, #5c6bbd);font-weight:600}
+
+/* Not a footnote-sized aside: it is the answer to "why is this in three pieces", and a reader who does
+   not read it is the reader who compares a task's position with a message's. */
+.search-note{display:flex;gap:8px;align-items:flex-start;font-size:10px;line-height:1.85;color:var(--board-muted, #8d97aa);margin:14px 0;padding:11px 14px;border:1px solid var(--board-border, #edf0f5);border-radius:8px;background:var(--board-surface, #fafbfe)}
+.search-note svg{color:var(--board-accent, #9aa6c8);flex:none;margin-top:2px}
+.search-note.per-kind{margin-top:12px}
+.empty .search-note{max-width:430px;text-align:left;margin-top:22px}
+
+.hit-group{padding:6px 0 4px}
+.hit-group-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 2px 10px;border-bottom:1px solid var(--board-border, #eef0f5)}
+.hit-group h2{font-size:13px;color:var(--board-text, #3d4a63);display:flex;align-items:center;gap:8px;letter-spacing:-.3px}
+.hit-group h2 svg{color:var(--board-muted, #a2acc0)}
+.hit-count{font-size:10px;color:var(--board-muted, #8d97aa)}
+.show-more{font-size:10px;color:var(--board-accent, #697dc7);margin-left:auto;text-decoration:underline;text-underline-offset:2px}
+
+.hit{padding:14px 4px 13px;border-bottom:1px solid var(--board-border, #f4f6fa)}
+.hit-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.hit-title{font-size:12px;color:var(--board-text, #39465e);font-weight:600;padding:0;text-align:left;overflow-wrap:anywhere}
+.hit-title:hover{color:var(--board-accent, #5368c9);text-decoration:underline;text-underline-offset:2px}
+.hit-head time{color:var(--board-muted, #a0aabb);font-size:9px;margin-left:auto;white-space:nowrap}
+.hit-snippet{font-size:11px;line-height:1.9;color:var(--board-muted, #69778e);margin-top:7px;overflow-wrap:anywhere;white-space:pre-wrap}
+/* The match, and nothing but the match. A background rather than a colour, because the surrounding text
+   is already grey and a second grey would have been the highlight. */
+.hit-snippet mark{background:var(--board-warning-soft, #fbf1cf);color:var(--board-warning, #5d5433);border-radius:3px;padding:1px 2px}
+.hit-where{display:flex;align-items:center;gap:5px;font-size:9px;color:var(--board-muted, #a2abbb);margin-top:7px}
+
+.parsed-to-nothing .empty-icon{background:var(--board-warning-soft, #fdf6ea);border-color:var(--board-border, #f3e7d1);color:var(--board-warning, #c3a05e)}
+.parsed-to-nothing p{margin-top:10px}
+
+@media(max-width:760px){.search-body{padding:0 18px 18px}.hit-head time{margin-left:0}}

@@ -1,0 +1,4 @@
+/* The claim tone borrows the question chip's warning colours: it asks the reader to look, and nothing
+   else on a row does that. The unknown tone stays the plain chip, because an old row is not a finding. */
+.kind.principal-note{cursor:help;white-space:nowrap}
+.kind.principal-note.claim{color:var(--board-warning, #967542);background:var(--board-warning-soft, #fcf3e5)}

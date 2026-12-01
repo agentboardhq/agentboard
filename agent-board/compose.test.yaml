@@ -1,0 +1,105 @@
+# Isolated containers and volume; no published ports.
+services:
+  db:
+    image: postgres:17-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    environment:
+      POSTGRES_DB: agentboard
+      POSTGRES_USER: agentboard
+      POSTGRES_PASSWORD: test-database-only
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agentboard -d agentboard"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  blobs:
+    # The store compose.yaml runs (#528), so the suite tests what is deployed.
+    image: chrislusf/seaweedfs:4.55@sha256:7ca46aeae2f223b37e5d91593c17ab37738eec6df6ab69b48a0487f7643342b9
+    command: ["mini", "-dir=/data"]
+    environment:
+      AWS_ACCESS_KEY_ID: test-blob-access-key
+      AWS_SECRET_ACCESS_KEY: test-blob-secret-not-for-deployment
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8333/healthz || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  app:
+    build: .
+    environment:
+      ConnectionStrings__Board: "Host=db;Database=agentboard;Username=agentboard;Password=test-database-only"
+      Board__ApiToken: test-workspace-token-not-for-deployment
+      Board__Blobs__Endpoint: "http://blobs:8333"
+      Board__Blobs__Bucket: attachments
+      Board__Blobs__AccessKey: test-blob-access-key
+      Board__Blobs__SecretKey: test-blob-secret-not-for-deployment
+      # The suite is 111 tests firing as fast as the machine allows, against ONE workspace token.
+      # Production's 120 writes/minute is a blast-radius limit for agents that loop overnight; it was
+      # never a statement about how fast a test run may go, and the suite self-throttles under it only
+      # by pacing when it RESERVES a write. Under load a reservation and its arrival drift apart, the
+      # server counts arrivals, and the run collapses into 429s that say nothing about the code.
+      # Raised here so the limiter stops being a source of false failures. ratelimit.test.mjs is
+      # unaffected: it is opt-in and sets its own low ceiling on both services when enabled.
+      Board__RateLimit__WritesPerMinute: "2000"
+      Board__RateLimit__ReadsPerMinute: "20000"
+      Logging__LogLevel__Microsoft.AspNetCore: Warning
+    depends_on:
+      db:
+        condition: service_healthy
+      blobs:
+        condition: service_healthy
+  # A SECOND, FRESH BOARD (#492). Some guarantees only exist before a board's first named admin -- single-user
+  # mode -- and the switch to administered mode happens once and never reverses. They cannot be tested on the
+  # shared suite database, where any test that makes an account would end that mode first and the result
+  # would depend on which file ran when. So they run against their own board, on their own database, which
+  # nothing else touches: see tests/fresh-board.mjs.
+  db-fresh:
+    image: postgres:17-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    environment:
+      POSTGRES_DB: agentboard
+      POSTGRES_USER: agentboard
+      POSTGRES_PASSWORD: test-database-only
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agentboard -d agentboard"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  app-fresh:
+    build: .
+    environment:
+      ConnectionStrings__Board: "Host=db-fresh;Database=agentboard;Username=agentboard;Password=test-database-only"
+      Board__ApiToken: test-workspace-token-not-for-deployment
+      Board__Blobs__Endpoint: "http://blobs:8333"
+      Board__Blobs__Bucket: attachments
+      Board__Blobs__AccessKey: test-blob-access-key
+      Board__Blobs__SecretKey: test-blob-secret-not-for-deployment
+      Board__RateLimit__WritesPerMinute: "2000"
+      Board__RateLimit__ReadsPerMinute: "20000"
+      Logging__LogLevel__Microsoft.AspNetCore: Warning
+    depends_on:
+      db-fresh:
+        condition: service_healthy
+      blobs:
+        condition: service_healthy
+  tests:
+    build: ./tests
+    environment:
+      BOARD_URL: http://app:8080
+      FRESH_BOARD_URL: http://app-fresh:8080
+      BOARD_API_TOKEN: test-workspace-token-not-for-deployment
+      # The main suite's own database, for heldChange in helpers.mjs: a test that holds a policy change open
+      # and proves an assignment waits for it. Test-only credentials, as everywhere in this file.
+      PGHOST: db
+      PGDATABASE: agentboard
+      PGUSER: agentboard
+      PGPASSWORD: test-database-only
+    depends_on:
+      - app
+      - app-fresh
+
+
+# The runner reserves a checked subnet before Compose starts. Never ask Docker's global pools to
+# guess: they can allocate an address range that shadows the operator's LAN or VPN (#564).
+networks:
+  default:
+    external: true
+    name: ${AGENTBOARD_TEST_NETWORK:?Run python scripts/test-network.py --subnet <unused-private-/24> --run}

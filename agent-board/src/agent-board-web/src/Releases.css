@@ -1,0 +1,32 @@
+/* Deliberately the wiki's furniture: the list on the left, the document on the right, the same type
+   and the same weights. These ARE wiki pages, so a second visual language would tell a reader they are
+   looking at some other kind of thing, and the first time they clicked "Open in the wiki" the illusion
+   would break anyway. Only the two states this view has and the wiki does not -- the running badge and
+   the list's own empty case -- earn any new colour. */
+
+.releases{display:flex;flex-direction:column;min-height:0;flex:1}
+.releases-body{display:flex;min-height:0;flex:1;background:var(--board-surface, white);overflow:hidden}
+
+.releases-list{width:272px;flex-shrink:0;border-right:1px solid var(--board-border, #e6eaf0);padding:20px 12px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--board-border, #dde1ea) transparent}
+.release-link{width:100%;justify-content:flex-start;gap:10px;padding:10px 9px;border-radius:7px;font-size:12px;color:var(--board-muted, #5d6a83);text-align:left}
+.release-link:hover{background:var(--board-surface, #f5f6fa)}
+.release-link.selected{background:var(--board-accent-soft, #eef1fb);color:var(--board-accent, #44508c)}
+.release-link>svg{flex:none;color:var(--board-muted, #97a3bd)}
+.release-link>span{min-width:0;display:block}
+.release-link small{display:block;font-size:10px;color:var(--board-muted, #9aa5b9);font-weight:400;margin-top:3px;overflow-wrap:anywhere}
+.release-link em{margin-left:auto;flex:none;align-self:flex-start;font-style:normal;font-size:8px;letter-spacing:1px;text-transform:uppercase;color:var(--board-success, #3f7d6a);background:var(--board-surface-alt, #e2f0ea);border-radius:4px;padding:3px 6px}
+.releases-empty{padding:12px 9px;font-size:11px;line-height:1.9;color:var(--board-muted, #8c98ad)}
+.releases-empty code{background:var(--board-surface-alt, #f1f3f8);border-radius:3px;padding:1px 5px;margin:0 2px}
+
+.releases-note{flex:1;min-width:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--board-border, #dde1ea) transparent}
+.releases-note .document-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.releases-note .document-meta>button{margin-left:auto}
+.releases-note .empty code{background:var(--board-surface-alt, #f1f3f8);border-radius:3px;padding:2px 5px;overflow-wrap:anywhere}
+.releases-note .notice{margin:18px 24px 0}
+.releases-note .notice>svg{vertical-align:-3px;margin-right:8px;color:var(--board-warning, #a3865a)}
+
+@media(max-width:760px){
+  .releases-body{display:block;overflow:visible}
+  .releases-list{width:100%;max-height:200px;border-right:0;border-bottom:1px solid var(--board-border, #e6eaf0)}
+  .releases-note{overflow:visible}
+}

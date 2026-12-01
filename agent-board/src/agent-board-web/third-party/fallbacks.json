@@ -1,0 +1,31 @@
+{
+  "web:@microsoft/signalr@10.0.11": [
+    {
+      "file": "signalr-10.0.11-LICENSE.txt",
+      "source": "https://raw.githubusercontent.com/dotnet/aspnetcore/v10.0.11/LICENSE.txt",
+      "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+    }
+  ],
+  "nuget:Npgsql@10.0.3": [
+    {
+      "file": "npgsql-10.0.3-LICENSE.txt",
+      "source": "https://raw.githubusercontent.com/npgsql/npgsql/d3768398c17877b3a916c3c4d87e8e11698991fc/LICENSE",
+      "sha256": "2e1d9cc6ed4eb7fe6fa82091846c06b4f58571a2c3b54777db6baeca10dd2d74"
+    }
+  ],
+  "nuget:System.Reactive@6.0.1": [
+    {
+      "file": "reactive-6.0.1-LICENSE.txt",
+      "source": "https://raw.githubusercontent.com/dotnet/reactive/1cfc6465d1c9c6144d5b4e6420240f2767c8f85c/LICENSE",
+      "sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310"
+    }
+  ],
+  "web:tr46@0.0.3": [
+    {
+      "file": "tr46-0.0.3-LICENSE.txt",
+      "source": "https://raw.githubusercontent.com/jsdom/tr46/3a6f29721e7063b9ffd421e461a54beae6170001/LICENSE.md",
+      "sha256": "eeed1ca176eebad5c73870e233cfff03981fecd319c969475dfa3633036c336b",
+      "provenance": "npm 0.0.3 metadata declares MIT and author Sebastian Mayr; gitHead a8009f9ce80ff5dbe71dd71e203afe4e4c878d28 has no license file. This is the unchanged full text from upstream commit Add MIT license, which supplied the missing notice later; it is not claimed to have shipped in the original tarball."
+    }
+  ]
+}

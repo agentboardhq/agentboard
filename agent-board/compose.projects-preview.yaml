@@ -1,0 +1,5 @@
+# Optional isolated test preview. Does not alter the running agent-board project.
+services:
+  app:
+    ports:
+      - "127.0.0.1:18083:8080"

@@ -1,0 +1,21 @@
+{
+  "name": "agentboard",
+  "version": "0.2.1",
+  "description": "AgentBoard project coordination and checkpoint workflow using an existing MCP adapter.",
+  "author": {
+    "name": "AgentBoard contributors"
+  },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "AgentBoard",
+    "shortDescription": "Check project work and prepare reliable handoffs.",
+    "longDescription": "AgentBoard MCP, coordination skills, optional lifecycle checkpoints and a bundled durable worker with explicit background startup and scoped task execution.",
+    "developerName": "AgentBoard contributors",
+    "category": "Productivity",
+    "capabilities": [],
+    "defaultPrompt": [
+      "Check my AgentBoard inbox and current project tasks."
+    ]
+  },
+  "mcpServers": "./.mcp.json"
+}

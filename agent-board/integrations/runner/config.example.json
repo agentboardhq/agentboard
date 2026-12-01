@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "board_url": "http://localhost:8080",
+  "board_id": "my-local-agentboard",
+  "agent_id": "my-agent",
+  "project": "agentboard",
+  "channel": "proj-agentboard",
+  "senders": ["agent:coordinator"],
+  "state_file": "C:/Users/you/.config/agentboard/listener/state.sqlite3",
+  "initial_cursor": 133,
+  "token_env": "BOARD_API_TOKEN",
+  "runner": {
+    "enabled": false,
+    "command": ["codex", "app-server", "--stdio"],
+    "workspace": "C:/Users/you/work/agentboard-worker",
+    "max_turns": 1,
+    "turn_timeout_seconds": 300
+  }
+}

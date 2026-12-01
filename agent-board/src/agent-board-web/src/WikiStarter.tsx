@@ -1,0 +1,12 @@
+import {useEffect,useState} from 'react'
+import {BookMarked} from 'lucide-react'
+import type {Api} from './api'
+type Selection={included:boolean;revision:number;eligible:boolean}
+export function WikiStarter({api,path,isAdmin,onChange}:{api:Api;path:string;isAdmin:boolean;onChange?:()=>void}){
+ const [open,setOpen]=useState(false),[reload,setReload]=useState(0)
+ const [value,setValue]=useState<Selection|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false)
+ useEffect(()=>{let live=true;setValue(null);setError('');api<Selection>('/wiki/starter-selection?path='+encodeURIComponent(path)).then(v=>{if(live)setValue(v)}).catch(e=>{if(live)setError(e.message)});return()=>{live=false}},[api,path,reload])
+ async function change(included:boolean){setBusy(true);setError('');try{setValue(await api<Selection>('/wiki/starter-selection',{method:'PUT',body:JSON.stringify({path,included,expectedRevision:value!.revision})}));onChange?.()}catch(e){setError((e as Error).message);setValue(null)}finally{setBusy(false)}}
+ async function download(){try{const data=await api('/wiki/starter-selection/export');const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='starter-wiki-selection.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){setError((e as Error).message)}}
+ return <><button aria-label="Starter wiki" title={value?.included?'Included in starter wiki':'Starter wiki selection'} aria-haspopup="dialog" onClick={()=>setOpen(true)}><BookMarked size={17} fill={value?.included?'currentColor':'none'} fillOpacity={value?.included?0.25:1}/></button>{open&&<dialog className="modal ownership-dialog" aria-label="Starter wiki" ref={node=>{if(node&&!node.open)node.showModal()}} onClose={()=>setOpen(false)}><header><h2>Starter wiki</h2><button onClick={()=>setOpen(false)}>Close</button></header><p><code>{path}</code></p>{value&&<><label><input type="checkbox" checked={value.included} disabled={!isAdmin||busy||!value.eligible} onChange={e=>void change(e.target.checked)}/> Include in starter wiki</label><p>{value.included?'Selected for the starter wiki.':'Not selected for the starter wiki.'} Selection requires a reviewed Markdown export before publication.</p></>}{isAdmin&&<button onClick={()=>void download()}>Download board-wide export selection</button>}{error&&<p role="alert">{error} <button onClick={()=>setReload(n=>n+1)}>Reload selection</button></p>}</dialog>}</>
+}

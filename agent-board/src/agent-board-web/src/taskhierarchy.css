@@ -1,0 +1,18 @@
+.task-hierarchy { color: var(--board-text, #26334a); font-size: 12px; }
+.task-hierarchy-list { list-style: none; padding: 0; margin: 0; }
+.task-hierarchy-item { padding-left: calc(var(--task-depth, 0) * 14px); border-bottom: 1px solid var(--board-border, #e6eaf2); }
+.task-hierarchy-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 36px; padding: 4px; }
+.task-hierarchy button { color: inherit; background: var(--board-surface, white); border: 1px solid var(--board-border, #e6eaf2); border-radius: 5px; padding: 4px 7px; cursor: pointer; font: inherit; }
+.task-hierarchy button:focus-visible { outline: 2px solid var(--accent, #5865d5); outline-offset: 2px; }
+.task-hierarchy .task-hierarchy-open { display: flex; align-items: baseline; gap: 8px; flex: 1 1 180px; min-width: 0; text-align: left; border: 0; background: transparent; }
+.task-hierarchy-title { overflow-wrap: anywhere; }
+.task-hierarchy-title.completed { text-decoration: line-through; color: var(--board-muted, #8590a3); }
+.task-hierarchy-id, .task-hierarchy-count, .task-hierarchy-context { color: var(--board-muted, #8590a3); }
+.task-hierarchy-id { white-space: nowrap; }
+.task-hierarchy-chevron, .task-hierarchy-spacer { width: 26px; flex: 0 0 26px; }
+.task-hierarchy-state { border-radius: 4px; padding: 3px 5px; background: var(--board-surface-alt, #f0f3f9); }
+.task-hierarchy-context { margin: 4px 8px; }
+.task-hierarchy-children-status { display: flex; align-items: center; gap: 8px; padding: 0 8px; }
+.task-hierarchy-details { margin: 8px; padding: 10px; background: var(--board-surface-alt, #f0f3f9); border-radius: 5px; }
+.task-hierarchy-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 600px) { .task-hierarchy-item { padding-left: calc(var(--task-depth, 0) * 6px); } }

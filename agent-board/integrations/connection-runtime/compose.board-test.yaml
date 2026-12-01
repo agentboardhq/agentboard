@@ -1,0 +1,9 @@
+# Overlay on agent-board/compose.test.yaml; synthetic Board auth and fake provider only.
+# Paths resolve relative to that first compose file, not this overlay's directory.
+services:
+  tests:
+    build:
+      context: ./integrations/connection-runtime
+    environment:
+      TEST_CONNECTION_BOARD: "1"
+    command: ["python", "-m", "unittest", "-v", "test_runtime.py", "test_board_host.py", "integration_test.py"]

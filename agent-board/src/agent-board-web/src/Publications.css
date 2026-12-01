@@ -1,0 +1,5 @@
+.modal.publish-dialog { position: fixed; inset: 0; margin: auto; height: fit-content; color: var(--board-text, #253047); border: 1px solid var(--board-border, #dfe4ec); width: min(760px, calc(100vw - 40px)); max-height: calc(100dvh - 40px); overflow-y: auto; box-sizing: border-box; }
+.publish-dialog::backdrop { background: #131a32aa; backdrop-filter: blur(4px); }
+.publish-dialog .inline-label input { width: auto; }
+.publish-dialog .publish-text { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 45vh; overflow: auto; padding: 12px; background: var(--board-surface-alt, #f3f5fa); }
+.publish-dialog button:focus-visible { outline: 2px solid var(--board-accent, #667adb); outline-offset: 3px; }

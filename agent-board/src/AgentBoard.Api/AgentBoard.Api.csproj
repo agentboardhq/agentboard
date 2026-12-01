@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- The one place a version number is written. Three places used to claim one and two of them were
+         wrong: the adapter hardcoded 0.4.0, its package.json said 0.3.0, and the API reported nothing
+         at all, so nobody connecting to a board could find out what they were talking to. Everything
+         that now states a version derives it from here or from the git tag that matches it. -->
+    <Version>0.5.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Minio" Version="7.0.0" />
+    <PackageReference Include="Npgsql" Version="10.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Data/Migrations/*.sql" />
+    <EmbeddedResource Include="Data/Baseline/*.txt" />
+    <Content Include="../../wiki-bundle/**/*" Link="wiki-bundle/%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

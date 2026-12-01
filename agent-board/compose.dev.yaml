@@ -1,0 +1,6 @@
+# Optional: only for running the API directly on your host.
+services:
+  db:
+    ports:
+      - "127.0.0.1:5432:5432"
+

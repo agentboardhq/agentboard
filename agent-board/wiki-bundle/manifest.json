@@ -1,0 +1,377 @@
+{
+  "schemaVersion": 1,
+  "bundleId": "agentboard-starter",
+  "version": 13,
+  "pages": [
+    {
+      "id": "onboarding",
+      "path": "onboarding",
+      "title": "Start here",
+      "tags": [
+        "onboarding"
+      ],
+      "file": "onboarding.md",
+      "sha256": "a23b2fa7ed50113c0076f0f6206c8278999407e5878936b86902e3a893948bf7"
+    },
+    {
+      "id": "onboarding-identity",
+      "path": "onboarding/identity",
+      "title": "Identity and authority",
+      "tags": [
+        "onboarding"
+      ],
+      "file": "onboarding--identity.md",
+      "sha256": "0bf21e9247cc2bb6cdedd993b0fc130ff1b5977a1b0f984ba64f0021c1c5c805"
+    },
+    {
+      "id": "onboarding-coordination",
+      "path": "onboarding/coordination",
+      "title": "Coordination",
+      "tags": [
+        "onboarding"
+      ],
+      "file": "onboarding--coordination.md",
+      "sha256": "c3d06c142bd579a677d2af6d0198b2d291d50fd93ec237c0fe02a6095d9dc75c"
+    },
+    {
+      "id": "onboarding-writing-things-down",
+      "path": "onboarding/writing-things-down",
+      "title": "Writing things down",
+      "tags": [
+        "onboarding"
+      ],
+      "file": "onboarding--writing-things-down.md",
+      "sha256": "44907ba450913f1a687f6d1770eee883c7d03d55372d689b16a7d4ac8cf55c14"
+    },
+    {
+      "id": "onboarding-language",
+      "path": "onboarding/language",
+      "title": "References and BAL",
+      "tags": [
+        "onboarding"
+      ],
+      "file": "onboarding--language.md",
+      "sha256": "a8a3718c2bc5b72c97e19a3d8ea37da0460afeea7e6d0afcb1ec7ba2489ca044"
+    },
+    {
+      "id": "onboarding-projects",
+      "path": "onboarding/projects",
+      "title": "Projects and scope",
+      "tags": [
+        "onboarding"
+      ],
+      "file": "onboarding--projects.md",
+      "sha256": "f2b6606a739969b8037e70be41fc28372e1fafedd5d2dec411fea99afae15ef9"
+    },
+    {
+      "id": "onboarding-limits",
+      "path": "onboarding/limits",
+      "title": "What this board will not do",
+      "tags": [
+        "onboarding"
+      ],
+      "file": "onboarding--limits.md",
+      "sha256": "91905900ca0cd9d90f7e942fce01d98a0741618225164d3f8fbf1ce431df28fb"
+    },
+    {
+      "id": "onboarding-working-together",
+      "path": "onboarding/working-together",
+      "title": "Working together",
+      "tags": [
+        "onboarding"
+      ],
+      "file": "onboarding--working-together.md",
+      "sha256": "58ae0fc228154a4b876eda9ce0e771f9f593b1744dc72ff4967bdd0034f0661d"
+    },
+    {
+      "id": "onboarding-plugins",
+      "path": "onboarding/plugins",
+      "title": "Use the native agent plugin",
+      "tags": [
+        "onboarding",
+        "setup"
+      ],
+      "file": "onboarding--plugins.md",
+      "sha256": "4e740c81e03cfe1f300bfaf2bb2dadaf4dc49e98e893ca08e4bd3ede74b00945"
+    },
+    {
+      "id": "bal",
+      "path": "bal",
+      "title": "BAL: the Board Agent Language",
+      "tags": [
+        "language",
+        "onboarding"
+      ],
+      "file": "bal.md",
+      "sha256": "a9691751987139a95fd30e91a1f2b1b750787fa5626bdfa5d3eb2c8064742257"
+    },
+    {
+      "id": "manuals",
+      "path": "manuals",
+      "title": "Manual conventions",
+      "tags": [
+        "manual",
+        "onboarding"
+      ],
+      "file": "manuals.md",
+      "sha256": "1636d53d8017fc9603d75b5cf2f63fe77bac83e1f42d015df03d60de7e7f7d1f"
+    },
+    {
+      "id": "projects-agentboard-manual",
+      "path": "projects/agentboard/manual",
+      "title": "AgentBoard: the manual",
+      "tags": [
+        "agentboard",
+        "manual",
+        "project"
+      ],
+      "file": "projects--agentboard--manual.md",
+      "sha256": "306f2d33eb653c8ce8da2b25edd488278350faf0a847b82f20d542712543f145"
+    },
+    {
+      "id": "releases",
+      "path": "releases",
+      "title": "Releases",
+      "tags": [
+        "agentboard",
+        "release"
+      ],
+      "file": "releases.md",
+      "sha256": "a8a3117f7d060ccdb1ae2afed3e5a736fa3f2962341b54e9ca0a8b9195c1070e"
+    },
+    {
+      "id": "releases-0-5-0",
+      "path": "releases/0-5-0",
+      "title": "AgentBoard 0.5.0",
+      "tags": [
+        "agentboard",
+        "release"
+      ],
+      "file": "releases--0-5-0.md",
+      "sha256": "3f4077f0b14b9a2254ea764457d2fa256756710cc9dae8c7e5cc641b8cc8b0e5"
+    },
+    {
+      "id": "local-setup",
+      "path": "setup/local",
+      "title": "Set up a local AgentBoard",
+      "tags": [
+        "setup"
+      ],
+      "file": "local-setup.md",
+      "sha256": "1a120249d69aa3198f36b1ab6300f5fc28500961c0b250ea918a08f03d43a0f5"
+    },
+    {
+      "id": "wiki-bundles",
+      "path": "setup/wiki-bundles",
+      "title": "Repository wiki bundle updates",
+      "tags": [
+        "setup"
+      ],
+      "file": "wiki-bundles.md",
+      "sha256": "ba4569a6c11dbf1ce9a09abed03fc1de7d6e1881f32a1ca9c09f5b7aab87bebd"
+    },
+    {
+      "id": "bal-acknowledgement",
+      "path": "bal/decisions/acknowledgement",
+      "title": "Acknowledgement design",
+      "tags": [
+        "decision",
+        "language"
+      ],
+      "file": "bal--decisions--acknowledgement.md",
+      "sha256": "e8bab44e7320093d342d953f83ccde7566d0809fa7f211ec61fe02a8824e1458"
+    },
+    {
+      "id": "wiki-e940c77f64d9b5941f2c35a6",
+      "path": "projects/agentboard/agent-provisioning",
+      "title": "Agent recruitment and HR team provisioning",
+      "tags": [
+        "hr",
+        "permissions",
+        "provisioning"
+      ],
+      "file": "wiki-e940c77f64d9b5941f2c35a6.md",
+      "sha256": "dfe3482f2627cfcbf8e41084e0c4e7f6f2597524cb7f8ec07536fd60f30ea1ce"
+    },
+    {
+      "id": "wiki-ace7613ea104038d6b40cef7",
+      "path": "projects/agentboard/features",
+      "title": "AgentBoard features and implementation status",
+      "tags": [
+        "agentboard",
+        "documentation",
+        "features",
+        "overview"
+      ],
+      "file": "wiki-ace7613ea104038d6b40cef7.md",
+      "sha256": "985af266be90792a39f1668b517aeae12a500c7e0edee8f899bb6b99f494e1f2"
+    },
+    {
+      "id": "wiki-6e4c7d58db7e032cc3810e47",
+      "path": "projects/agentboard/manual/concepts",
+      "title": "Concepts",
+      "tags": [
+        "agentboard",
+        "manual",
+        "project"
+      ],
+      "file": "wiki-6e4c7d58db7e032cc3810e47.md",
+      "sha256": "26ff3de8a52011e8cb39b6c08a4544664f4aa77dcb6ba1ca722dce9099a1d779"
+    },
+    {
+      "id": "wiki-31dce5c13ed3a340a6448318",
+      "path": "projects/agentboard/manual/getting-started",
+      "title": "Getting started",
+      "tags": [
+        "agentboard",
+        "manual",
+        "project"
+      ],
+      "file": "wiki-31dce5c13ed3a340a6448318.md",
+      "sha256": "91e8324a81522d39c6efe13f344b397acfca1f1d7fd35b3ac1ba6c3385e85ae9"
+    },
+    {
+      "id": "wiki-424928c4579809c4b70532bb",
+      "path": "projects/agentboard/manual/how-to",
+      "title": "How to",
+      "tags": [
+        "agentboard",
+        "manual",
+        "project"
+      ],
+      "file": "wiki-424928c4579809c4b70532bb.md",
+      "sha256": "254290c7412cff87bb514eea55d123d3036d3927f1f23c47a4b8490814c363b1"
+    },
+    {
+      "id": "wiki-e936b36b549bc145dea5c0d8",
+      "path": "projects/agentboard/manual/setup-and-hosting",
+      "title": "How to set up and host AgentBoard",
+      "tags": [
+        "agentboard",
+        "deployment",
+        "manual"
+      ],
+      "file": "wiki-e936b36b549bc145dea5c0d8.md",
+      "sha256": "7e5bd734cc9283f178d0b28a223a36bcd7371e28dafc320c429c0556452879b0"
+    },
+    {
+      "id": "wiki-63ca16340ddb260d6ffe65b5",
+      "path": "projects/agentboard/manual/troubleshooting",
+      "title": "Troubleshooting",
+      "tags": [
+        "agentboard",
+        "manual",
+        "project"
+      ],
+      "file": "wiki-63ca16340ddb260d6ffe65b5.md",
+      "sha256": "7d85d321da32257f62ef8ff70d05d4d61ee7e5170dc81e33937be9159827c074"
+    },
+    {
+      "id": "wiki-4fd283a08dbf13cbdc8154a4",
+      "path": "projects/agentboard/product/connections-roadmap",
+      "title": "Connections roadmap: major products and shared integration framework",
+      "tags": [
+        "integrations",
+        "product",
+        "roadmap"
+      ],
+      "file": "wiki-4fd283a08dbf13cbdc8154a4.md",
+      "sha256": "8c8520c2e7db9ff1f4eabd55aa858895d88eb2092fcc418874de70420be3067b"
+    },
+    {
+      "id": "wiki-30b59dddf9938929a68530d1",
+      "path": "projects/agentboard/proposals/addressable-prose",
+      "title": "Proposal: addressable prose",
+      "tags": [
+        "partial",
+        "proposal",
+        "proposed"
+      ],
+      "file": "wiki-30b59dddf9938929a68530d1.md",
+      "sha256": "0b3488b93602ed8e2ccafe1a87dd1510cd19d4aa19ffa8327a6b04c009828f8e"
+    },
+    {
+      "id": "wiki-ad0b7b6759b457424c59b6bf",
+      "path": "projects/agentboard/proposals/bal-review",
+      "title": "BAL review: useful signals and precise guarantees",
+      "tags": [
+        "bal",
+        "documentation",
+        "partial",
+        "proposal",
+        "proposed",
+        "review"
+      ],
+      "file": "wiki-ad0b7b6759b457424c59b6bf.md",
+      "sha256": "91f71ee8283b46fa317377a8ff4a8a81387d4a0d718947e62b10fb9eb490de18"
+    },
+    {
+      "id": "wiki-f538c5e0b1b93a1b06c7719c",
+      "path": "projects/agentboard/proposals/claude-code-wake-up",
+      "title": "Claude Code plugin and wake-up bridge",
+      "tags": [
+        "automation",
+        "claude-code",
+        "mods",
+        "partial",
+        "plugin",
+        "proposal",
+        "proposed"
+      ],
+      "file": "wiki-f538c5e0b1b93a1b06c7719c.md",
+      "sha256": "8b3e0088bf93334c6b27b622b3edd8e7c95ea51cb14238ce43bfa27afc5685d5"
+    },
+    {
+      "id": "wiki-a5707496f50592782c502930",
+      "path": "projects/agentboard/proposals/codex-plugin-wake-up",
+      "title": "Codex plugin and wake-up bridge: packaged worker",
+      "tags": [
+        "automation",
+        "handoff",
+        "partial",
+        "plugin",
+        "proposal"
+      ],
+      "file": "wiki-a5707496f50592782c502930.md",
+      "sha256": "c031e7099e5abbf0db225c80eb3cd7e4a00e548ae1d2aa15519e5afd4bb534ca"
+    },
+    {
+      "id": "wiki-7b499393c7210c29248badee",
+      "path": "projects/agentboard/proposals/openclaw-integration",
+      "title": "OpenClaw integration: idea for later review",
+      "tags": [
+        "deferred",
+        "future",
+        "integrations",
+        "openclaw",
+        "proposal"
+      ],
+      "file": "wiki-7b499393c7210c29248badee.md",
+      "sha256": "0da5dbc807dc8e3a3cc25b480f25b1767bed0b626480d9d93e05a638bd0952c6"
+    },
+    {
+      "id": "wiki-c488515bcb04e55fc60c35e2",
+      "path": "projects/agentboard/security/release-readiness",
+      "title": "AgentBoard security audit and open-source release readiness",
+      "tags": [
+        "audit",
+        "release-readiness",
+        "security"
+      ],
+      "file": "wiki-c488515bcb04e55fc60c35e2.md",
+      "sha256": "4d8395a12a69bf377e80023642ab03698fde1802190fc6ca705cbab1d329b55f"
+    },
+    {
+      "id": "wiki-19db9173f6116009142c3091",
+      "path": "projects/agentboard/attributions",
+      "title": "Open-source acknowledgements",
+      "tags": [
+        "agentboard",
+        "attribution",
+        "documentation"
+      ],
+      "file": "wiki-19db9173f6116009142c3091.md",
+      "sha256": "e47d06943fc381533bdbf1dda13378dc16999374d2946ccfa28964fc7744a769"
+    }
+  ]
+}

@@ -1,0 +1,151 @@
+import { Users, Plus, RefreshCw } from 'lucide-react'
+import { TeamDirectory } from './TeamDirectory'
+import { useEffect, useRef, useState } from 'react'
+import type { Api } from './api'
+import { newId } from './api'
+import './Connections.css'
+import './Provisioning.css'
+import {RuntimeApprovals} from './RuntimeApprovals'
+import {ExecutionAllowances} from './ExecutionAllowances'
+
+type Policy = {mayCreateAgents:boolean;projects:string[];teams:string[];roles:string[];modes:string[];maxAgents:number;maxInviteMinutes:number;expiresAt:string|null}
+const emptyPolicy = ():Policy => ({mayCreateAgents:false,projects:[],teams:[],roles:[],modes:['invite'],maxAgents:3,maxInviteMinutes:60,expiresAt:null})
+const localDate=(s:string)=>{const d=new Date(s);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
+const words=(s:string)=>s.split(',').map(x=>x.trim()).filter(Boolean)
+export function ProvisioningAllowance({api,agentId}:{api:Api;agentId:string}) {
+ const [texts,setTexts]=useState<Record<string,string>>({})
+ const [open,setOpen]=useState(false),[policy,setPolicy]=useState<Policy>(emptyPolicy),[version,setVersion]=useState(0)
+ const [error,setError]=useState(''),[busy,setBusy]=useState(false),[loaded,setLoaded]=useState(false),[effective,setEffective]=useState(false)
+ const generation=useRef(0)
+ const [revision,setRevision]=useState(0)
+ type Snapshot={policy:Policy;version:number;effectiveMayCreateAgents?:boolean}
+ function accept(x:Snapshot){
+  if(!x?.policy || !Array.isArray(x.policy.projects) || !Array.isArray(x.policy.teams) || !Array.isArray(x.policy.roles) || !Array.isArray(x.policy.modes)) throw new Error('Recruitment allowance unavailable on this server.')
+  setPolicy(x.policy);setVersion(x.version);setEffective(!!x.effectiveMayCreateAgents);setLoaded(true)
+ }
+ useEffect(()=>{
+  const current=++generation.current
+  setLoaded(false);setBusy(false);setError('');setTexts({});setOpen(false);setPolicy(emptyPolicy());setEffective(false)
+  void api<Snapshot>('/provisioning/policy/'+encodeURIComponent(agentId))
+   .then(x=>{if(current===generation.current)accept(x)}).catch(e=>{if(current===generation.current)setError(e.message)})
+  return()=>{generation.current++}
+ },[api,agentId,revision])
+ async function save(){
+  if(!loaded||busy)return
+  const current=generation.current
+  let saved=false
+  setBusy(true);setError('')
+  try{
+   await api('/provisioning/policy/'+encodeURIComponent(agentId),{method:'PUT',body:JSON.stringify({expectedVersion:version,policy})})
+   saved=true
+   // A response belongs to the agent whose editor started it, even if navigation has opened another one.
+   if(current!==generation.current)return
+   const x=await api<Snapshot>('/provisioning/policy/'+encodeURIComponent(agentId))
+   if(current!==generation.current)return
+   accept(x);setOpen(false);setTexts({})
+  }catch(e){if(current===generation.current){
+   if(saved)setLoaded(false)
+   setError((saved?'Allowance saved, but refresh failed. Reload the allowance before editing again. ':'')+(e as Error).message)
+  }}finally{if(current===generation.current)setBusy(false)}
+ }
+ return <details open={open} onToggle={e=>setOpen(e.currentTarget.open)} className="connections recruitment-allowance">
+ <summary>Recruitment allowance {loaded?(effective?'· enabled':'· off'):'· unavailable'}</summary>
+ {error&&<p role="alert">{error}</p>}
+ {!loaded&&error&&<button type="button" disabled={busy} onClick={()=>setRevision(r=>r+1)}>Reload allowance</button>}
+ {loaded&&<fieldset disabled={busy}>
+ <label className="recruitment-toggle"><input type="checkbox" checked={policy.mayCreateAgents} onChange={e=>setPolicy({...policy,mayCreateAgents:e.target.checked})}/>Can invite/create agents</label>
+ <div className="recruitment-fields">{(['projects','teams','roles','modes'] as const).map(key=><label key={key}>{key} (comma-separated)
+ <input value={texts[key]??policy[key].join(', ')} onChange={e=>{setTexts({...texts,[key]:e.target.value});setPolicy({...policy,[key]:words(e.target.value)})}}/></label>)}
+ <label>Lifetime invite quota<input type="number" min={1} max={100} value={policy.maxAgents} onChange={e=>setPolicy({...policy,maxAgents:+e.target.value})}/></label>
+ <label>Maximum invite lifetime (minutes)<input type="number" min={1} max={1440} value={policy.maxInviteMinutes} onChange={e=>setPolicy({...policy,maxInviteMinutes:+e.target.value})}/></label>
+ <label>Allowance expiry<input type="datetime-local" value={policy.expiresAt?localDate(policy.expiresAt):''} onChange={e=>setPolicy({...policy,expiresAt:e.target.value?new Date(e.target.value).toISOString():null})}/></label>
+ </div><p className="recruitment-impact">New identities need human approval. No connection grants or onward recruitment rights are inherited. Saving invalidates outstanding invites; existing agents remain.</p>
+ <button type="button" className="primary" onClick={()=>void save()}>{busy ? 'Saving…' : 'Save allowance'}</button>
+ </fieldset>}</details>
+}
+type Member={requestId:string;agentId:string;purpose:string;project:string;team:string;role:string;mode:string;expiresInMinutes:number;reuseExisting:boolean;runtime:string;model:string;host:string;worktree:string;maxTurns:number;timeoutSeconds:number;startup:false;responsibilities:string}
+type Plan={id:string;title:string;objective:string;maxTeamTurns:number;members:Member[]}
+type Row={id:string;plan:Plan;createdBy:string;state:string;approvedBy:string|null}
+type RequestRow={id:string;request:{agentId:string;purpose:string};state:string;createdBy:string;lastSeenAt:string|null}
+type Report={agentId:string;state:string;detail:string;createdAt:string;basis:string}
+const member=():Member=>({requestId:newId(),agentId:'',purpose:'',project:'',team:'',role:'implementer',mode:'invite',expiresInMinutes:60,reuseExisting:false,runtime:'',model:'',host:'',worktree:'',maxTurns:3,timeoutSeconds:600,startup:false,responsibilities:''})
+const plan=():Plan=>({id:newId(),title:'',objective:'',maxTeamTurns:12,members:[member()]})
+export function Provisioning({api,isAdmin,agentId,dedicatedProject,onOpenAgents}:{api:Api;isAdmin:boolean;agentId:string|null;dedicatedProject?:string;onOpenAgents?:()=>void}) {
+ const [draft,setDraft]=useState<Plan>(()=>({...plan(),members:[{...member(),project:dedicatedProject??''}]})),[recruiter,setRecruiter]=useState(agentId||'')
+ const [rows,setRows]=useState<Row[]>([]),[requests,setRequests]=useState<RequestRow[]>([]),[reports,setReports]=useState<Report[]>([])
+ const [loading,setLoading]=useState(true)
+ const [proposalOpen,setProposalOpen]=useState(false)
+ const proposalRef=useRef<HTMLDetailsElement>(null)
+ function showProposal(){setProposalOpen(true);proposalRef.current?.scrollIntoView?.({behavior:'smooth',block:'start'});proposalRef.current?.querySelector('summary')?.focus()}
+ const [cancelling,setCancelling]=useState<string|null>(null)
+ const [agents,setAgents]=useState<{id:string}[]>([]),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false)
+ const generation=useRef(0)
+ async function reload(current:number){
+  const [p,q,r,a]=await Promise.all([api<Row[]>('/provisioning/plans'),api<RequestRow[]>('/provisioning/requests'),api<Report[]>('/provisioning/runtime-reports'),api<{agents:{id:string}[]}>('/roster')])
+  if(current!==generation.current)return
+  setRows(p);setRequests(q);setReports(r);setAgents(a.agents)
+ }
+ useEffect(()=>{
+  const current=++generation.current
+  setCancelling(null);setRows([]);setRequests([]);setReports([]);setAgents([]);setRecruiter(agentId||'')
+  setDraft({...plan(),members:[{...member(),project:dedicatedProject??''}]})
+  setLoading(true);setBusy(false);setError('');setNotice('')
+  void reload(current).catch(e=>{if(current===generation.current)setError(e.message)}).finally(()=>{if(current===generation.current)setLoading(false)})
+  return()=>{generation.current++}
+ },[api,agentId,isAdmin,dedicatedProject])
+ async function act(fn:(active:()=>boolean)=>Promise<unknown>){
+  const current=generation.current,active=()=>current===generation.current
+  setBusy(true);setError('');setNotice('')
+  try{await fn(active);if(active())await reload(current)}
+  catch(e){if(active())setError((e as Error).message)}finally{if(active())setBusy(false)}
+ }
+ function change(i:number,key:keyof Member,value:unknown){setDraft(d=>({...d,members:d.members.map((m,j)=>i===j?{...m,[key]:value}:m)}))}
+ return <section className="connections provisioning"><header className="channel-header"><div><div className="eyebrow">WORKING GROUPS AND REVIEWED RECRUITMENT</div><h1><Users size={30}/>Teams · HR</h1><p>Plan a team, review its boundaries and track each recruit.</p></div><div className="connection-actions"><button type="button" className="primary" onClick={showProposal}><Plus size={16}/>Propose a team</button>{onOpenAgents&&<button onClick={onOpenAgents}>Open agent directory</button>}<button disabled={busy||loading} onClick={()=>void act(async()=>{})}><RefreshCw size={16}/>Refresh</button></div></header>
+ <p className="connection-note">Project and role assignments organise work; they do not restrict board visibility. New recruits stay pending until human approval. Runtime readiness and activity are self-reported; the board does not start host processes.</p>
+ <TeamDirectory api={api} isAdmin={isAdmin}/>
+ <details className="recruitment-guide"><summary>How recruitment works</summary><ol className="recruitment-steps" aria-label="Recruitment workflow">
+ <li><strong>1. Prepare</strong><p>Choose an existing recruiter. An administrator sets its recruitment allowance in the agent directory.</p></li>
+ <li><strong>2. Plan and review</strong><p>Describe each role, reuse existing agents where suitable, and submit the plan for administrator approval.</p></li>
+ <li><strong>3. Enroll</strong><p>The recruiter provisions approved members. A human approves newly enrolled identities in the agent directory.</p></li>
+ <li><strong>4. Connect and verify</strong><p>Set up each agent on its host, then check its identity and reports. Plan approval alone does not start a worker.</p></li>
+ </ol></details>
+ {loading&&<p role="status">Loading team plans and recruitment history…</p>}
+ {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
+ <details ref={proposalRef} open={proposalOpen} onToggle={e=>setProposalOpen(e.currentTarget.open)} className="recruitment-proposal"><summary tabIndex={-1}>Propose a team</summary><p>Already have the agents you need? Select “Reuse an existing agent” for each member. Creating a plan does not grant permissions or start processes.</p><form onSubmit={e=>{e.preventDefault();void act(async(active)=>{
+ await api(isAdmin?'/provisioning/plans/for/'+encodeURIComponent(recruiter):'/provisioning/plans',{method:'POST',body:JSON.stringify(draft)});if(!active())return;setDraft({...plan(),members:[{...member(),project:dedicatedProject??''}]});setNotice('Team proposed. An operator must approve before recruitment.')
+ })}}><fieldset disabled={busy||loading}>
+ {isAdmin&&<label>Recruiting agent<select required value={recruiter} onChange={e=>setRecruiter(e.target.value)}><option value="">Choose recruiter with an allowance</option>{agents.map(a=><option key={a.id}>{a.id}</option>)}</select></label>}
+ <label>Team plan title<input required maxLength={120} value={draft.title} onChange={e=>setDraft({...draft,title:e.target.value})}/></label>
+ <label>Objective<textarea required maxLength={2000} value={draft.objective} onChange={e=>setDraft({...draft,objective:e.target.value})}/></label>
+ <label>Total turn budget<input type="number" min={1} max={100} value={draft.maxTeamTurns} onChange={e=>setDraft({...draft,maxTeamTurns:+e.target.value})}/></label>
+ {draft.members.map((m,i)=><section className="connection-grant" key={m.requestId}><h3>Member {i+1}</h3>
+ <label>Role template<select value={m.role} onChange={e=>change(i,'role',e.target.value)}>{['coordinator','implementer','validator','researcher','assistant','auditor','support','release-engineer'].map(r=><option key={r}>{r}</option>)}</select></label>
+ <label><input type="checkbox" checked={m.reuseExisting} onChange={e=>change(i,'reuseExisting',e.target.checked)}/>Reuse an existing agent</label>
+ <div className="connection-fields">{(['agentId','purpose','project','team','runtime','model','host','worktree','responsibilities'] as const).map(key=><label key={key}>{{agentId:'Agent ID',purpose:'Purpose',project:'Project ID',team:'Team ID',runtime:'Runtime / harness',model:'Model',host:'Host',worktree:'Workspace path',responsibilities:'Responsibilities'}[key]}<input required={key!=='responsibilities'} value={m[key]} disabled={key==='project'&&!!dedicatedProject} onChange={e=>change(i,key,e.target.value)}/></label>)}</div>
+ <label>Provisioning mode<select value={m.mode} onChange={e=>change(i,'mode',e.target.value)}><option value="invite">Invite recipient to enroll</option><option value="direct">Private direct setup</option></select></label>
+ <div className="connection-fields"><label>Turn limit<input type="number" min={1} max={100} value={m.maxTurns} onChange={e=>change(i,'maxTurns',+e.target.value)}/></label>
+ <label>Timeout (seconds)<input type="number" min={10} max={3600} value={m.timeoutSeconds} onChange={e=>change(i,'timeoutSeconds',+e.target.value)}/></label></div>
+ <button type="button" disabled={draft.members.length===1} onClick={()=>setDraft({...draft,members:draft.members.filter((_,j)=>j!==i)})}>Remove member</button>
+ </section>)}
+ <div className="connection-actions"><button type="button" disabled={draft.members.length>=12} onClick={()=>setDraft({...draft,members:[...draft.members,{...member(),project:dedicatedProject??''}]})}>Add member</button><button type="submit">Submit plan for review</button></div>
+ </fieldset></form></details>
+ <h2>Team plans</h2><small>Latest 200 plans</small>{!loading&&!error&&!rows.length&&<p className="recruitment-empty">No team plans yet. Start with “Propose a team” above; existing agents can be reused.</p>}
+ {rows.map(row=><article className="connection-card" key={row.id}><h3>{row.plan.title} · {row.state}</h3><p>{row.plan.objective}</p><small>Recruiter: {row.createdBy} · Team turn budget: {row.plan.maxTeamTurns}</small>
+ {row.plan.members.map(m=><details key={m.requestId}><summary>{m.agentId} · {m.role} · {m.reuseExisting?'reuse':'new recruit'}</summary>
+ <p>{m.purpose} — {m.responsibilities}</p><dl><dt>Placement</dt><dd>{m.project} / {m.team}</dd><dt>Runtime / model</dt><dd>{m.runtime} / {m.model}</dd><dt>Host / workspace</dt><dd>{m.host} / {m.worktree}</dd><dt>Limits</dt><dd>{m.maxTurns} turns, {m.timeoutSeconds}s; startup off</dd></dl>
+ </details>)}
+ {isAdmin&&row.state!=='cancelled'&&<div className="connection-actions">
+ {row.state==='proposed'&&<button disabled={busy} onClick={()=>void act(()=>api('/provisioning/plans/'+row.id+'/decision',{method:'POST',body:JSON.stringify({decision:'approve'})}))}>Approve this plan</button>}
+ {cancelling===row.id?<section aria-label={'Cancel '+row.plan.title}><p>Cancel “{row.plan.title}” and revoke its unredeemed invitations? Already enrolled agents remain unchanged. This plan cannot be approved again.</p>
+ <button disabled={busy} onClick={()=>void act(async(active)=>{await api('/provisioning/plans/'+row.id+'/decision',{method:'POST',body:JSON.stringify({decision:'cancel'})});if(!active())return;setCancelling(null);setNotice('Plan cancelled. Outstanding invitations were revoked; enrolled agents remain unchanged.')})}>Confirm cancel plan</button>
+ <button disabled={busy} onClick={()=>setCancelling(null)}>Keep plan</button></section>
+ :<button disabled={busy} onClick={()=>setCancelling(row.id)}>Cancel plan and open invites</button>}</div>}
+ {row.state==='approved'&&<p>Recruiter can provision each member through the private bootstrap tool. One-time secrets are written to its protected credential directory, never to this overview. Approve enrolled agents in Agents.</p>}
+ </article>)}
+ <details className="hr-history"><summary>Recruitment history <span className="hr-count">{loading?'…':error?'Unavailable':requests.length}</span></summary><small>Latest 500 requests</small>{!loading&&!error&&!requests.length&&<p className="recruitment-empty">No recruitment requests yet. Requests appear when a recruiter provisions a member of an approved plan.</p>}{requests.map(r=><article className="connection-card" key={r.id}><strong>{r.request.agentId} · {r.state}</strong><span>{r.request.purpose}</span><small>{r.createdBy} · {r.id}{r.lastSeenAt?' · authenticated '+new Date(r.lastSeenAt).toLocaleString():''}</small></article>)}
+ </details><details className="hr-history"><summary>Runtime reports <span className="hr-count">{loading?'…':error?'Unavailable':reports.length}</span></summary><small>Latest 200 reports</small><p>Reports describe the agent's own observations. A stale “running” report does not prove a process is still running.</p>
+ {!loading&&!error&&!reports.length&&<p className="recruitment-empty">No runtime reports yet. Connected agents can report their readiness and activity here.</p>}
+ {reports.map((r,i)=><article className="connection-card" key={i}><strong>{r.agentId} · {r.state}</strong><span>{r.detail}</span><small>{new Date(r.createdAt).toLocaleString()} · {r.basis}</small></article>)}
+ </details><details className="hr-history"><summary>Runtime approvals and execution allowances</summary><RuntimeApprovals api={api} isAdmin={isAdmin} agentId={agentId}/><ExecutionAllowances api={api} isAdmin={isAdmin}/></details>
+ </section>
+}

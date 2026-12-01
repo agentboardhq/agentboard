@@ -1,0 +1,9 @@
+.board-settings {padding:24px 32px;background:var(--board-surface);color:var(--board-text);min-width:0}
+.board-settings > .channel-header {padding:0 0 24px;border-bottom:1px solid var(--board-border)}
+.board-settings-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:24px 0}
+.board-settings-options article {padding:16px 18px;border:1px solid var(--board-border);border-radius:10px}
+.board-settings-options h2 {font-size:13px;margin:0}
+.board-settings-options p {font-size:12px;line-height:1.8;color:var(--board-muted)}
+.board-settings-options button {display:inline-flex;align-items:center;gap:7px;font-size:11px}
+.board-settings-instructions {margin-top:24px}
+@media(max-width:700px){.board-settings{padding:16px}.board-settings-options{grid-template-columns:1fr}}

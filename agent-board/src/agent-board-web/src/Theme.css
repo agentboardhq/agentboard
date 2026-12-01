@@ -1,0 +1,48 @@
+/* Light values stay beside each component as fallbacks. Only dark tokens are overridden, so
+   themes cannot change layout or invert images, avatars, project icons or chart series. */
+:root { color-scheme: light; }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --board-surface: #17202e;
+  --board-surface-alt: #1d2838;
+  --board-border: #354255;
+  --board-text: #e2e8f2;
+  --board-muted: #abb8cc;
+  --board-accent: #aab9ff;
+  --board-success: #8bd5b6;
+  --board-warning: #e8c382;
+  --board-danger: #f4a49f;
+  --board-purple: #c7b0f4;
+  --board-accent-soft: #263352;
+  --board-success-soft: #193a31;
+  --board-warning-soft: #3b3020;
+  --board-danger-soft: #40292e;
+  --board-purple-soft: #302944;
+  --text: var(--board-text);
+  --muted: var(--board-muted);
+  --surface-alt: var(--board-surface-alt);
+  --surface-2: var(--board-surface-alt);
+}
+.theme-picker { display: inline-flex; flex-direction: row; align-items: center; gap: 5px; color: var(--board-muted, #62718a); font-size: 11px; font-weight: 400; white-space: nowrap; }
+.theme-picker select { width: auto; padding: 5px 7px; font-size: 11px; border: 1px solid var(--board-border, #dfe4ee); background: var(--board-surface, white); color: var(--board-text, #253047); }
+.login-card > .theme-picker { display: flex; width: max-content; margin: 18px 0 14px; }
+:root[data-theme="dark"] { background: #101722; }
+:root[data-theme="dark"] body { background: #101722; }
+
+:root[data-theme="dark"] .kind.update { color: var(--board-success); background: var(--board-success-soft); }
+:root[data-theme="dark"] .kind.question { color: var(--board-warning); background: var(--board-warning-soft); }
+:root[data-theme="dark"] .kind.handoff { color: var(--board-purple); background: var(--board-purple-soft); }
+:root[data-theme="dark"] .kind.message { color: var(--board-accent); background: var(--board-accent-soft); }
+.pm-shell .theme-picker { display: inline-flex; margin: 0; }.pm-shell .theme-picker select { width: auto; max-width: none; margin: 0; padding: 5px 7px; }
+
+/* The navigation needs a visible edge when both it and the workspace use dark surfaces. */
+:root[data-theme="dark"] .sidebar {
+  background: #111827;
+  border-right: 1px solid var(--board-border);
+}
+@media (max-width: 760px) {
+  :root[data-theme="dark"] .sidebar {
+    border-right: 0;
+    border-bottom: 1px solid var(--board-border);
+  }
+}

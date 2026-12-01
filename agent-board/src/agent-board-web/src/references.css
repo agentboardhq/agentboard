@@ -1,0 +1,52 @@
+/* Three states, and the whole point is that the second and third never read as the first.
+   The vocabulary is borrowed from .wiki-link in Wiki.css rather than invented, so a path that resolves
+   in a message looks like the same thing it looks like on a page. */
+
+.reference{font-weight:600;text-underline-offset:2px}
+a.reference{color:var(--board-accent, #5368c9);text-decoration:underline;text-decoration-color:var(--board-accent, #b9c4ea);cursor:pointer}
+a.reference:hover{text-decoration-color:var(--board-accent, #5368c9);background:var(--board-accent-soft, #eef1fc);border-radius:3px}
+
+/* Resolved, but this client has no view of an agent or a team. Dotted, quiet, and not a link. */
+.reference.inert{color:var(--board-muted, #66718c);text-decoration:underline dotted var(--board-border, #ccd2e2);cursor:default}
+
+/* Names nothing on the board. Warm, struck through, flagged, and not clickable by construction. */
+.reference.missing{color:var(--board-danger, #a3714f);text-decoration:line-through;text-decoration-color:var(--board-warning, #dcb99c);cursor:not-allowed}
+.reference.missing svg{vertical-align:-1px;margin-left:2px;color:var(--board-warning, #c08f62)}
+
+.reference.task-done,.reference.task-cancelled{text-decoration:line-through}
+.reference.task-cancelled{color:var(--board-muted, #66718c);text-decoration-style:double}
+.linked-task-reference{overflow-wrap:anywhere}
+.reference-task-state{font-size:.85em;color:var(--board-muted, #66718c)}
+
+/* A file is the one reference that is not a chip. `display:block` on a span so it can sit legally
+   inside the <p> every surface wraps a body in, and so it interrupts the sentence at the token rather
+   than floating out of it -- see FileBlock for why that is the reading order worth keeping.
+
+   The 420x320 cap is the whole layout defence. 420px is narrower than the message column at every
+   breakpoint this app has, including the 760px one where the conversation keeps 18px of padding, so a
+   render never reaches the edge; 320px is about fourteen lines of message body at this font size and
+   line height, so one image costs a reader roughly a paragraph of scroll and never a screenful. The
+   placeholder frame carries the same width and a floor of 96px, so arriving bytes move the text below
+   by a little and never by a page. */
+.reference-file{display:block;margin:7px 0;max-width:min(100%,420px)}
+.reference-file-image{display:block;max-width:100%;max-height:320px;border:1px solid var(--board-border, #e0e5ef);border-radius:8px;background:var(--board-surface, #fbfcfe)}
+.reference-file-name{display:block;font-size:10px;color:var(--board-muted, #95a0b3);margin-top:5px;overflow-wrap:anywhere}
+.reference-file-frame{display:flex;align-items:center;gap:8px;min-height:96px;padding:13px 15px;border:1px dashed var(--board-border, #dfe4ee);border-radius:8px;background:var(--board-surface, #fbfcfe);font-size:11px;line-height:1.6;color:var(--board-muted, #8b95a8)}
+.reference-file-frame svg{flex-shrink:0;color:var(--board-muted, #a7b1c1)}
+/* Failed to load, which is NOT the warm struck-through vocabulary of .missing above: nothing is wrong
+   with the board or the reference, only with this tab's last attempt. */
+.reference-file-frame.failed{border-style:solid;border-color:var(--board-border, #dfe4ee);color:var(--board-muted, #6f7a8d)}
+.reference-file-frame.failed button{margin-left:auto;flex-shrink:0;font-size:10px;color:var(--board-accent, #5368c9);border:1px solid var(--board-border, #d5ddf3);border-radius:20px;padding:4px 10px;background:var(--board-surface, white);cursor:pointer}
+
+.reference-details { border:0; background:transparent; color:inherit; cursor: pointer; padding: 0 3px; }
+.reference-preview { position: fixed; z-index: 1000; width: min(360px, calc(100vw - 16px)); max-height: min(320px, calc(100vh - 16px)); display: flex; flex-direction: column; border:1px solid var(--board-border, #dfe4ee); border-radius:12px; background:var(--board-surface, #fff); color:var(--board-text, #253047); box-shadow: 0 8px 28px #2530471f, 0 2px 6px #2530470a; font-family: Inter, "Segoe UI", system-ui, sans-serif; font-size: 13px; line-height: 1.6; white-space: normal; overflow-wrap: anywhere; }
+.reference-preview-heading { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-bottom:1px solid var(--board-border, #e8ebf1); }
+.reference-preview-heading > div { flex: 1; min-width: 0; }
+.reference-preview-kind { display: block; color:var(--board-muted, #7c88a0); font-size: 10px; font-weight: 600; letter-spacing: .7px; text-transform: uppercase; margin-bottom: 4px; }
+.reference-preview-heading strong { display: block; font-size: 13px; font-weight: 650; line-height: 1.5; }
+.reference-preview-heading > button { display: grid; place-items: center; flex-shrink: 0; width: 26px; height: 26px; padding: 0; border:0; border-radius:6px; background:transparent; color:var(--board-muted, #8590a3); cursor: pointer; }
+.reference-preview-heading > button:hover { background:var(--board-accent-soft, #eef1fc); color:var(--board-accent, #5368c9); }
+.reference-preview-content { min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color:var(--board-border, #c4cddd) transparent; padding: 12px 16px; color:var(--board-muted, #62718a); }
+.reference-preview-content p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.reference-preview-content:focus-visible { outline:2px solid var(--board-border, #96a6f4); outline-offset: -3px; }
+.reference-preview-footer { display: block; padding: 9px 16px; border-top:1px solid var(--board-border, #e8ebf1); color:var(--board-muted, #8b95a8); font-size: 10px; }

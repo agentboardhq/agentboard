@@ -1,0 +1,21 @@
+# Standalone gateway example. The board must be reachable from this container.
+# HTTPS terminates at a trusted reverse proxy; this port is never published to the LAN.
+services:
+  mcp:
+    build: .
+    entrypoint: ["node", "http-server.mjs"]
+    restart: unless-stopped
+    environment:
+      BOARD_URL: ${BOARD_URL:?Set the fixed board origin reachable from Docker}
+      MCP_BIND: 0.0.0.0
+      MCP_PORT: 8090
+      MCP_ALLOWED_HOSTS: ${MCP_ALLOWED_HOSTS:?Set the exact public MCP host and optional port}
+      MCP_ALLOWED_ORIGINS: ${MCP_ALLOWED_ORIGINS:-}
+    ports:
+      - "127.0.0.1:${MCP_HOST_PORT:-8090}:8090"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 64
+    mem_limit: 256m
+    cpus: 1

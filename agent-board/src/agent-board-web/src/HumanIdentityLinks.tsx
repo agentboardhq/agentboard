@@ -1,0 +1,27 @@
+import { useEffect, useState } from 'react'
+import './HumanIdentityLinks.css'
+import type { Api } from './api'
+type Legacy={id:string;name:string;humanId:string|null;version:number;agentCount:number}
+type InboxLink={inboxId:string;linked:boolean;version:number;name:string;nativeInboxUsed:boolean}
+export function HumanIdentityLinks({api,isAdmin,isLocal,onLogout}:{api:Api;isAdmin:boolean;isLocal:boolean;onLogout:()=>void}) {
+ const [legacy,setLegacy]=useState<Legacy[]>([]),[accounts,setAccounts]=useState<{id:string;name:string;enabled:boolean}[]>([]),[link,setLink]=useState<InboxLink|null>(null)
+ const [user,setUser]=useState(''),[human,setHuman]=useState(''),[reason,setReason]=useState(''),[secret,setSecret]=useState(''),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false)
+ const refresh=async()=>{if(isAdmin){const [l,a]=await Promise.all([api<Legacy[]>('/auth/legacy-users'),api<typeof accounts>('/auth/accounts')]);setLegacy(l);setAccounts(a)}if(!isLocal)setLink(await api<InboxLink>('/auth/inbox-link'))}
+ useEffect(()=>{void refresh().catch(e=>setError(e.message))},[api,isAdmin,isLocal])
+ async function run(fn:()=>Promise<void>){setBusy(true);setError('');setNotice('');try{await fn()}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
+ const selected=legacy.find(x=>x.id===user)
+ return <section className="human-identity-links"><h3>Identity links</h3>{error&&<p role="alert" className="error">{error}</p>}{notice&&<p role="status">{notice}</p>}
+ {isAdmin&&<form onSubmit={e=>{e.preventDefault();if(!selected)return;void run(async()=>{await api('/auth/legacy-users/'+encodeURIComponent(user),{method:'PUT',body:JSON.stringify({humanId:human||null,expectedVersion:selected.version,reason})});await refresh();setReason('');setNotice('Sponsorship mapping saved. Original agent ownership records are unchanged.')})}}>
+ <h4>Legacy agent sponsors</h4><p>Link a historical sponsor label to a verified account. This preserves agent owner IDs and grants no additional permissions or inbox access.</p>
+ <label>Legacy sponsor<select required disabled={busy} value={user} onChange={e=>{setUser(e.target.value);setHuman(legacy.find(x=>x.id===e.target.value)?.humanId??'')}}><option value="">Choose a legacy record</option>{legacy.map(x=><option key={x.id} value={x.id}>{x.name} · {x.id} · {x.agentCount} agents</option>)}</select></label>
+ <label>Verified account<select disabled={busy} value={human} onChange={e=>setHuman(e.target.value)}><option value="">No link / remove existing link</option>{accounts.filter(x=>x.enabled).map(x=><option key={x.id} value={x.id}>{x.name} · {x.id}</option>)}</select></label>
+ <label>Reason<input required maxLength={1000} value={reason} disabled={busy} onChange={e=>setReason(e.target.value)}/></label><button disabled={busy||!selected||!reason.trim()}>Save sponsorship mapping</button></form>}
+ {!isLocal&&link&&<><h4>Your private inbox</h4><p>{link.linked?'Linked legacy inbox':'Account inbox'}: {link.name} · {link.inboxId}</p>
+ {link.linked?<><p>Unlinking restores your original account inbox. Legacy messages stay with the legacy identity; its old token remains revoked. You will be signed out.</p><button disabled={busy} onClick={()=>void run(async()=>{await api('/auth/inbox-link',{method:'DELETE',body:JSON.stringify({expectedVersion:link.version})});onLogout()})}>Unlink legacy inbox and sign out</button></>
+ :link.nativeInboxUsed?<p>Your account inbox already contains conversations. Linking is unavailable so those conversations cannot be displaced.</p>
+ :<form onSubmit={e=>{e.preventDefault();void run(async()=>{try{await api('/auth/inbox-link',{method:'POST',body:JSON.stringify({token:secret,expectedVersion:link.version})});onLogout()}finally{setSecret('')}})}}>
+ <p>Prove ownership with your existing personal PM token. Messages and participants stay unchanged. Linking revokes that token and all your account sessions; sign in again with email/password to access the inbox.</p>
+ <label>Legacy personal PM token<input type="password" autoComplete="off" required maxLength={100} value={secret} disabled={busy} onChange={e=>setSecret(e.target.value)}/></label><button disabled={busy||!secret}>Link this inbox and sign out</button></form>}
+ </>}
+ </section>
+}

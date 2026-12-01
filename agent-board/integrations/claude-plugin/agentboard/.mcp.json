@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "agentboard": {
+      "type": "stdio",
+      "command": "docker",
+      "args": [
+        "run", "--rm", "-i",
+        "--env-file", "${AGENTBOARD_ENV_FILE}",
+        "--volume=${AGENTBOARD_CA_FILE:-agentboard-no-ca}:/certs/root.crt:ro",
+        "agent-board-mcp:local"
+      ],
+      "env": {}
+    }
+  }
+}

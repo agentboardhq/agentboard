@@ -1,0 +1,6 @@
+.external-images-setting{display:flex;flex-direction:row;align-items:center;gap:.4rem;font-size:.8rem;cursor:pointer}
+.external-image-placeholder{display:inline-flex;flex-direction:column;align-items:flex-start;gap:.5rem;padding:1rem;border:1px solid currentColor;border-radius:.6rem;max-width:100%;overflow-wrap:anywhere}
+.external-image-placeholder small{opacity:.8;font-size:.8rem}
+.external-image-placeholder button{font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:.35rem;padding:.3rem .65rem;cursor:pointer}
+
+.external-images-setting input{flex-shrink:0;margin:0;padding:0}

@@ -1,0 +1,17 @@
+.profile-menu{position:relative;color:var(--board-text,#253047)}
+.profile-menu>summary{display:flex;cursor:pointer;list-style:none;padding:4px;border-radius:50%}
+.profile-menu>summary::-webkit-details-marker{display:none}
+.profile-menu>summary:hover,.profile-menu[open]>summary{background:var(--board-surface-alt,#eef1f7)}
+.profile-menu>summary:focus-visible{outline:3px solid var(--board-accent,#96a6f4);outline-offset:2px}
+.profile-menu-panel{position:absolute;right:0;top:calc(100% + 10px);z-index:40;width:min(340px,calc(100vw - 32px));max-height:calc(100dvh - 90px);overflow-y:auto;overscroll-behavior:contain;padding:12px;border:1px solid var(--board-border,#dfe4ee);border-radius:12px;background:var(--board-surface,#fff);box-shadow:0 12px 32px #0003;font-size:12px}
+.profile-menu-panel header{display:flex;flex-direction:column;gap:5px;padding:10px;overflow-wrap:anywhere}
+.profile-menu-panel header strong{font-size:14px;font-weight:600}
+.profile-menu-panel header span{color:var(--board-muted,#667085)}
+.profile-menu-panel section{padding:12px 8px;border-top:1px solid var(--board-border,#dfe4ee)}
+.profile-menu-panel h2{display:flex;gap:7px;align-items:center;font-size:11px;font-weight:600;color:var(--board-muted,#667085);margin-bottom:12px}
+.profile-theme{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.profile-menu-panel .theme-picker{margin:0}
+.profile-menu-panel label{white-space:normal}
+.profile-menu-panel .scope-note{margin:8px 0;line-height:1.6}
+.profile-menu-action,.profile-menu-panel .admin-settings-link{width:100%;justify-content:flex-start;text-align:left;padding:10px;border-radius:7px}
+.profile-menu-action:hover{background:var(--board-surface-alt,#eef1f7)}

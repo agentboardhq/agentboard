@@ -1,0 +1,39 @@
+.issues { padding:1.5rem; min-width:0 }
+.issues-header { display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap }
+.issues h1 { display:flex; align-items:center; gap:.6rem }
+.issues-filters { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; margin:1rem 0 }
+.issues-filters label { display:flex; align-items:center; gap:.5rem }
+.issues-filters [aria-pressed=true], .issue-card.selected { border-color:var(--board-accent,#8999ff); background:var(--board-accent-soft,#26334d) }
+.issues-layout { display:grid; grid-template-columns:minmax(220px,300px) minmax(0,1fr); gap:1.5rem }
+.issues-list { display:flex; flex-direction:column; gap:.6rem }
+.issue-card { display:flex; flex-direction:column; text-align:left; align-items:flex-start; padding:1rem; gap:.4rem; width:100% }
+.issue-card span { font-size:.85rem }
+.issue-form { display:grid; gap:.9rem; border-top:1px solid var(--board-border,#374457); padding:1rem 0; margin-top:1rem }
+.issue-form>label { display:grid; gap:.35rem }
+.issue-form input,.issue-form textarea,.issue-form select { width:100%; box-sizing:border-box }
+.issue-form textarea { min-height:90px; resize:vertical }
+.issue-actions { display:flex; flex-wrap:wrap; gap:.75rem }
+.issue-picker { display:flex; flex-direction:column; gap:.5rem; border:1px solid var(--board-border,#374457); padding:1rem; min-width:0 }
+.issue-picker label { display:flex; align-items:flex-start; gap:.6rem; text-align:left }
+.issue-picker input[type=checkbox] { width:1rem; height:1rem; flex:0 0 1rem; margin:.2rem 0 }
+.issue-prose { white-space:pre-wrap; overflow-wrap:anywhere }
+@media(max-width:850px){.issues-layout{grid-template-columns:1fr}.issues{padding:1rem}}
+
+/* Match task cards and typography using the board's light/dark theme tokens. */
+.issues {width:100%;max-width:none;box-sizing:border-box;padding:24px 32px;background:var(--board-surface);color:var(--board-text)}
+.issues-header {padding-bottom:24px;border-bottom:1px solid var(--board-border)}
+.issues-header p,.issues-content p,.issues-content dl {color:var(--board-muted);font-size:12px;line-height:1.85}
+.issues-layout {grid-template-columns:minmax(240px,340px) minmax(0,1fr)}
+.issue-card {border:1px solid var(--board-border);border-radius:10px;background:var(--board-surface);color:var(--board-text);padding:15px 17px;gap:8px;white-space:normal;overflow-wrap:anywhere}
+.issue-card strong {font-size:13px;font-weight:600}
+.issue-card span {font-size:11px;color:var(--board-muted);opacity:1}
+.issue-card.selected {background:var(--board-accent-soft)}
+.issues-content {min-width:0;border:1px solid var(--board-border);padding:24px;background:var(--board-surface);border-radius:10px}
+.issues-content h2 {font-size:20px;margin:0;overflow-wrap:anywhere}
+.issues-content h3 {font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--board-muted);margin-top:24px}
+.issue-form {font-size:12px}
+.issue-actions button,.issues-content button {font-size:11px}
+.issues-content details {margin-top:24px;padding-top:16px;border-top:1px solid var(--board-border);font-size:12px}
+@media(max-width:850px){.issues-layout{grid-template-columns:1fr}.issues{padding:16px}.issues-content{padding:16px}}
+
+.issues-header.channel-header {padding:0 0 24px}

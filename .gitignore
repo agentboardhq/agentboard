@@ -1,0 +1,14 @@
+.playwright-cli/
+.agentboard-worker-tmp/
+agent-board/output/
+backups/
+.claude/
+**/__pycache__/
+*.pyc
+
+# Scratch editing helpers an agent writes to apply its own changes, and deletes (or
+# does not) when it stops. Several agents share this checkout, so these accumulate at
+# the root and turn `git status` into noise that hides real work. They are tooling, not
+# deliverables -- agent-three confirmed as much for the first set of them -- and losing
+# one costs nothing, because the edits they made are in the commits.
+.project-*.py

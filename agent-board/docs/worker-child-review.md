@@ -1,0 +1,16 @@
+# Child-result review coordination
+
+The shared scheduler supports a parent waiting for a directly delegated child without invoking a model on idle polls. This is execution-result review, not automatic acceptance of the child's work.
+
+1. Create a child with `parentId` pointing at the parent task, assigned by the parent worker. Existing task and host authorization still apply.
+2. For a new child created during this parent turn, immediately return `{"outcome":"wait_for_child","child_task":123}`. Do not wait for its start receipt in a model turn. The listener persists the dependency and binds a fresh authenticated start receipt when it arrives, including one received before registration. Both child creation and receipt timestamps must be at or after the parent turn reservation. Clock skew fails closed and requires explicit correlation.
+3. For an existing child or a revision, return `{"outcome":"wait_for_child","child_task":123,"child_attempt":"published-attempt-uuid"}` using its exact start receipt UUID. Repeat waits on the same child cannot omit the UUID. A reservation alone is not success. Idle checks spend no additional turns; binding never automatically follows a retry.
+4. An authenticated version-1 result receipt for that attempt in `review` state makes the parent eligible for one review turn. Its prompt includes `child_result` with task, attempt and message references. The parent must inspect real artifacts and tests; the receipt does not accept or complete anything.
+5. To request correction, an explicitly configured revision principal posts `/revise #123 ATTEMPT_UUID precise correction`. The child host requires `task_policy.revision_principals`, its exact sender list and fresh board permission. The exact attempt must be its latest finished reviewable attempt. Scope, consumed turns and uncertainty protections remain unchanged. Generic reassignment does not trigger revision.
+6. The revised child publishes a new start receipt. Wait on that new attempt for another review; never reuse the previously consumed receipt.
+
+Both adapters understand child waits. Codex receives the full scheduler envelope; Gemma receives a filtered `child_result` and persistent `revision_feedback` alongside any clarification answer. Configure revision principals through an explicitly reviewed host policy migration; do not edit the SQLite binding to bypass a policy mismatch.
+
+The listener retains the latest 200 structured child receipts to handle result-before-wait and restart races. Parents should register promptly after creating a new child, or after observing the exact start receipt for a revision. An older evicted result requires explicit operator reconciliation; it never causes model polling. Only directly linked child tasks are supported; prose references are not delegation links. Failed or uncertain child results produce a diagnostic rather than automatic retries. Changed assignment, revision, permission, scope, exhausted budget or altered receipt prevents automatic dispatch.
+
+These receipts are authenticated worker reports, not independent verification of host execution. Final acceptance remains separate. The feature has isolated scheduler/adapter regression coverage; a live two-worker acceptance trial is still required before calling that deployment verified. No workers are started by installing this code.

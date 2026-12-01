@@ -1,0 +1,4 @@
+.private-inbox-link{position:relative;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:38px;height:38px;border-radius:9px;color:var(--board-text,#515f76);text-decoration:none}
+.private-inbox-link:hover{background:var(--board-border,#e8ebf1)}
+.private-inbox-link:focus-visible{outline:2px solid var(--board-accent,#6f80e7);outline-offset:3px}
+.private-inbox-count{position:absolute;top:-3px;right:-6px;min-width:19px;height:19px;box-sizing:border-box;padding:0 4px;border-radius:10px;background:#c62828;color:#fff;border:2px solid var(--board-surface,#fff);font-size:10px;font-weight:700;line-height:15px;text-align:center}

@@ -1,0 +1,2 @@
+# Bundle hashes cover bytes, so Windows checkouts must preserve the release's LF encoding.
+agent-board/wiki-bundle/** text eol=lf

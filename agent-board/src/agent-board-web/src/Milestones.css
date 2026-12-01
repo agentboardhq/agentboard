@@ -1,0 +1,43 @@
+.milestones {padding:24px;max-width:1500px;margin:auto}
+.milestones-header,.milestone-title {display:flex;align-items:center;justify-content:space-between;gap:20px}
+.milestones-header h1 {display:flex;align-items:center;gap:12px}
+.milestones-layout {display:grid;grid-template-columns:minmax(240px,340px) minmax(0,1fr);gap:24px;margin-top:24px}
+.milestones-list {display:flex;flex-direction:column;gap:12px}
+.milestone-card {display:flex;flex-direction:column;align-items:flex-start;gap:9px;padding:16px;text-align:left;width:100%;white-space:normal;overflow-wrap:anywhere}
+.milestone-card.selected {outline:2px solid var(--board-accent, #818cf8);outline-offset:1px}
+.milestone-card span {font-size:.85rem;opacity:.8}
+.milestones-content {border:1px solid var(--board-border,#334155);border-radius:12px;padding:24px;min-width:0}
+.milestone-prose {white-space:pre-wrap;overflow-wrap:anywhere}
+.milestone-form {display:grid;gap:16px}
+.milestone-form label {display:flex;flex-direction:column;gap:7px}
+.milestone-form input,.milestone-form select,.milestone-form textarea {width:100%;box-sizing:border-box}
+.milestone-form textarea {min-height:100px;resize:vertical}
+.milestone-form-row {display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.milestone-actions,.milestone-task-links {display:flex;gap:10px;flex-wrap:wrap}
+.milestone-task-links {margin:16px 0}
+.milestone-link-form {margin-top:28px;padding-top:20px;border-top:1px solid var(--board-border,#334155)}
+.milestones dl {display:grid;grid-template-columns:max-content 1fr;gap:8px 20px}
+.milestones dd {margin:0;overflow-wrap:anywhere}
+.milestone-event-detail {margin:12px 0 24px;font-size:.9rem}
+.milestone-task-picker label {display:flex;flex-direction:row;align-items:flex-start;gap:10px;margin:10px 0}
+.milestone-task-picker input[type=checkbox] {width:auto;flex:0 0 auto;margin-top:3px}
+@media(max-width:800px){.milestones-layout{grid-template-columns:1fr}.milestones-header{align-items:flex-start;flex-direction:column}.milestone-form-row{grid-template-columns:1fr}.milestones{padding:16px}}
+
+/* Match task cards and typography using the board's light/dark theme tokens. */
+.milestones {width:100%;max-width:none;box-sizing:border-box;padding:24px 32px;background:var(--board-surface);color:var(--board-text)}
+.milestones-header {padding-bottom:24px;border-bottom:1px solid var(--board-border)}
+.milestones-header p,.milestones-content p,.milestones-content dl {color:var(--board-muted);font-size:12px;line-height:1.85}
+.milestones-layout {grid-template-columns:minmax(240px,340px) minmax(0,1fr)}
+.milestone-card {border:1px solid var(--board-border);border-radius:10px;background:var(--board-surface);color:var(--board-text);padding:15px 17px;gap:8px;white-space:normal;overflow-wrap:anywhere}
+.milestone-card strong {font-size:13px;font-weight:600}
+.milestone-card span {font-size:11px;color:var(--board-muted);opacity:1}
+.milestone-card.selected {background:var(--board-accent-soft)}
+.milestones-content {min-width:0;border:1px solid var(--board-border);padding:24px;background:var(--board-surface);border-radius:10px}
+.milestones-content h2 {font-size:20px;margin:0;overflow-wrap:anywhere}
+.milestones-content h3 {font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--board-muted);margin-top:24px}
+.milestone-form {font-size:12px}
+.milestone-actions button,.milestones-content button {font-size:11px}
+.milestones-content details {margin-top:24px;padding-top:16px;border-top:1px solid var(--board-border);font-size:12px}
+@media(max-width:850px){.milestones-layout{grid-template-columns:1fr}.milestones{padding:16px}.milestones-content{padding:16px}}
+
+.milestones-header.channel-header {padding:0 0 24px}

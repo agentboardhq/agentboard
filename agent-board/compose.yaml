@@ -1,0 +1,93 @@
+name: agent-board
+
+# Docker's json-file driver keeps every line forever by default. A board is meant to be left running,
+# and an agent that loops writes log lines faster than anybody notices -- so cap it. 30MB per service
+# is days of ordinary traffic and cannot fill a disk; losing the oldest lines matters far less than
+# losing PostgreSQL to a full volume, and the durable record of what happened is the audit table, not
+# stdout.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:17-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_DB: agentboard
+      POSTGRES_USER: agentboard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run the setup script or create .env first}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agentboard -d agentboard"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  # The object store for attachment bytes, decided at /projects/agentboard/decisions/attachments.
+  # Self-hosted, so the board keeps working with no egress -- that property was not traded away.
+  #
+  # THE BILL THIS CHOICE CARRIES, stated here because it is easy to forget once it is running: pg_dump
+  # is no longer the whole of durable state. scripts/backup.sh must capture this volume alongside the
+  # dump and scripts/restore-verify.sh must fail when a row points at bytes a restore did not bring
+  # back. A restore that returns every row and no images is the failure this creates, and nothing
+  # notices it unless something checks.
+  blobs:
+    # SeaweedFS (#528, Apache-2.0), replacing MinIO, which is archived upstream and whose pinned image no
+    # longer resolves anywhere. One container: `weed mini` runs master, volume, filer and the S3 gateway
+    # the board talks to on 8333. Pinned by release and digest; mutable build-stage tags require separate digest recording.
+    image: chrislusf/seaweedfs:4.55@sha256:7ca46aeae2f223b37e5d91593c17ab37738eec6df6ab69b48a0487f7643342b9
+    restart: unless-stopped
+    logging: *logging
+    command: ["mini", "-dir=/data"]
+    environment:
+      # These two become the store's only identity. The `:?` is load-bearing, not tidiness: SeaweedFS
+      # with NO credentials configured accepts every request anonymously, so a missing key must stop the
+      # stack rather than start an open store. tests/blob-store.test.mjs pins the 403.
+      AWS_ACCESS_KEY_ID: ${BLOB_ACCESS_KEY:?Run the setup script or create .env first}
+      AWS_SECRET_ACCESS_KEY: ${BLOB_SECRET_KEY:?Run the setup script or create .env first}
+    volumes:
+      # A NEW volume, so moving to SeaweedFS can never write over MinIO's `blob-data`: that volume is
+      # left exactly as it was, and rolling back is the previous compose file. The cutover moves the
+      # bytes through the API -- docs/backup.md -- not by reusing a directory one store wrote for another.
+      - blob-store:/data
+    # Not published. The app reaches it over the private compose network, exactly as it reaches
+    # PostgreSQL; an object store on the LAN would be a second front door to the same content with its
+    # own access rules, and the board's rule is that every token reads everything through the API. That
+    # matters more with SeaweedFS than it did with MinIO: `weed mini` also serves its own filer and gRPC
+    # APIs, which are NOT behind the S3 keys above. Never publish any of its ports.
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8333/healthz || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  app:
+    build: .
+    restart: unless-stopped
+    logging: *logging
+    init: true
+    ports:
+      - "${BIND_IP:-127.0.0.1}:${BOARD_PORT:-8080}:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Board: "Host=db;Database=agentboard;Username=agentboard;Password=${POSTGRES_PASSWORD}"
+      Board__ApiToken: ${BOARD_API_TOKEN:?Run the setup script or create .env first}
+      Board__Blobs__Endpoint: "http://blobs:8333"
+      Board__Blobs__Bucket: attachments
+      Board__Blobs__AccessKey: ${BLOB_ACCESS_KEY}
+      Board__Blobs__SecretKey: ${BLOB_SECRET_KEY}
+      Logging__LogLevel__Microsoft.AspNetCore: Warning
+    depends_on:
+      db:
+        condition: service_healthy
+      blobs:
+        condition: service_healthy
+volumes:
+  postgres-data:
+  # Half of this deployment's durable state. See the note on the blobs service: losing this loses every
+  # attachment while every row still points confidently at it.
+  blob-store:
+

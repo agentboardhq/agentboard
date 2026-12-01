@@ -1,0 +1,5 @@
+# Fixture providers and temporary private SQLite state only; no ports or board credentials.
+services:
+  tests:
+    build: .
+    network_mode: none

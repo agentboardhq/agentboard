@@ -1,0 +1,25 @@
+/* The reference picker (#495). It opens ABOVE the field it serves: the composer sits at the bottom of the
+   room, where a list opening downward would be cut off by the window. */
+.composer, .reference-field { position: relative }
+.reference-picker {
+  position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 5;
+  width: min(460px, 100%); max-height: 260px; overflow: auto; margin: 0; padding: 4px; list-style: none;
+  background: var(--board-surface, white); border: 1px solid var(--board-border, #dfe4ee); border-radius: 9px;
+  box-shadow: 0 8px 24px #1b233722;
+}
+.reference-picker li {
+  display: flex; align-items: baseline; gap: 8px; padding: 7px 9px; border-radius: 6px; cursor: pointer;
+  font-size: 11px; color: var(--board-text, #394c69); min-width: 0;
+}
+.reference-picker li.active { background: var(--board-accent-soft, #eaedfa) }
+.reference-picker li code { flex-shrink: 0; font-size: 10px; color: var(--board-accent, #6173b6) }
+.reference-picker .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.reference-picker .detail { flex-shrink: 0; font-size: 9px; color: var(--board-muted, #9ca8ba) }
+.reference-picker li.searching { cursor: default; color: var(--board-muted, #9ca8ba) }
+
+.recipient-picker { position: relative; display: inline-flex; align-items: center; gap: 7px; min-width: 0 }
+.recipient-picker .recipient-options { width: 260px }
+.recipient-picker input[aria-invalid="true"] { outline: 1px solid var(--board-warning, #c79a2c) }
+.recipient-problem {
+  font-size: 9px; letter-spacing: 0; line-height: 1.5; color: var(--board-warning, #8a7440); max-width: 260px;
+}
