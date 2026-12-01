@@ -1,11 +1,14 @@
-FROM node:24-trixie-slim@sha256:83079001d4ca6bf276035aa1c7b819b9542fc87a858a4fdc52ccc014bbf92143
+FROM node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
 # The pinned base predates these Debian security fixes. Exact versions make an
 # unavailable patch a build failure rather than silently retaining the old library.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade \
-        libzstd1=1.5.7+dfsg-1+deb13u1 \
-        login.defs=1:4.17.4-2+deb13u1 \
-        passwd=1:4.17.4-2+deb13u1 \
+        libpam0g=1.5.2-6+deb12u3 \
+        libpam-modules=1.5.2-6+deb12u3 \
+        libpam-modules-bin=1.5.2-6+deb12u3 \
+        libpam-runtime=1.5.2-6+deb12u3 \
+        zlib1g=1:1.2.13.dfsg-1+deb12u1 \
+        libzstd1=1.5.4+dfsg2-5+deb12u1 \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /adapter
 COPY package*.json LICENSE.md ./
