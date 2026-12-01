@@ -103,8 +103,13 @@ exhaustion versus memory/thread allocation is not established without cgroup
 event evidence. This workload is different from one normal adapter container;
 the failed concurrent run remains a failed run and is retained as evidence.
 
-The separate 32-check live smoke comparisons were still running when this report
-was prepared. This document makes no claim about their outcome.
+Both images subsequently passed 32 actual-board checks covering 80 tools against
+the separate restored PostgreSQL 19 fixture, with the same MCP runtime limits.
+The runtime verifier confirmed non-root identity, zero effective capabilities,
+no-new-privileges and kernel resource limits. A back-to-back Bookworm run received
+HTTP 429 from the fixture's rate limiter; after restarting only that disposable
+app, all 32 checks passed without changed assertions. See `mcp-smoke-trixie.log`,
+`mcp-hardened-bookworm.log` (failure) and `mcp-hardened-bookworm-retry.log`.
 
 ## Release decision
 

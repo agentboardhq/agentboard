@@ -112,9 +112,10 @@ separate PostgreSQL 19 restored fixture; its disposable volumes were removed.
 - PostgreSQL includes XML functionality. No ordinary application arbitrary-SQL
   or XML parser endpoint was identified, but libxml2 findings cannot be called
   universally unreachable. Keep the database private and restrict SQL access.
-- Go findings in the `gosu` startup utility need function-level applicability
-  evidence. The presence of an affected standard-library version alone is not
-  proof of an exposed TLS or HTTP service, nor grounds for blanket suppression.
+- All 26 High/Critical findings in this exact `gosu` artifact are now assessed
+  as not affected: matching source and actual binary symbol scans cover every
+  scanner advisory and report no affected functions. This is scoped evidence,
+  not a blanket compiler-version suppression; see [gosu analysis](../gosu-reachability.md).
 - Local mount, cgroup, authentication and service utilities require individual
   precondition review. No privileged mode or host bind mounts are part
   of the supported database profile.
@@ -123,6 +124,21 @@ separate PostgreSQL 19 restored fixture; its disposable volumes were removed.
 - Any residual acceptance must name the exact artifact, deployment constraints,
   responsible owner and review deadline. Suggested expiry: the next security
   update or 30 days, whichever comes first. No residual acceptance is recorded.
+
+## Hardened alpha follow-up
+
+The Node 24 Trixie evaluation passed 44 serialized adapter tests and 32 actual-board
+checks, but introduced additional unresolved advisories. Keep the patched Bookworm
+adapter for this alpha: [comparison and decision](mcp-trixie-evaluation.md).
+The Trixie scan has 50 High and zero Critical package rows, versus the retained
+Bookworm image's 32 High and one Critical. The latter Critical is Debian MiniZip
+non-applicability, not an accepted exploitable issue.
+
+[Container hardening](../container-hardening.md) now defines no-new-privileges,
+minimal startup capabilities, non-root service processes and bounded memory/PIDs.
+These constraints reduce opportunities for privilege escalation and resource
+exhaustion; they do not fix library vulnerabilities. Separate MCP launchers need
+the documented flags. Tests do not mean the user's installed plugin was changed.
 
 ## Currency review
 
