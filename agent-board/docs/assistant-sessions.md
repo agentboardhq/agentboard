@@ -43,9 +43,17 @@ chat. Restart this direct host after sign-in. Account homes are private credenti
   and on-request approvals. Inherited MCP servers, apps, hooks, memories and subagents
   are disabled for this process. Unknown permission request types stop the turn.
   On Windows this requires the installed MXC sandbox; unsupported hosts fail closed.
-  Legacy worker sandbox settings remain unchanged.
-- Commands/file approvals require an explicit **Approve once** or **Decline** response.
-  No session-wide or permanent approval is issued. Questions accept a freeform answer.
+  This direct-host profile is separate from legacy worker allowlists, which are not
+  an operating-system sandbox; legacy worker sandbox settings remain unchanged.
+- Command/file approval prompts offer **Approve once** or **Decline**. A command may
+  also offer **Remember this command rule** only when the native runtime supplies
+  that exact command prefix as an available approval choice. A separate confirmation
+  displays the prefix before **Approve and save rule** sends it back unchanged.
+  Saved rules apply to future matching commands in that Codex home across sessions,
+  restarts and other workspaces; they do not approve every command. Board permission
+  changes do not delete them. To revoke a saved rule, ask the operator to remove it
+  and restart the idle host. Prefer **Approve once** for alpha trials unless that
+  broader scope has been deliberately reviewed. Questions accept a freeform answer.
 - Each identity has one active direct turn and a 30-second host lease. A second host
   cannot take over a live lease. After a host restart, previously dispatched work is
   marked interrupted, never automatically replayed. Queued work can still be claimed.

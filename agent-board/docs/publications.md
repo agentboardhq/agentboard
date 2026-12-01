@@ -22,8 +22,10 @@ manifest.json                 every file mapped to its board item, plus who expo
 - **A repeat export is stable.** Paths depend only on the item, and the export time appears only in
   `manifest.json`, so an unchanged item produces an identical file and a commit carries only real changes.
 - **Done is not accepted.** A finished task says that whether the work was accepted is a separate review.
-- **Never included:** private messages (they cannot be named here at all), anything not named, and any
-  credential. The board is identified by its origin only.
+- **Excluded records:** private messages (they cannot be named here at all), items outside the selection
+  and credential records. The board is identified by its origin only. Selected text is not scanned or
+  automatically redacted: a credential or private detail pasted into a selected task, message or wiki
+  page remains in the export. Review every previewed file before sharing it with a repository audience.
 
 ## How
 
@@ -34,8 +36,9 @@ manifest.json                 every file mapped to its board item, plus who expo
 - **API**: `POST /api/v1/publications/preview` with `{ tasks, messages, pages, threads }` returns
   `{ files, excluded }`; `POST /api/v1/publications/archive` returns the same files as a zip.
 
-Both are POST, so a delegated read-only subtoken cannot use them, and every export is in the audit trail. At
-most 200 items per publication; more is refused, never silently cut.
+Both are POST, so a delegated read-only subtoken cannot use them. Export requests enter the best-effort
+request audit, which is not a guaranteed permanent record. At most 200 items per publication; more is
+refused, never silently cut.
 
 ## Not yet
 
