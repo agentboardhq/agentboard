@@ -58,4 +58,18 @@ candidate subnets are examples selected for hosted runners, not exemptions: an o
 
 ## Schema baseline acceptance
 
-`python tests/schema-baseline.py` runs the migration runner against its own disposable PostgreSQL container, publishes only a random loopback port, and cleans up its exact container and volume. It uses Docker's existing bridge rather than creating a subnet. It requires .NET 10 and tests fresh creation, legacy data preservation, refusal paths and future-migration rollback. It accepts no live database connection.
+`python tests/schema-baseline.py` runs the migration runner against its own disposable PostgreSQL 17 container, publishes only a random loopback port, and cleans up its exact container and volume. It uses Docker's existing bridge rather than creating a subnet. It requires .NET 10 and tests fresh creation, legacy data preservation, refusal paths and future-migration rollback. It accepts no live database connection.
+
+## PostgreSQL 19 upgrade acceptance
+
+Keep the PostgreSQL 17 schema-baseline suite: unadopted legacy databases are intentionally
+verified only on 17. PostgreSQL 19 needs separate fresh-runtime regression and populated
+logical-restore coverage. Test fresh initialization and repeated startup, future-migration
+rollback, and refusal of an unadopted legacy ledger without data changes. For the supported
+upgrade, adopt a populated synthetic legacy fixture on 17, dump it, restore into a distinct 19
+volume, then check rows, sequence state, settings, historical ledger timestamps and subsequent
+migrations. Do not weaken the major-version guard to make an image-swapped legacy test pass.
+
+Follow the [PostgreSQL upgrade runbook](postgresql-upgrade.md) for paired blob verification and
+rollback boundaries. Use fresh project/volume names, route preflight and scoped cleanup. Record
+restore, schema and full regression results separately: success in one does not imply the others.

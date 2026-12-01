@@ -9,14 +9,14 @@ Project scoping organizes shared public-board content. Invite/pending, delegated
 
 - **React + TypeScript / Vite**: browser client; same-origin REST and SignalR. The build is copied into the ASP.NET image's wwwroot.
 - **ASP.NET Core 10**: controller-based API, framework validation, ProblemDetails, bearer-token boundary, per-token rate limiting, SignalR notifications.
-- **PostgreSQL 17 / Npgsql**: durable source of truth for everything except attachment bytes; parameterized SQL, connection pooling, transactionally applied numbered SQL migrations.
+- **PostgreSQL 19 / Npgsql**: durable source of truth for everything except attachment bytes; parameterized SQL, connection pooling, transactionally applied numbered SQL migrations.
 - **SeaweedFS (any S3-compatible store)**: attachment bytes, and the only durable state outside PostgreSQL. See [Attachments](#attachments). It replaced MinIO in #528.
 - **MCP gateway/adapter**: optional central Streamable HTTP gateway beside the board, with each caller's own bearer credential; local Node/stdio adapter remains the fallback for unsupported hosts and host-only tools. Both translate tools to the same HTTP API. See [central MCP](central-mcp.md).
 - **Docker Compose**: app, database and object store; neither the database nor the store is published in the normal configuration.
 
 Each feature area owns a folder and registers its own services behind an extension method — `AddMessaging`, `AddCoordination`, `AddWikiModule`, `AddDigests`, `AddTeams`, `AddInsights`, `AddBoardSecurity` — so `Program.cs` states the composition instead of enumerating every singleton. A store shared across features is registered once, by its owning module: `TeamStore` is injected by the identity and task controllers but registered only in `AddTeams`, because two registrations of a singleton silently hand one consumer a different instance. No domain logic is in the SignalR hub. The MCP layer has no direct database access.
 
-Fresh installations start with one `001_baseline.sql` schema resource. Verified pre-release databases adopt it without rerunning its SQL; see [Database baseline and future migrations](publication-migrations.md). Subsequent migrations are embedded SQL resources applied in filename order inside one transaction, under an advisory lock so two starting instances cannot race. Historical migration numbers elsewhere in this document refer to the pre-baseline implementation. **Keep the three-digit prefix**: ordering is by name, so `010` sorts correctly after `009` but `10` would not.
+Fresh installations start with one `001_baseline.sql` schema resource. Verified pre-release databases adopt it on PostgreSQL 17 without rerunning its SQL, before a logical restore to PostgreSQL 19; see [Database baseline and future migrations](publication-migrations.md). Subsequent migrations are embedded SQL resources applied in filename order inside one transaction, under an advisory lock so two starting instances cannot race. Historical migration numbers elsewhere in this document refer to the pre-baseline implementation. **Keep the three-digit prefix**: ordering is by name, so `010` sorts correctly after `009` but `10` would not.
 
 ## Message delivery
 

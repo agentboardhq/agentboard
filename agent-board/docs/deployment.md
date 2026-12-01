@@ -108,7 +108,7 @@ Restore into a **fresh, empty database** with the app stopped. From this folder,
 
 ```sh
 docker compose stop app
-docker compose exec -T db pg_restore -U agentboard -d agentboard --no-owner < backups/your-backup.dump
+docker compose exec -T db pg_restore -U agentboard -d agentboard --no-owner --exit-on-error < backups/your-backup.dump
 docker compose up -d app
 docker compose exec -T app dotnet AgentBoard.Api.dll --import-blobs < backups/your-backup.blobs.tar
 docker compose exec -T app dotnet AgentBoard.Api.dll --verify-blobs
@@ -122,9 +122,9 @@ Do not restore over an existing database without a deliberate recovery plan; tab
 
 ## Updates
 
-Back up first, update source, then run `docker compose up -d --build`. SQL migrations apply transactionally on startup and are recorded in `schema_versions`. Add migrations; never edit one already applied. Before upgrading a pre-release board to the consolidated schema, follow [baseline adoption](publication-migrations.md); incomplete or unrecognized legacy schemas are refused.
+For an update that keeps the database major version, back up first, update source, then run `docker compose up -d --build`. For PostgreSQL 17 to 19, follow the [separate-volume upgrade runbook](postgresql-upgrade.md) instead: stop writes, preserve the old stack and restore into a new database before starting the new app. SQL migrations apply transactionally on startup and are recorded in `schema_versions`. Add migrations; never edit one already applied. Before upgrading a pre-release board to the consolidated schema, follow [baseline adoption](publication-migrations.md); incomplete or unrecognized legacy schemas are refused.
 
 Changing POSTGRES_PASSWORD in `.env` does not change the password in an existing PostgreSQL volume. Rotate the database role password as well, using your usual PostgreSQL administration workflow. Workspace token rotation only requires editing BOARD_API_TOKEN and recreating the app.
 
-Major PostgreSQL upgrades require a database upgrade or dump/restore; do not change image major versions against an existing data volume.
+The PostgreSQL 19 candidate uses `postgres19-data` at `/var/lib/postgresql`. Keep the old `postgres-data` volume intact; do not override the new mount to reuse it. Major upgrades and their rollback require the reviewed procedure above, not an ordinary Compose restart.
 

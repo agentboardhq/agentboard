@@ -11,6 +11,15 @@ Copy them together, keep them private, and check every backup with `scripts/rest
 That restores the database into a throwaway PostgreSQL and checks that every live attachment's bytes are
 in the archive AND hash to their name.
 
+## PostgreSQL major upgrades
+
+For an existing PostgreSQL 17 board, follow the [PostgreSQL 19 upgrade runbook](postgresql-upgrade.md).
+Adopt any pre-release schema baseline on PostgreSQL 17 first, then restore a verified database/blob
+pair into a new PostgreSQL 19 volume. Preserve the old database and object store for rollback.
+The cutover needs a write freeze, including application background writers; an ordinary online
+backup is not a guarantee that later writes will appear in the destination. Never reuse the
+PostgreSQL 17 data directory with PostgreSQL 19.
+
 ## Why the archive is written by the board
 
 Since #528 the `.blobs.tar` comes from the board itself, through the object store's S3 API. It is no
