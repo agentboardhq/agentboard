@@ -22,13 +22,15 @@ public sealed class AuditWriter(NpgsqlDataSource db, ILogger<AuditWriter> logger
     /// <summary>The actor recorded for the shared workspace token. Not a legal agent id, so it cannot collide.</summary>
     public const string WorkspaceActor = "@workspace";
 
+    // DropWrite returns success even when it discards a row, hiding overload from Enqueue's warning.
+    // Wait mode with TryWrite refuses immediately when full; no request waits for the consumer.
     private readonly Channel<AuditEntry> queue = Channel.CreateBounded<AuditEntry>(
-        new BoundedChannelOptions(4096) { SingleReader = true, FullMode = BoundedChannelFullMode.DropWrite });
+        new BoundedChannelOptions(4096) { SingleReader = true, FullMode = BoundedChannelFullMode.Wait });
 
     public void Enqueue(AuditEntry entry)
     {
         if (!queue.Writer.TryWrite(entry))
-            logger.LogWarning("Audit queue is full; {Method} {Path} by {Actor} was not recorded", entry.Method, entry.Path, entry.Actor);
+            logger.LogWarning("Audit queue is full or closed; {Method} {Path} by {Actor} was not recorded", entry.Method, entry.Path, entry.Actor);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)

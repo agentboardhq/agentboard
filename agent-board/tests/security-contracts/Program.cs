@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Logging;
+using Npgsql;
 
 // Directly exercise the uninitialized boundary: ordinary HTTP tests always traverse authentication,
 // so they cannot detect a regression back to an implicit administrator on a future unprotected path.
@@ -47,3 +49,38 @@ foreach (var caller in new[] {
 }
 context.Items.Clear();
 Refuses(() => context.Caller(), "cleared context cannot retain prior administrator authority");
+
+// Leave the background consumer stopped so saturation is deterministic and needs no database outage.
+// Exercise the real writer: a separate channel test would miss a wrong full-mode choice in production.
+await using var auditDb = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=unused;Username=unused;Password=unused");
+var auditLog = new AuditLog();
+using var audit = new AuditWriter(auditDb, auditLog);
+var enqueues = Task.Run(() =>
+{
+    for (var i = 0; i < 4096; i++)
+        audit.Enqueue(new(DateTime.UtcNow, "ordinary-agent", false, "POST", $"/api/accepted/{i}", 201, null));
+    if (auditLog.Warnings.Count != 0)
+        throw new Exception("FAILED: available audit capacity must not report lost requests");
+    Console.WriteLine("Verified: available audit capacity does not report lost requests");
+    audit.Enqueue(new(DateTime.UtcNow, "overflow-one", false, "PATCH", "/api/overflow/one", 200, null));
+    audit.Enqueue(new(DateTime.UtcNow, "overflow-two", false, "DELETE", "/api/overflow/two", 204, null));
+});
+await enqueues.WaitAsync(TimeSpan.FromSeconds(10));
+Console.WriteLine("Verified: audit saturation never waits for the stopped database consumer");
+if (auditLog.Warnings.Count != 2
+    || !auditLog.Warnings[0].Contains("PATCH /api/overflow/one by overflow-one")
+    || !auditLog.Warnings[1].Contains("DELETE /api/overflow/two by overflow-two"))
+    throw new Exception("FAILED: each rejected audit entry must warn with its own request and verified actor");
+Console.WriteLine("Verified: each rejected audit entry warns with its own request and verified actor");
+
+sealed class AuditLog : ILogger<AuditWriter>
+{
+    public List<string> Warnings { get; } = [];
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+    public bool IsEnabled(LogLevel logLevel) => true;
+    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+        Func<TState, Exception?, string> formatter)
+    {
+        if (logLevel == LogLevel.Warning) Warnings.Add(formatter(state, exception));
+    }
+}
