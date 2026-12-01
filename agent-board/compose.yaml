@@ -54,6 +54,9 @@ services:
     logging: *logging
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
+    # Upstream repairs data-volume ownership before su-exec switches to seaweed.
+    # Dropping these too prevents startup; the serving process retains no capabilities.
+    cap_add: [CHOWN, DAC_OVERRIDE, SETGID, SETUID]
     mem_limit: ${BOARD_BLOBS_MEMORY_LIMIT:-1024m}
     pids_limit: ${BOARD_BLOBS_PIDS_LIMIT:-256}
     command: ["mini", "-dir=/data"]

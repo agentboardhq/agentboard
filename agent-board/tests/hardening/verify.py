@@ -5,6 +5,7 @@ import subprocess
 
 
 DB_CAPS = {'CHOWN', 'DAC_OVERRIDE', 'FOWNER', 'SETGID', 'SETUID'}
+BLOB_CAPS = {'CHOWN', 'DAC_OVERRIDE', 'SETGID', 'SETUID'}
 
 
 def docker(*args):
@@ -34,7 +35,7 @@ def verify(container, service):
     require(any(option in ('no-new-privileges', 'no-new-privileges:true')
                 for option in host.get('SecurityOpt') or []), service + ': missing no-new-privileges')
     require('ALL' in caps(host.get('CapDrop')), service + ': default capabilities were not dropped')
-    expected = DB_CAPS if service in ('db', 'db-fresh') else set()
+    expected = DB_CAPS if service in ('db', 'db-fresh') else BLOB_CAPS if service == 'blobs' else set()
     require(caps(host.get('CapAdd')) == expected, service + ': unexpected initialization capabilities')
     require(host['Memory'] > 0 and host['PidsLimit'] > 0, service + ': resource limits are unbounded')
     require(not config['State'].get('OOMKilled'), service + ': container was OOM-killed')
@@ -45,7 +46,7 @@ def verify(container, service):
                   if ':' in line)
     require(status['NoNewPrivs'].strip() == '1', service + ': kernel did not enforce no-new-privileges')
     require(int(status['CapEff'].strip(), 16) == 0, service + ': running service retains effective capabilities')
-    if service in ('app', 'app-fresh', 'db', 'db-fresh', 'mcp'):
+    if service in ('app', 'app-fresh', 'db', 'db-fresh', 'blobs', 'mcp'):
         require(all(int(uid) != 0 for uid in status['Uid'].split()), service + ': service still runs as root')
 
     # Inspect the kernel limits too: a Compose field alone does not establish that the daemon applied it.

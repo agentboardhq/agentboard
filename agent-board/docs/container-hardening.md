@@ -4,8 +4,12 @@ The normal Compose stack and its API regression stack disable privilege gains on
 exec and drop Docker's default Linux capabilities. PostgreSQL initialization keeps
 only `CHOWN`, `DAC_OVERRIDE`, `FOWNER`, `SETGID` and `SETUID`: its entrypoint must
 prepare an empty data volume and switch to the database user. The database server
-then runs as `postgres`, without effective capabilities. The API runs as its image's
-unprivileged user. SeaweedFS retains its image user but receives no capabilities.
+then runs as `postgres`, without effective capabilities. SeaweedFS similarly keeps
+`CHOWN`, `DAC_OVERRIDE`, `SETGID` and `SETUID` while its upstream entrypoint repairs
+data-volume ownership and uses `su-exec` to become `seaweed`; its serving process
+also retains no effective capabilities. Starting that entrypoint with no capabilities
+fails at its required group transition. The API runs as its image's unprivileged user
+and requires no added capabilities.
 
 These are runtime settings, not properties that a Dockerfile can impose on every
 future `docker run`. They do not make a container a safe arbitrary-code sandbox,
