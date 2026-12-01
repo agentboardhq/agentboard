@@ -57,6 +57,19 @@ not claim they are installed in an existing host plugin or enforce them on unrel
 launcher configurations. Optional host mounts need their own review and are outside
 the mount-free rehearsal verifier's profile.
 
+A plugin using the central HTTP gateway does not launch a local adapter container;
+check that gateway's Compose settings and actual cgroups instead. Retain stricter
+existing limits when they already pass the workload. For a persistent local adapter,
+`docker update --memory 512m --memory-swap 1g --pids-limit 128 CONTAINER` applies
+resource bounds without restarting its connections. It cannot retroactively set
+no-new-privileges or capability drops; those require a separately planned recreation.
+Also preserve the bounds in the configuration used to create its replacement.
+
+Validate saved launcher argument arrays separately from runtime settings. A dormant
+launcher has not been exercised just because its JSON or TOML parses. In particular,
+a successful MCP initialization and tool listing do not prove the adapter can reach
+the board: include a read-only identity call through the intended network route.
+
 ## Verify the actual runtime
 
 Use [the network and disk preflight](testing.md) and a new disposable project. Run
