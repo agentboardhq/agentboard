@@ -17,6 +17,13 @@ services:
     build: ./deployment/postgres
     restart: unless-stopped
     logging: *logging
+    # Initialization owns a new volume and gosu drops to postgres. Keep only the
+    # capabilities those transitions need; unrestricted defaults also permit raw sockets.
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    mem_limit: ${BOARD_DB_MEMORY_LIMIT:-1024m}
+    pids_limit: ${BOARD_DB_PIDS_LIMIT:-256}
     environment:
       POSTGRES_DB: agentboard
       POSTGRES_USER: agentboard
@@ -45,6 +52,10 @@ services:
     build: ./deployment/seaweed
     restart: unless-stopped
     logging: *logging
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    mem_limit: ${BOARD_BLOBS_MEMORY_LIMIT:-1024m}
+    pids_limit: ${BOARD_BLOBS_PIDS_LIMIT:-256}
     command: ["mini", "-dir=/data"]
     environment:
       # These two become the store's only identity. The `:?` is load-bearing, not tidiness: SeaweedFS
@@ -72,6 +83,12 @@ services:
     restart: unless-stopped
     logging: *logging
     init: true
+    # The unprivileged API needs no Linux capabilities. Bounds contain a runaway
+    # request without treating container isolation as a substitute for authorization.
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    mem_limit: ${BOARD_APP_MEMORY_LIMIT:-1536m}
+    pids_limit: ${BOARD_APP_PIDS_LIMIT:-512}
     ports:
       - "${BIND_IP:-127.0.0.1}:${BOARD_PORT:-8080}:8080"
     environment:

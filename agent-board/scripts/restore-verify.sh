@@ -38,6 +38,9 @@ docker volume create "$volume" >/dev/null
 # No -p: nothing outside Docker can reach this instance. The password only
 # matters for host connections, which do not exist here.
 docker run -d --network none --name "$name" \
+    --security-opt no-new-privileges:true --cap-drop ALL \
+    --cap-add CHOWN --cap-add DAC_OVERRIDE --cap-add FOWNER --cap-add SETGID --cap-add SETUID \
+    --memory "${BOARD_DB_MEMORY_LIMIT:-1024m}" --pids-limit "${BOARD_DB_PIDS_LIMIT:-256}" \
     -v "$volume:/var/lib/postgresql" \
     -e POSTGRES_DB=agentboard \
     -e POSTGRES_USER=agentboard \

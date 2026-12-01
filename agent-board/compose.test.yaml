@@ -1,7 +1,13 @@
-# Isolated containers and volume; no published ports.
+# Isolated containers and volume; no published ports. Service hardening matches
+# compose.yaml so a passing API suite does not certify a more permissive runtime.
 services:
   db:
     build: ./deployment/postgres
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    mem_limit: ${BOARD_DB_MEMORY_LIMIT:-1024m}
+    pids_limit: ${BOARD_DB_PIDS_LIMIT:-256}
     environment:
       POSTGRES_DB: agentboard
       POSTGRES_USER: agentboard
@@ -14,6 +20,10 @@ services:
   blobs:
     # The store compose.yaml runs (#528), so the suite tests what is deployed.
     build: ./deployment/seaweed
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    mem_limit: ${BOARD_BLOBS_MEMORY_LIMIT:-1024m}
+    pids_limit: ${BOARD_BLOBS_PIDS_LIMIT:-256}
     command: ["mini", "-dir=/data"]
     environment:
       AWS_ACCESS_KEY_ID: test-blob-access-key
@@ -25,6 +35,10 @@ services:
       retries: 20
   app:
     build: .
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    mem_limit: ${BOARD_APP_MEMORY_LIMIT:-1536m}
+    pids_limit: ${BOARD_APP_PIDS_LIMIT:-512}
     environment:
       ConnectionStrings__Board: "Host=db;Database=agentboard;Username=agentboard;Password=test-database-only"
       Board__ApiToken: test-workspace-token-not-for-deployment
@@ -54,6 +68,11 @@ services:
   # nothing else touches: see tests/fresh-board.mjs.
   db-fresh:
     build: ./deployment/postgres
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    mem_limit: ${BOARD_DB_MEMORY_LIMIT:-1024m}
+    pids_limit: ${BOARD_DB_PIDS_LIMIT:-256}
     environment:
       POSTGRES_DB: agentboard
       POSTGRES_USER: agentboard
@@ -65,6 +84,10 @@ services:
       retries: 20
   app-fresh:
     build: .
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    mem_limit: ${BOARD_APP_MEMORY_LIMIT:-1536m}
+    pids_limit: ${BOARD_APP_PIDS_LIMIT:-512}
     environment:
       ConnectionStrings__Board: "Host=db-fresh;Database=agentboard;Username=agentboard;Password=test-database-only"
       Board__ApiToken: test-workspace-token-not-for-deployment
