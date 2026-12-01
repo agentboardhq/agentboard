@@ -140,6 +140,24 @@ These constraints reduce opportunities for privilege escalation and resource
 exhaustion; they do not fix library vulnerabilities. Separate MCP launchers need
 the documented flags. Tests do not mean the user's installed plugin was changed.
 
+For the retained PostgreSQL and MCP images, the 131 raw High/Critical package
+rows remain in the reports. Exact gosu analysis and the earlier absent-component
+review support non-applicability for 42 rows (32 artifact/advisory entries):
+26 gosu rows; PostgreSQL tpm2daemon, homed and Python libxml2 binding rows; and
+MCP MiniZip, homed and Archive::Tar rows. These classifications are tied to the
+recorded binaries and vendor scope, not global ignores. The remaining 89 rows
+represent 24 artifact/advisory entries requiring a scoped decision. One remaining
+Critical entry is PostgreSQL libxml2 CVE-2026-6653. Seaweed's OpenPGP Unknown and
+other unreviewed severities are not silently included in that High/Critical count.
+No residual risk is accepted. The updated per-row private decision inventory is
+`output/alpha-hardening-20261201/remaining-findings-assessed.csv`.
+
+The completed hardened regression passes 437 primary and 13 fresh-board tests,
+with zero failures and one intentional separate-rate-limit skip. Fresh and restored
+runtime settings, paired backup/restore, restart persistence and actual adapters
+pass. The [release checkpoint](alpha.md#container-security-follow-ups--12-december-2026)
+records exact image distinctions, failed preliminary runs and cleanup evidence.
+
 ## Currency review
 
 The direct npm inventory has 19 packages: six already latest, nine with a newer

@@ -87,3 +87,63 @@ Affected verification: 26 plugin-release tests and five notice tests pass; the f
 The old repository was renamed and retained privately. The new private `agentboardhq/agentboard` starts with a reviewed source snapshot and one root commit, authored and committed as `agentboardhq` using its GitHub noreply address. A fresh clone matched the snapshot's tracked files, GitHub showed zero workflow runs, and the tested old commit URL returned 404 at the new destination. This verifies that destination's separation; it does not erase the old private repository, cached copies elsewhere or other people's clones. Both repositories remain private.
 
 Optional direct-host execution also remains outside the core alpha promise. The host requests an OS-enforced permission profile, including Windows MXC where applicable; legacy worker allowlists alone do not provide that isolation. Explicitly saved command rules can apply across sessions and workspaces, so alpha trials should prefer one-time approval unless the broader rule is deliberately reviewed. Publication exports preserve selected text, including any pasted secrets; credential-record exclusion is not automatic content redaction. See [direct assistant workspaces](../assistant-sessions.md) and [publication review](../publications.md) for the controls and limits.
+
+
+## Container security follow-ups — 1–2 December 2026
+
+The alpha keeps the patched Node 24 Bookworm MCP runtime. A digest-pinned Trixie
+build passed compatibility checks, but its same-database scan added unresolved
+advisories: 50 High/zero Critical versus Bookworm 32 High/one Critical. The removed
+Critical was already a Debian MiniZip non-applicability finding. See the
+[full comparison](mcp-trixie-evaluation.md); a newer base was not adopted solely
+for a lower Critical count.
+
+All 26 High/Critical detections in the exact PostgreSQL image's gosu binary are
+now supported as not affected by matching-source and actual-binary symbol
+analysis, with every scanner CVE covered by retained Go advisories. This does not
+suppress the raw scanner rows or apply to future gosu binaries. The [gosu report](../gosu-reachability.md)
+records all aliases, hashes, method and limitations.
+
+The candidate Compose profiles and scratch restore verifier now apply
+no-new-privileges, minimal startup capabilities and positive memory/PID bounds.
+The running API, PostgreSQL and Seaweed services are verified non-root with zero
+effective capabilities. Seaweed initialization needs ownership/user switching;
+the first all-capabilities-dropped startup failed and the minimal exception was
+added before rerunning. [Runtime settings and verification](../container-hardening.md)
+explain the limits. Separate MCP launcher flags were tested in disposable
+containers; no installed host plugin was reconfigured.
+
+Affected evidence: Trixie adapter tests 44/44 serialized; actual adapter smoke 32/32
+covering 80 tools on both Trixie and retained Bookworm; plugin packaging 26/26;
+fresh-service runtime verifier; populated database/blob restore, human login,
+task/wiki persistence, exact attachment checksum, restart, and a new paired
+backup restored through the hardened scratch verifier. The initial concurrent
+adapter run 43/44 timed out with an off-thread resource-allocation warning; a
+back-to-back smoke encountered the fixture's rate limiter. Passing serial and
+restarted-fixture runs retain the same assertions; the failures remain in the
+private evidence. A rehearsal command initially duplicated the image entrypoint
+and started a server instead of importing blobs; the fixture was reset and the
+corrected import/restore passed. The blob exporter still emits the optional
+libgssapi warning but exits successfully and its archive passes hash verification.
+
+The full hardened regression passed: 437 primary tests plus 13 untouched-fresh-board
+tests, zero failures, and one intentionally separate rate-limit skip. Primary
+runtime was 1,784 seconds and the runner exited zero. Kernel checks passed for
+all five fresh services before the suite. The broad run used app `b47f2af500b7`,
+PostgreSQL `a85c65ea3559` and Seaweed `cf1eb82b4846`. Final app `cfc92592ae52`
+restores the retained Bookworm plugin package: its backend/frontend layers match
+the broad-run image, and its complete filesystem and configuration match the
+previously scanned `8de529c3d6d2` app. The final app separately passed restored-data,
+notices, runtime-hardening and 32 actual MCP checks. `app-image-equivalence.json`
+and `artifact-manifest.json` retain full identifiers; no second broad run is claimed.
+The evaluated app scan remains zero High/Critical, 34 Medium and five Low findings.
+
+Owned regression/restore containers, networks and synthetic volumes were removed,
+as were the rejected Trixie MCP, superseded rehearsal app and test image tags.
+The live services stayed healthy; the original database volume and exact retained
+rollback image were verified unchanged. Independent code review found no release
+blocker. No assertions, timeouts or authority checks were weakened to obtain passes.
+Evidence is retained under output/alpha-hardening-20261201/. No live deployment,
+public visibility or owner residual-risk acceptance is included. XML/parser,
+local-utility and remaining operating-system findings and Seaweed's OpenPGP
+Unknown remain explicit release decisions.
