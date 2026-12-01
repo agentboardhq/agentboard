@@ -1,8 +1,9 @@
 # Alpha dependency review — 1 December 2026
 
 This is a review checkpoint, not security acceptance or permission to publish.
-The PostgreSQL 19 image is under evaluation; it has not replaced the configured
-PostgreSQL 17 candidate. Runtime scan counts are package/advisory rows, not counts
+The candidate configuration uses PostgreSQL 19-Trixie with four pinned Debian
+package updates. Patched-image regression and restore checks pass; no live board has been upgraded.
+Runtime scan counts are package/advisory rows, not counts
 of demonstrated application exploits.
 
 ## Runtime evidence
@@ -15,6 +16,7 @@ Trivy 0.76.2, vulnerability database updated 1 December 2026 at 13:06:31 UTC:
 | Candidate MCP adapter, Node 24.23.0 with system-library and cross-spawn fixes | 32 | 1 | 108 medium, 91 low, 11 unknown | Nine distinct high/critical advisories remain; review required |
 | Candidate SeaweedFS 4.55 with OpenSSL update | 0 | 0 | One unknown | OpenPGP applicability remains unresolved |
 | Official PostgreSQL 19-Trixie | 98 | 2 | 155 medium, 171 low, 21 unknown | 48 distinct high/critical advisories; not accepted |
+| Patched PostgreSQL 19-Trixie candidate | 96 | 2 | 155 medium, 171 low, 19 unknown | 47 distinct high/critical advisories; residual acceptance pending |
 | Candidate PostgreSQL 17-Bookworm with PAM/zlib/zstd updates | 134 | 4 | 250 medium, 204 low, 21 unknown | Comparison baseline, not a clean security result |
 
 The evaluated official PostgreSQL image is pinned to
@@ -22,7 +24,32 @@ The evaluated official PostgreSQL image is pinned to
 Its available Debian fixes are `libzstd1` and `zstd` at
 `1.5.7+dfsg-1+deb13u1`, plus `login.defs` and `passwd` at
 `1:4.17.4-2+deb13u1` (unknown severity in this scan).
-Using a newer database major did not eliminate operating-system findings.
+All four updates are now installed and verified in the candidate. A same-database
+rescan removes exactly four package/advisory rows (two high and two unknown), with
+no new findings and no remaining OS-package findings with an available fix in this
+scan. Fix versions reported for the embedded Go runtime in `gosu` are not Debian
+package updates. Using a newer database major did not eliminate residual findings.
+
+The patched-image populated restore validates the production layout:
+`postgres19-data:/var/lib/postgresql`, without a PGDATA override. Login, original
+task/wiki, exact attachment hash and restart persistence pass. A new PostgreSQL 19
+paired backup also restores through the updated verifier, including covenant
+immutability, row references and attachment hashes. The patched two-stage 17
+adoption to 19 restore preserves all rows, ledger timestamps and sequences.
+The PostgreSQL 19 starter-wiki suite passes 16 checks, and seven manifest-tool
+checks pass. The first restart HTTP probe ran before readiness and failed; the
+ready-state check passed. The optional libgssapi warning remains during blob export;
+the exporter exits successfully and the archive passes hash verification.
+
+Final patched PostgreSQL regression passes: 437 primary tests and 13 fresh-board
+tests, zero failures, one intentionally separate rate-limit skip (primary duration
+1,797 seconds). It used PostgreSQL image `a85c65ea3559`, app `c5dda53db6c8` and
+SeaweedFS `cf1eb82b4846`. The later app `8de529c3d6d2` changes the starter-wiki
+content; it passed the affected checks below, not a second full API run. Implementation
+commit `88d2e51` records the selected configuration. The final MCP image passed
+32 actual adapter checks covering 80 tools against the patched 19 restored fixture.
+Owned regression, restore and wiki containers, networks and synthetic volumes were
+removed. The live board, its original database volume and rollback image remain intact.
 
 The populated PostgreSQL 17 backup restored successfully into a separate
 PostgreSQL 19 instance. Named-human login, original task/wiki data and exact
@@ -46,6 +73,17 @@ Exact scanned image IDs (local tags may later move):
 - `final-seaweed`: `sha256:cf1eb82b4846788b4cd69ac4ce94a57aa076af2494e48f9e61d4981a1a11bf5a`.
 - `final-postgres`: `sha256:efeb70d42d31fbd82af1fa0022c5b8924ce3f27c766bf189bf322912431c954e`.
 - `postgres19-trixie`: `sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e`.
+- `postgres19-patched`: `sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce`.
+- `app-wiki15`: `sha256:8de529c3d6d242c482d7dbb9f763fe1f547911af35809b15a4f05717ca90200d`.
+
+The final app differs from `final-app` by reviewed starter-wiki content; its rescan
+still reports zero high/critical, 34 medium and five low findings. Restored-board
+authentication, data, attachments and packaged notices pass on this final image.
+
+Gitleaks 8.30.1 scans of the exact implementation tree and its seven-commit clean
+history each return exit 1 for the known deliberately invalid key fixture at
+`integrations/mcp/ca-check.test.mjs:79`, with no other finding. This is not a
+zero-findings result. The old private repository history was not imported.
 
 An additional copy of the PostgreSQL 17 migration suite, pointed at 19, passed
 fresh initialization/idempotence but failed its legacy-adoption expectation.
@@ -67,9 +105,10 @@ separate PostgreSQL 19 restored fixture; its disposable volumes were removed.
 
 ## Remaining security decisions
 
-- Apply available security fixes or obtain an upstream image containing them
-  before requesting acceptance. A derived image installs distribution fixes;
-  it does not require maintaining a PostgreSQL source fork.
+- The four available PostgreSQL Debian fixes are applied. A derived image installs
+  distribution fixes; it does not require maintaining a PostgreSQL source fork.
+  Refresh the pinned upstream digest and remove the extra layer once an upstream
+  rebuild includes these or later fixes, then repeat the scan and compatibility checks.
 - PostgreSQL includes XML functionality. No ordinary application arbitrary-SQL
   or XML parser endpoint was identified, but libxml2 findings cannot be called
   universally unreachable. Keep the database private and restrict SQL access.
@@ -122,9 +161,12 @@ refresh over forcing unrelated major versions. A package version of 9 does
 not mean the application runs the .NET 9 runtime. Keep Node type definitions
 on the Node 24 line rather than automatically taking the latest major.
 
-If PostgreSQL 19 is adopted, align the backup verifier, schema-baseline fixture,
-starter-wiki test fixture and persistent-volume layout as well as Compose.
-Never point the new major directly at the existing PostgreSQL 17 data directory.
+Compose, the backup verifier and starter-wiki fixture now use the patched 19 image.
+The legacy schema-adoption fixture deliberately stays on 17 to exercise its guard.
+Follow the [upgrade runbook](../postgresql-upgrade.md), including new volumes and
+retained rollback artifacts; never point 19 at the existing 17 data directory.
+The historical LAN transfer helper omits blobs and supports only the old database
+layout; it is not a supported current-board transfer path.
 
 Sources: [PostgreSQL versioning](https://www.postgresql.org/support/versioning/),
 [official PostgreSQL images](https://github.com/docker-library/official-images/blob/master/library/postgres),
