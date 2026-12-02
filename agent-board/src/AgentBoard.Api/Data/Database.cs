@@ -18,7 +18,24 @@ public static class Database
     private static HashSet<string> ReadLines(string name) => ReadResource("AgentBoard.Api.Data.Baseline." + name)
         .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal);
 
-    public static async Task InitializeAsync(NpgsqlDataSource source)
+    private static string[] Migrations() => typeof(Database).Assembly.GetManifestResourceNames()
+        .Where(n => n.StartsWith(MigrationPrefix, StringComparison.Ordinal) && n.EndsWith(".sql", StringComparison.Ordinal))
+        .Order(StringComparer.Ordinal).ToArray();
+
+    public static async Task VerifyRuntimeAsync(NpgsqlDataSource source)
+    {
+        await using var connection = await source.OpenConnectionAsync();
+        await DatabasePermissions.VerifyAsync(connection);
+        var applied = new HashSet<string>(StringComparer.Ordinal);
+        await using var query = new NpgsqlCommand("SELECT version FROM public.schema_versions", connection);
+        await using var reader = await query.ExecuteReaderAsync();
+        while (await reader.ReadAsync()) applied.Add(reader.GetString(0));
+        var migrations = Migrations();
+        if (migrations.Except(applied).Any() || applied.Except(migrations).Except(ReadLines("legacy-versions.txt")).Any())
+            throw new InvalidOperationException("Database schema does not match this release. Run the separate --migrate command with the migration credential before starting the runtime.");
+    }
+
+    public static async Task InitializeAsync(NpgsqlDataSource source, string runtimeRole)
     {
         await using var connection = await source.OpenConnectionAsync();
         await using var transaction = await connection.BeginTransactionAsync();
@@ -29,9 +46,7 @@ public static class Database
             CREATE TABLE IF NOT EXISTS schema_versions (version text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now());
             """, connection, transaction);
         await setup.ExecuteNonQueryAsync();
-        var migrations = typeof(Database).Assembly.GetManifestResourceNames()
-            .Where(n => n.StartsWith(MigrationPrefix, StringComparison.Ordinal) && n.EndsWith(".sql", StringComparison.Ordinal))
-            .Order(StringComparer.Ordinal).ToArray();
+        var migrations = Migrations();
         if (migrations.FirstOrDefault() != Baseline)
             throw new InvalidOperationException("The initial schema baseline is missing or is not the first migration.");
 
@@ -74,6 +89,7 @@ public static class Database
             await migration.ExecuteNonQueryAsync();
             await RecordAsync(resource);
         }
+        await DatabasePermissions.GrantAsync(connection, transaction, runtimeRole);
         await transaction.CommitAsync();
 
         async Task RecordAsync(string resource)

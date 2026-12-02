@@ -27,6 +27,20 @@ if (args.Contains("--healthcheck"))
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Migration authority belongs to a short-lived operator process. Keeping its credential
+// out of the web process prevents a compromised request handler from acquiring DDL rights.
+if (args.Contains("--migrate", StringComparer.Ordinal) || args.Contains("--verify-database", StringComparer.Ordinal))
+{
+    await using var database = NpgsqlDataSource.Create(builder.Configuration.GetConnectionString("Board")
+        ?? throw new InvalidOperationException("ConnectionStrings:Board is required."));
+    if (args.Contains("--migrate", StringComparer.Ordinal))
+        await Database.InitializeAsync(database, builder.Configuration["Board:Database:RuntimeRole"]
+            ?? throw new InvalidOperationException("Board:Database:RuntimeRole is required for migration."));
+    else await Database.VerifyRuntimeAsync(database);
+    Console.WriteLine("Verified: database " + (args.Contains("--migrate", StringComparer.Ordinal) ? "migration and runtime grants" : "runtime permissions and schema") + ".");
+    return;
+}
+
 // Host-side recovery when every named admin is locked out (#492): run on the host, where the database is
 // already within reach, so it grants nothing the host does not already have. Re-enables one named
 // admin and sets its password, read from AGENTBOARD_RECOVERY_PASSWORD rather than an argument, because
@@ -141,7 +155,7 @@ app.UseRateLimiter();
 // grow the table. Failed auth attempts are therefore not audited; that belongs to rate limiting.
 app.UseBoardAudit();
 var wikiPreview = args.Contains("--wiki-bundle-preview", StringComparer.Ordinal);
-if (!wikiPreview) await Database.InitializeAsync(app.Services.GetRequiredService<NpgsqlDataSource>());
+if (!wikiPreview) await Database.VerifyRuntimeAsync(app.Services.GetRequiredService<NpgsqlDataSource>());
 if (builder.Configuration.GetValue("Board:WikiBundle:Enabled", true) || wikiPreview)
 {
     var bundleDirectory = builder.Configuration["Board:WikiBundle:Directory"]
