@@ -67,9 +67,13 @@ def main():
             "SELECT pg_read_file('PG_VERSION')",
             "COPY (SELECT 1) TO '/tmp/ab1372-forbidden.txt'",
             'CREATE TABLE public.runtime_forbidden(id integer)',
+            'ALTER TABLE projects ADD COLUMN forbidden integer',
+            'ALTER TABLE projects DISABLE TRIGGER ALL',
+            'DROP TABLE projects',
+            'CREATE ROLE forbidden_role',
             'CREATE SCHEMA runtime_forbidden',
             'UPDATE schema_versions SET applied_at=applied_at',
-            'UPDATE audit_events SET id=id WHERE false',
+            'UPDATE audit_events SET occurred_at=occurred_at WHERE false',
             'DELETE FROM audit_events WHERE false',
             "INSERT INTO board_covenant(id,text) VALUES(2,'must not be inserted')",
             'UPDATE board_covenant SET text=text WHERE false',
@@ -172,6 +176,8 @@ def main():
             ('GRANT EXECUTE ON FUNCTION pg_catalog.pg_read_file(text) TO agentboard_runtime', 'REVOKE EXECUTE ON FUNCTION pg_catalog.pg_read_file(text) FROM agentboard_runtime'),
             ('GRANT CREATE ON DATABASE fresh TO agentboard_runtime', 'REVOKE CREATE ON DATABASE fresh FROM agentboard_runtime'),
             ('GRANT CREATE ON SCHEMA public TO agentboard_runtime', 'REVOKE CREATE ON SCHEMA public FROM agentboard_runtime'),
+            ('GRANT UPDATE(applied_at) ON schema_versions TO agentboard_runtime', 'REVOKE UPDATE(applied_at) ON schema_versions FROM agentboard_runtime'),
+            ('GRANT UPDATE(occurred_at) ON audit_events TO agentboard_runtime', 'REVOKE UPDATE(occurred_at) ON audit_events FROM agentboard_runtime'),
         ]:
             sql(grant, 'fresh')
             verify('fresh', allowed=False)

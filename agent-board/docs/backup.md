@@ -1,5 +1,7 @@
 # Backups, restores and moving attachment storage
 
+Database role separation and upgrade/restore requirements: [database-permissions.md](database-permissions.md).
+
 A board's durable state is two things: the PostgreSQL database, and the attachment bytes in the object
 store. `scripts/backup.sh` writes both as one backup:
 

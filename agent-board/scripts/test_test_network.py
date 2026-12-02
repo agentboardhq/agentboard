@@ -53,15 +53,27 @@ class NetworkTests(unittest.TestCase):
         print('Verified: probe removes only its newly created network, never a pre-existing stack.')
 
     def test_failed_suite_preserves_exit_code_and_cleans_owned_fixtures(self):
-        with patch('sys.argv', ['test-network.py', '--subnet', '10.253.62.0/24', '--run']), patch.object(net, 'inventory', return_value=([], [])), patch.object(net, 'run', return_value='owned-id'), patch.object(net.subprocess, 'call', return_value=17) as suite, patch.object(net.subprocess, 'run') as cleanup:
+        with patch('sys.argv', ['test-network.py', '--subnet', '10.253.62.0/24', '--run']), patch.object(net, 'inventory', return_value=([], [])), patch.object(net, 'run', return_value='owned-id'), patch.object(net.subprocess, 'call', side_effect=[0,17]) as suite, patch.object(net.subprocess, 'run') as cleanup:
             self.assertEqual(net.main(), 17)
             self.assertEqual(cleanup.call_count, 2)
-            start = suite.call_args.args[0]
+            start = suite.call_args_list[0].args[0]
+            self.assertIn('--wait', start)
+            self.assertEqual(suite.call_args_list[1].args[0][-5:], ['run', '--build', '--rm', '--no-deps', 'tests'])
             stop = cleanup.call_args_list[0].args[0]
             self.assertEqual(start[:6], stop[:6])
             self.assertEqual(stop[-4:], ['down', '-v', '--rmi', 'local'])
             self.assertEqual(cleanup.call_args_list[1].args[0], ['docker', 'network', 'rm', 'owned-id'])
         print('Verified: a failed suite keeps its failure code and removes its generated images and fixtures, without global pruning.')
+
+    def test_failed_migration_startup_cannot_run_suite_and_still_cleans(self):
+        with patch('sys.argv', ['test-network.py', '--subnet', '10.253.62.0/24', '--run']), patch.object(net, 'inventory', return_value=([], [])), patch.object(net, 'run', return_value='owned-id'), patch.object(net.subprocess, 'call', return_value=19) as start, patch.object(net.subprocess, 'run') as commands:
+            self.assertEqual(net.main(), 19)
+            start.assert_called_once()
+            self.assertIn('--wait', start.call_args.args[0])
+            self.assertIn('logs', commands.call_args_list[0].args[0])
+            self.assertEqual(commands.call_args_list[1].args[0][-4:], ['down', '-v', '--rmi', 'local'])
+            self.assertEqual(commands.call_args_list[2].args[0], ['docker', 'network', 'rm', 'owned-id'])
+        print('Verified: failed provisioning or migration startup cannot produce a test pass and still cleans owned fixtures.')
 
     def test_custom_client_receives_generated_network_and_failure_still_cleans(self):
         with patch('sys.argv', ['test-network.py', '--subnet', '10.253.62.0/24', '--command', 'python', 'probe.py']), patch.object(net, 'inventory', return_value=([], [])), patch.object(net, 'run', return_value='owned-id'), patch.object(net.subprocess, 'call', return_value=9) as child, patch.object(net.subprocess, 'run') as cleanup:

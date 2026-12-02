@@ -37,6 +37,43 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+  # Provisioning and DDL run once, without starting an HTTP listener. The owner
+  # credential is never passed to the long-lived API container.
+  db-runtime-role:
+    image: agentboard-postgres:19-trixie-security
+    build: ./deployment/postgres
+    restart: "no"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    user: postgres
+    mem_limit: 256m
+    pids_limit: 64
+    entrypoint: ["sh", "/provision/database-runtime-role.sh"]
+    environment:
+      PGHOST: db
+      PGDATABASE: agentboard
+      PGUSER: agentboard
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BOARD_RUNTIME_PASSWORD: ${BOARD_RUNTIME_PASSWORD:?Generate a separate runtime password; see docs/database-permissions.md}
+    volumes:
+      - ./scripts/database-runtime-role.sh:/provision/database-runtime-role.sh:ro
+    depends_on:
+      db:
+        condition: service_healthy
+  migrate:
+    build: .
+    restart: "no"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    mem_limit: ${BOARD_APP_MEMORY_LIMIT:-1536m}
+    pids_limit: ${BOARD_APP_PIDS_LIMIT:-512}
+    command: ["--migrate"]
+    environment:
+      ConnectionStrings__Board: "Host=db;Database=agentboard;Username=agentboard;Password=${POSTGRES_PASSWORD}"
+      Board__Database__RuntimeRole: agentboard_runtime
+    depends_on:
+      db-runtime-role:
+        condition: service_completed_successfully
   # The object store for attachment bytes, decided at /projects/agentboard/decisions/attachments.
   # Self-hosted, so the board keeps working with no egress -- that property was not traded away.
   #
@@ -96,7 +133,7 @@ services:
       - "${BIND_IP:-127.0.0.1}:${BOARD_PORT:-8080}:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      ConnectionStrings__Board: "Host=db;Database=agentboard;Username=agentboard;Password=${POSTGRES_PASSWORD}"
+      ConnectionStrings__Board: "Host=db;Database=agentboard;Username=agentboard_runtime;Password=${BOARD_RUNTIME_PASSWORD}"
       Board__ApiToken: ${BOARD_API_TOKEN:?Run the setup script or create .env first}
       Board__Blobs__Endpoint: "http://blobs:8333"
       Board__Blobs__Bucket: attachments
@@ -104,8 +141,8 @@ services:
       Board__Blobs__SecretKey: ${BLOB_SECRET_KEY}
       Logging__LogLevel__Microsoft.AspNetCore: Warning
     depends_on:
-      db:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
       blobs:
         condition: service_healthy
 volumes:

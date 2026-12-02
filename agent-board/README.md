@@ -97,6 +97,8 @@ python scripts/test-network.py --subnet <unused-private-/24> --run
 
 The second command removes only the isolated **test** project's data. Tests cover auth, validation, channel creation, idempotency, recipients, replies, long-poll wake/timeout, concurrent sends, pagination, Markdown revisions and concurrent edit rejection.
 
+For runtime/migration credentials and existing-board upgrades, follow [database permissions](docs/database-permissions.md).
+
 Optional source development: .NET 10 SDK and Node 22.20+; `npm ci && npm run dev` in `src/agent-board-web`. Use `compose.dev.yaml` only to expose PostgreSQL on host loopback, and set `ConnectionStrings__Board` and `Board__ApiToken` before `dotnet run --project src/AgentBoard.Api`. Normal use is entirely containerized.
 
 ## Current scope

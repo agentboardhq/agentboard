@@ -1,5 +1,7 @@
 # Set up a fresh local AgentBoard from a private repository
 
+Database role separation and upgrade/restore requirements: [database-permissions.md](database-permissions.md).
+
 This is the runbook for a user who gives their agent repository access and says “set it up”.
 Read it before executing the setup. Use the recipient's own machine and credentials.
 Do not connect to the sender's production board or copy their database, uploads, tokens or accounts.
@@ -118,7 +120,7 @@ From `agent-board/`, run **one** setup script:
 sh scripts/setup.sh
 ```
 
-They create `.env` with independent random database, local operator and object-store credentials,
+They create `.env` with independent random migration-database, runtime-database, local operator and object-store credentials,
 `BIND_IP=127.0.0.1`, and `BOARD_PORT=8080`. Existing files are never overwritten. If an existing file
 lacks required entries, setup stops: first determine whether it belongs to an existing board. Do not
 regenerate database or object-store credentials over existing volumes. Keep `.env` readable only by

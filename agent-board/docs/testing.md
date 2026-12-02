@@ -1,5 +1,7 @@
 # Safe disposable test networks
 
+Database role separation and upgrade/restore requirements: [database-permissions.md](database-permissions.md).
+
 From `agent-board/`, use Windows Python on Windows or native Linux Python:
 
 ```text

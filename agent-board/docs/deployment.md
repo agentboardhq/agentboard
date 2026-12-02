@@ -108,7 +108,9 @@ Restore into a **fresh, empty database** with the app stopped. From this folder,
 
 ```sh
 docker compose stop app
-docker compose exec -T db pg_restore -U agentboard -d agentboard --no-owner --exit-on-error < backups/your-backup.dump
+docker compose exec -T db pg_restore -U agentboard -d agentboard --no-owner --no-acl --exit-on-error < backups/your-backup.dump
+docker compose run --rm --no-deps db-runtime-role
+docker compose run --rm --no-deps migrate
 docker compose up -d app
 docker compose exec -T app dotnet AgentBoard.Api.dll --import-blobs < backups/your-backup.blobs.tar
 docker compose exec -T app dotnet AgentBoard.Api.dll --verify-blobs
@@ -122,7 +124,7 @@ Do not restore over an existing database without a deliberate recovery plan; tab
 
 ## Updates
 
-For an update that keeps the database major version, back up first, update source, then run `docker compose up -d --build`. For PostgreSQL 17 to 19, follow the [separate-volume upgrade runbook](postgresql-upgrade.md) instead: stop writes, preserve the old stack and restore into a new database before starting the new app. SQL migrations apply transactionally on startup and are recorded in `schema_versions`. Add migrations; never edit one already applied. Before upgrading a pre-release board to the consolidated schema, follow [baseline adoption](publication-migrations.md); incomplete or unrecognized legacy schemas are refused.
+For an update that keeps the database major version, back up first, update source, then follow the explicit provisioning/migration sequence in [database permissions](database-permissions.md) before starting the API. For PostgreSQL 17 to 19, follow the [separate-volume upgrade runbook](postgresql-upgrade.md) instead: stop writes, preserve the old stack and restore into a new database before starting the new app. SQL migrations apply transactionally in the one-shot `--migrate` process and are recorded in `schema_versions`. Add migrations; never edit one already applied. Before upgrading a pre-release board to the consolidated schema, follow [baseline adoption](publication-migrations.md); incomplete or unrecognized legacy schemas are refused.
 
 Changing POSTGRES_PASSWORD in `.env` does not change the password in an existing PostgreSQL volume. Rotate the database role password as well, using your usual PostgreSQL administration workflow. Workspace token rotation only requires editing BOARD_API_TOKEN and recreating the app.
 

@@ -108,7 +108,9 @@ loaded: application initialization would create tables that conflict with the re
 
 ```sh
 new up -d --no-build --wait db blobs
-new exec -T db pg_restore -U agentboard -d agentboard --no-owner --exit-on-error < "$pair.dump"
+new exec -T db pg_restore -U agentboard -d agentboard --no-owner --no-acl --exit-on-error < "$pair.dump"
+new run --rm -T --no-deps db-runtime-role
+new run --rm -T --no-deps migrate
 new run --rm -T --no-deps app --import-blobs < "$pair.blobs.tar"
 new run --rm -T --no-deps app --verify-blobs
 new up -d --no-build --wait app

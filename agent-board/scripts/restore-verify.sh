@@ -64,8 +64,10 @@ if [ "$ready" -ne 1 ]; then
     exit 1
 fi
 
+# Scratch verification owns its restored objects. Deployment grants are rebuilt by
+# the explicit migration command, not copied from potentially stale dump ACLs.
 echo "restore-verify: restoring $dump"
-if ! docker exec -i "$name" pg_restore -U agentboard -d agentboard --no-owner --exit-on-error < "$dump"; then
+if ! docker exec -i "$name" pg_restore -U agentboard -d agentboard --no-owner --no-acl --exit-on-error < "$dump"; then
     echo "restore-verify: FAIL - pg_restore reported errors" >&2
     exit 1
 fi

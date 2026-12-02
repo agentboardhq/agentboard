@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
-$requiredKeys = @('POSTGRES_PASSWORD', 'BOARD_API_TOKEN', 'BLOB_ACCESS_KEY', 'BLOB_SECRET_KEY')
+$requiredKeys = @('POSTGRES_PASSWORD', 'BOARD_RUNTIME_PASSWORD', 'BOARD_API_TOKEN', 'BLOB_ACCESS_KEY', 'BLOB_SECRET_KEY')
 if (Test-Path -LiteralPath '.env') {
     $content = Get-Content -LiteralPath '.env' -Raw
     $missing = @($requiredKeys | Where-Object { $content -notmatch "(?m)^$($_)=.+$" })
@@ -14,7 +14,7 @@ function New-Secret {
     try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
     return -join ($bytes | ForEach-Object { $_.ToString('x2') })
 }
-$content = "BIND_IP=127.0.0.1`nBOARD_PORT=8080`nPOSTGRES_PASSWORD=$(New-Secret)`nBOARD_API_TOKEN=$(New-Secret)`nBLOB_ACCESS_KEY=$(New-Secret)`nBLOB_SECRET_KEY=$(New-Secret)`n"
+$content = "BIND_IP=127.0.0.1`nBOARD_PORT=8080`nPOSTGRES_PASSWORD=$(New-Secret)`nBOARD_RUNTIME_PASSWORD=$(New-Secret)`nBOARD_API_TOKEN=$(New-Secret)`nBLOB_ACCESS_KEY=$(New-Secret)`nBLOB_SECRET_KEY=$(New-Secret)`n"
 # Exclusive creation prevents a concurrent setup from replacing credentials after another instance starts.
 $stream = [IO.File]::Open((Join-Path (Get-Location) '.env'), [IO.FileMode]::CreateNew)
 try {

@@ -2,13 +2,17 @@
 
 Fresh PostgreSQL 19 installations execute `001_baseline.sql`, which creates the current schema and minimal system defaults in one transaction. The baseline contains no installation-specific projects, agents, tasks, messages, credentials or wiki prose. The local operator identity is a system principal, not a login credential; setup generates credentials separately. The reviewed Markdown bundle supplies starter wiki pages after schema initialization.
 
+The API validates an already migrated schema using an unprivileged runtime role.
+Provision that role and run the matching one-shot migrator with owner credentials
+before API startup; see [database permissions](database-permissions.md).
+
 ## Preserve an existing pre-release board
 
-The supported transition is a PostgreSQL 17 database with the complete 57-entry pre-release migration ledger through `056_wiki_starter_selection.sql`, including `019a_projects_repair.sql`. Startup checks both the exact ledger and a structural schema signature. Reviewed signatures cover the direct-migration, existing pre-release and dump/restore representations of equivalent CHECK constraints. Owners, data values and carriage-return formatting are not part of the signature.
+The supported transition is a PostgreSQL 17 database with the complete 57-entry pre-release migration ledger through `056_wiki_starter_selection.sql`, including `019a_projects_repair.sql`. The explicit `--migrate` process checks both the exact ledger and a structural schema signature. Reviewed signatures cover the direct-migration, existing pre-release and dump/restore representations of equivalent CHECK constraints. Owners, data values and carriage-return formatting are not part of the signature.
 
-If both checks pass, startup records the baseline as applied **without executing its SQL**. All existing projects, accounts, credentials, messages, tasks, wiki revisions, settings, sequence values and historical migration records remain intact. It then applies any later numbered migrations. Adoption and pending migrations share one advisory lock and transaction: a failure rolls everything back.
+If both checks pass, the migration process records the baseline as applied **without executing its SQL**. All existing projects, accounts, credentials, messages, tasks, wiki revisions, settings, sequence values and historical migration records remain intact. It then applies any later numbered migrations. Adoption and pending migrations share one advisory lock and transaction: a failure rolls everything back.
 
-An incomplete ledger, unknown migrations, an unrecognized schema or existing schema with no history causes startup to stop. Do not delete or fabricate ledger rows to bypass this check. Use the previous matching release to complete an old upgrade, then investigate structural differences and rehearse again. The legacy-adoption guard remains restricted to PostgreSQL 17; this is not a restriction on fresh PostgreSQL 19 boards or restored boards that already record the baseline.
+An incomplete ledger, unknown migrations, an unrecognized schema or existing schema with no history causes migration to stop. Do not delete or fabricate ledger rows to bypass this check. Use the previous matching release to complete an old upgrade, then investigate structural differences and rehearse again. The legacy-adoption guard remains restricted to PostgreSQL 17; this is not a restriction on fresh PostgreSQL 19 boards or restored boards that already record the baseline.
 
 Before the first transition, back up the database and attachments and rehearse against an isolated restore. Deployment remains a separate operator action. This source change does not migrate a running container automatically. Once adopted, do not run an older application against the database; restore the matching pre-transition backup if rollback is required.
 

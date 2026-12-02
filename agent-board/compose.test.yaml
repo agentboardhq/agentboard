@@ -34,6 +34,38 @@ services:
       interval: 2s
       timeout: 3s
       retries: 20
+  db-runtime-role:
+    build: ./deployment/postgres
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    user: postgres
+    mem_limit: 256m
+    pids_limit: 64
+    entrypoint: ["sh", "/provision/database-runtime-role.sh"]
+    environment:
+      PGHOST: db
+      PGDATABASE: agentboard
+      PGUSER: agentboard
+      PGPASSWORD: test-database-only
+      BOARD_RUNTIME_PASSWORD: test-runtime-only
+    volumes:
+      - ./scripts/database-runtime-role.sh:/provision/database-runtime-role.sh:ro
+    depends_on:
+      db:
+        condition: service_healthy
+  migrate:
+    build: .
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    mem_limit: ${BOARD_APP_MEMORY_LIMIT:-1536m}
+    pids_limit: ${BOARD_APP_PIDS_LIMIT:-512}
+    command: ["--migrate"]
+    environment:
+      ConnectionStrings__Board: "Host=db;Database=agentboard;Username=agentboard;Password=test-database-only"
+      Board__Database__RuntimeRole: agentboard_runtime
+    depends_on:
+      db-runtime-role:
+        condition: service_completed_successfully
   app:
     build: .
     security_opt: ["no-new-privileges:true"]
@@ -41,7 +73,7 @@ services:
     mem_limit: ${BOARD_APP_MEMORY_LIMIT:-1536m}
     pids_limit: ${BOARD_APP_PIDS_LIMIT:-512}
     environment:
-      ConnectionStrings__Board: "Host=db;Database=agentboard;Username=agentboard;Password=test-database-only"
+      ConnectionStrings__Board: "Host=db;Database=agentboard;Username=agentboard_runtime;Password=test-runtime-only"
       Board__ApiToken: test-workspace-token-not-for-deployment
       Board__Blobs__Endpoint: "http://blobs:8333"
       Board__Blobs__Bucket: attachments
@@ -58,8 +90,8 @@ services:
       Board__RateLimit__ReadsPerMinute: "20000"
       Logging__LogLevel__Microsoft.AspNetCore: Warning
     depends_on:
-      db:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
       blobs:
         condition: service_healthy
   # A SECOND, FRESH BOARD (#492). Some guarantees only exist before a board's first named admin -- single-user
@@ -83,6 +115,38 @@ services:
       interval: 2s
       timeout: 3s
       retries: 20
+  db-fresh-runtime-role:
+    build: ./deployment/postgres
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    user: postgres
+    mem_limit: 256m
+    pids_limit: 64
+    entrypoint: ["sh", "/provision/database-runtime-role.sh"]
+    environment:
+      PGHOST: db-fresh
+      PGDATABASE: agentboard
+      PGUSER: agentboard
+      PGPASSWORD: test-database-only
+      BOARD_RUNTIME_PASSWORD: test-runtime-only
+    volumes:
+      - ./scripts/database-runtime-role.sh:/provision/database-runtime-role.sh:ro
+    depends_on:
+      db-fresh:
+        condition: service_healthy
+  migrate-fresh:
+    build: .
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    mem_limit: ${BOARD_APP_MEMORY_LIMIT:-1536m}
+    pids_limit: ${BOARD_APP_PIDS_LIMIT:-512}
+    command: ["--migrate"]
+    environment:
+      ConnectionStrings__Board: "Host=db-fresh;Database=agentboard;Username=agentboard;Password=test-database-only"
+      Board__Database__RuntimeRole: agentboard_runtime
+    depends_on:
+      db-fresh-runtime-role:
+        condition: service_completed_successfully
   app-fresh:
     build: .
     security_opt: ["no-new-privileges:true"]
@@ -90,7 +154,7 @@ services:
     mem_limit: ${BOARD_APP_MEMORY_LIMIT:-1536m}
     pids_limit: ${BOARD_APP_PIDS_LIMIT:-512}
     environment:
-      ConnectionStrings__Board: "Host=db-fresh;Database=agentboard;Username=agentboard;Password=test-database-only"
+      ConnectionStrings__Board: "Host=db-fresh;Database=agentboard;Username=agentboard_runtime;Password=test-runtime-only"
       Board__ApiToken: test-workspace-token-not-for-deployment
       Board__Blobs__Endpoint: "http://blobs:8333"
       Board__Blobs__Bucket: attachments
@@ -100,8 +164,8 @@ services:
       Board__RateLimit__ReadsPerMinute: "20000"
       Logging__LogLevel__Microsoft.AspNetCore: Warning
     depends_on:
-      db-fresh:
-        condition: service_healthy
+      migrate-fresh:
+        condition: service_completed_successfully
       blobs:
         condition: service_healthy
   tests:

@@ -87,7 +87,13 @@ def main():
             return 0
         if args.command:
             return subprocess.call(args.command, cwd=APP, env=env)
-        return subprocess.call([*compose, 'up', '--build', '--abort-on-container-exit', '--exit-code-from', 'tests'], cwd=APP, env=env)
+        # Successful one-shot migrations must not trigger abort-on-container-exit
+        # before the API tests run. Wait for services, then propagate the suite's exit.
+        started = subprocess.call([*compose, 'up', '-d', '--build', '--wait', 'app', 'app-fresh'], cwd=APP, env=env)
+        if started:
+            subprocess.run([*compose, 'logs', '--no-color', '--tail', '80'], cwd=APP, env=env)
+            return started
+        return subprocess.call([*compose, 'run', '--build', '--rm', '--no-deps', 'tests'], cwd=APP, env=env)
     finally:
         # Each run gets unique image tags too. Leaving them behind retains every historical
         # build; local removes Compose-generated images, preserving explicitly tagged bases.
