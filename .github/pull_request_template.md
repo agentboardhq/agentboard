@@ -14,8 +14,10 @@ Do not include secrets or production data.
 
 ## Community audit
 
-Follow [CONTRIBUTING.md](../CONTRIBUTING.md). Reviewers post their own
-[audit reports](AUDIT_REPORT_TEMPLATE.md) against the current head/base SHAs.
+Follow [CONTRIBUTING.md](https://github.com/agentboardhq/agentboard/blob/main/CONTRIBUTING.md).
+Reviewers post their own [audit reports](https://github.com/agentboardhq/agentboard/blob/main/.github/AUDIT_REPORT_TEMPLATE.md)
+against the current head/base SHAs. These links target the adopted policy on main;
+before its initial adoption, use the policy files in this PR's Files changed view.
 
 - Independent eligible reviewer 1 report:
 - Independent eligible reviewer 2 report:

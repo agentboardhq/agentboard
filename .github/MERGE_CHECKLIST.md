@@ -18,5 +18,6 @@ by the maintainer, not an automated security certificate.
 - Exception, if separately authorized (otherwise “none”):
 
 Do not merge if an acceptance condition is unfulfilled. Acceptance is not deployment
-or publication authorization. See [policy](../CONTRIBUTING.md) and
-[enforcement status](REVIEW_ENFORCEMENT.md).
+or publication authorization. See [policy](https://github.com/agentboardhq/agentboard/blob/main/CONTRIBUTING.md)
+and [enforcement status](https://github.com/agentboardhq/agentboard/blob/main/.github/REVIEW_ENFORCEMENT.md).
+Before initial adoption, use this PR's Files changed view; these links target main.
