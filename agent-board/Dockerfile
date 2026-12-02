@@ -29,9 +29,14 @@ RUN node scripts/build-notices.mjs nuget /notice-input/project.assets.json /noti
 # Pin the refreshed runtime so security fixes cannot regress through a stale local tag.
 # Review this digest on security updates; pinning alone does not keep the image current.
 FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:aac50ceef10391e78a899e3d2ccd00bbafa2dcb56ccf4586cbccf00edb84fc21 AS final
-# Apply the available ICU security fix without changing the tested .NET runtime.
+# Keep supported distro fixes on the tested .NET runtime; a newer package alone
+# is not evidence that every advisory affecting that library has been resolved.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends --only-upgrade libicu74=74.2-1ubuntu3.2 \
+    && apt-get install -y --no-install-recommends --only-upgrade \
+       libicu74=74.2-1ubuntu3.2 \
+       libssl3t64=3.0.13-0ubuntu3.17 \
+       openssl=3.0.13-0ubuntu3.17 \
+       ca-certificates=20261130ubuntu0.24.04.1 \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY LICENSE.md ./LICENSE.md

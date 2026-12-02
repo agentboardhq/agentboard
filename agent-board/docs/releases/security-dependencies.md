@@ -1,5 +1,40 @@
 # Alpha dependency review — 1 December 2026
 
+## App package refresh — 2 December 2026
+
+The candidate now pins `libssl3t64` and `openssl` to `3.0.13-0ubuntu3.17`, and
+`ca-certificates` to `20261130ubuntu0.24.04.1`, preserving the existing ICU fix and
+.NET runtime digest. The OpenSSL update fixes a PKCS#11 signing use-after-free;
+it does not establish remediation of the retained PEM-parsing CVE-2026-107493.
+See the [official package changelog](https://changelogs.ubuntu.com/changelogs/pool/main/o/openssl/openssl_3.0.13-0ubuntu3.17/changelog).
+
+The updated app image is
+`sha256:a24e84947dd9b7a13bb98071c96a7cc42c54a73ee7df6cf3b0a579fb09dd2a4b`.
+Trivy 0.76.2 reports zero High/Critical, 34 Medium and five Low findings, with no
+reported fixed versions. The frozen comparison and normal update-policy scans
+both used the still-current database dated 2026-12-01 13:06:31 UTC; the second run
+did not download a newer database. The finding inventory is unchanged, so this
+refresh is not a new risk waiver or a claim that the residual findings disappeared.
+
+All `/app` payload files match the prior candidate byte for byte. Targeted checks
+pass populated database/blob restore, named-human login, task/wiki persistence,
+exact attachment checksum, restart persistence and runtime hardening. The actual
+MCP rehearsal passes 32 checks across 80 tools. A .NET client running in the updated
+image accepts a matching certificate under a trusted test CA, and rejects both a
+hostname mismatch and an untrusted issuer; package versions and the system CA
+bundle were verified. The earlier full 450-test result remains historical: it was
+not rerun or relabelled as a run of this new image.
+
+Private evidence is under `output/alpha-app1368-20261202/` in the coordinator
+checkout, including both scan reports, payload manifests, TLS checks, restore,
+restart and MCP logs. Tests use disposable containers and synthetic volumes;
+the live board and its database have not been upgraded. Subsequent XML/XSLT and
+libseccomp applicability reviews are separate from this app package change.
+The updated app also exports a new paired database/blob backup that passes the
+offline scratch restore verifier. The existing optional `libgssapi_krb5.so.2`
+warning remains during export; the exporter exits successfully and the attachment
+archive passes verification. No Kerberos compatibility is claimed by this check.
+
 This is a review checkpoint, not security acceptance or permission to publish.
 The candidate configuration uses PostgreSQL 19-Trixie with four pinned Debian
 package updates. Patched-image regression and restore checks pass; no live board has been upgraded.
