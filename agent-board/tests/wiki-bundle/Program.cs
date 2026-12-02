@@ -9,8 +9,22 @@ using Npgsql;
 // store makes competing local edits, so safety is tested across real transactions rather than mocks.
 var connectionString = Environment.GetEnvironmentVariable("WIKI_TEST_DATABASE")
     ?? throw new InvalidOperationException("Set WIKI_TEST_DATABASE to an isolated test database.");
-await using var db = NpgsqlDataSource.Create(connectionString);
-await Database.InitializeAsync(db);
+var connectionSettings = new NpgsqlConnectionStringBuilder(connectionString);
+if (connectionSettings.Database != "wiki_bundle_test")
+    throw new InvalidOperationException("Refusing a database outside the wiki_bundle_test namespace.");
+var runtimePassword = Guid.NewGuid().ToString("N");
+await using (var migration = NpgsqlDataSource.Create(connectionString))
+{
+    // The test importer uses the serving role; a superuser-only test would miss grants
+    // needed by real startup and hide accidental reliance on schema-owner authority.
+    await using var provision = migration.CreateCommand($"CREATE ROLE wiki_bundle_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT PASSWORD '{runtimePassword}'");
+    await provision.ExecuteNonQueryAsync();
+    await Database.InitializeAsync(migration, "wiki_bundle_runtime");
+}
+connectionSettings.Username = "wiki_bundle_runtime";
+connectionSettings.Password = runtimePassword;
+await using var db = NpgsqlDataSource.Create(connectionSettings.ConnectionString);
+await Database.VerifyRuntimeAsync(db);
 var wiki = new WikiStore(db);
 var root = Path.Combine(Path.GetTempPath(), "wiki-bundle-tests-" + Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(root);

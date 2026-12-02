@@ -6,4 +6,4 @@ var connection = Environment.GetEnvironmentVariable("BASELINE_TEST_CONNECTION")
 if (!(new NpgsqlConnectionStringBuilder(connection).Database?.StartsWith("baseline_", StringComparison.Ordinal) ?? false))
     throw new InvalidOperationException("Refusing a database outside the baseline_ test namespace.");
 await using var source = NpgsqlDataSource.Create(connection);
-await Database.InitializeAsync(source);
+await Database.InitializeAsync(source, "baseline_runtime");

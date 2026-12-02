@@ -49,6 +49,7 @@ with tempfile.TemporaryDirectory(prefix='agentboard-baseline-') as work:
             time.sleep(0.5)
         else: raise RuntimeError('Test database did not start')
         port = run(['docker','port',container,'5432']).stdout.decode().strip().split(':')[-1]
+        sql('CREATE ROLE baseline_runtime LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT')
         def migrate(db, variant='base', fail=False, expect=True):
             env=os.environ.copy()
             env['BASELINE_TEST_CONNECTION']=f'Host=127.0.0.1;Port={port};Database={db};Username=agentboard;Password={password}'+(';Options=-c agentboard.test_fail=on' if fail else '')

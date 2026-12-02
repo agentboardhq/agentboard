@@ -8,6 +8,7 @@
   <ItemGroup>
     <PackageReference Include="Npgsql" Version="10.0.3" />
     <Compile Include="../../src/AgentBoard.Api/Data/Database.cs" Link="Database.cs" />
+    <Compile Include="../../src/AgentBoard.Api/Data/DatabasePermissions.cs" Link="DatabasePermissions.cs" />
     <!-- Adoption fixtures must represent the frozen baseline, not the newest schema. -->
     <EmbeddedResource Include="../../src/AgentBoard.Api/Data/Migrations/001_baseline.sql" LogicalName="AgentBoard.Api.Data.Migrations.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../src/AgentBoard.Api/Data/Migrations/*.sql" Exclude="../../src/AgentBoard.Api/Data/Migrations/001_baseline.sql" Condition="'$(IncludeCurrent)' == 'true'" LogicalName="AgentBoard.Api.Data.Migrations.%(Filename)%(Extension)" />
