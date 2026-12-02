@@ -69,7 +69,14 @@ def main():
             'CREATE TABLE public.runtime_forbidden(id integer)',
             'CREATE SCHEMA runtime_forbidden',
             'UPDATE schema_versions SET applied_at=applied_at',
+            'UPDATE audit_events SET id=id WHERE false',
+            'DELETE FROM audit_events WHERE false',
+            "INSERT INTO board_covenant(id,text) VALUES(2,'must not be inserted')",
+            'UPDATE board_covenant SET text=text WHERE false',
             'DELETE FROM board_covenant WHERE false',
+            'TRUNCATE board_covenant',
+            "SELECT setval('messages_id_seq', 1)",
+            'CREATE TEMP TABLE runtime_forbidden_temp(id integer)',
         ]:
             denied(statement, database)
         assert sql("SELECT count(*) FROM pg_extension WHERE extname='xml2'", database) == '0'
@@ -100,7 +107,7 @@ def main():
         verify('fresh', allowed=False, role=owner)
         permission_guarantees('fresh')
         print('Verified: empty databases refuse runtime startup; explicit migration creates schema, and elevated runtime credentials are rejected.', flush=True)
-        print('Verified: runtime cannot install xml2/native code, assume owner, execute server programs, access server files, create schema/table, or write ledger/covenant.', flush=True)
+        print('Verified: runtime cannot install xml2/native code, assume owner, execute server programs, access server files, create schema/table/temp objects, reset sequences, alter audit history, or write ledger/covenant.', flush=True)
 
         sql("INSERT INTO projects(id,name) VALUES('permission-marker','preserved'); UPDATE projects SET name='updated' WHERE id='permission-marker';", 'fresh', runtime)
         assert marker('fresh') == 'updated'
@@ -160,7 +167,9 @@ def main():
         for grant, revoke in [
             ('ALTER ROLE agentboard_runtime CREATEDB', 'ALTER ROLE agentboard_runtime NOCREATEDB'),
             ('GRANT agentboard TO agentboard_runtime', 'REVOKE agentboard FROM agentboard_runtime'),
+            ('GRANT agentboard TO agentboard_runtime WITH INHERIT FALSE, SET TRUE', 'REVOKE agentboard FROM agentboard_runtime'),
             ('GRANT pg_execute_server_program TO agentboard_runtime', 'REVOKE pg_execute_server_program FROM agentboard_runtime'),
+            ('GRANT EXECUTE ON FUNCTION pg_catalog.pg_read_file(text) TO agentboard_runtime', 'REVOKE EXECUTE ON FUNCTION pg_catalog.pg_read_file(text) FROM agentboard_runtime'),
             ('GRANT CREATE ON DATABASE fresh TO agentboard_runtime', 'REVOKE CREATE ON DATABASE fresh FROM agentboard_runtime'),
             ('GRANT CREATE ON SCHEMA public TO agentboard_runtime', 'REVOKE CREATE ON SCHEMA public FROM agentboard_runtime'),
         ]:
