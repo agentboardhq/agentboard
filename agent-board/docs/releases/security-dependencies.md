@@ -1,5 +1,7 @@
 # Alpha dependency review — 1 December 2026
 
+Current release decisions and remaining gates: [alpha gate summary](alpha-gates.md). Older dated sections below are historical evidence.
+
 ## Runtime database privilege separation — 2 December 2026
 
 Task #1372 separates the long-lived API credential from the one-shot provisioning

@@ -1,5 +1,7 @@
 # Alpha candidate â€” 26 November 2026
 
+Current release decisions and remaining gates: [alpha gate summary](alpha-gates.md). Older dated sections below are historical evidence.
+
 This is a private integration candidate, not a published release or a claim of general production readiness. Features are frozen. Remaining changes are release blockers, regression fixes, setup/recovery documentation and verification.
 
 ## Current database candidate — 1 December 2026

@@ -1,0 +1,731 @@
+artifact,image,package,advisory,severity,installed,fixed,disposition,evidence
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,bsdutils,CVE-2026-76642,MEDIUM,1:2.39.3-9ubuntu6.6,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,dash,CVE-2026-102473,MEDIUM,0.5.12-6ubuntu5,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,dash,CVE-2026-102474,MEDIUM,0.5.12-6ubuntu5,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,gpgv,CVE-2026-105712,LOW,2.4.4-2ubuntu17.6,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libblkid1,CVE-2026-76642,MEDIUM,2.39.3-9ubuntu6.6,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libc-bin,CVE-2026-100290,MEDIUM,2.39-0ubuntu8.12,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libc-bin,CVE-2026-115819,MEDIUM,2.39-0ubuntu8.12,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libc-bin,CVE-2026-121757,MEDIUM,2.39-0ubuntu8.12,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libc-bin,CVE-2026-121758,MEDIUM,2.39-0ubuntu8.12,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libc-bin,CVE-2026-124024,MEDIUM,2.39-0ubuntu8.12,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libc-bin,CVE-2026-126765,MEDIUM,2.39-0ubuntu8.12,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libc6,CVE-2026-100290,MEDIUM,2.39-0ubuntu8.12,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libc6,CVE-2026-115819,MEDIUM,2.39-0ubuntu8.12,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libc6,CVE-2026-121757,MEDIUM,2.39-0ubuntu8.12,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libc6,CVE-2026-121758,MEDIUM,2.39-0ubuntu8.12,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libc6,CVE-2026-124024,MEDIUM,2.39-0ubuntu8.12,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libc6,CVE-2026-126765,MEDIUM,2.39-0ubuntu8.12,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libgnutls30t64,CVE-2026-127039,MEDIUM,3.8.3-1.1ubuntu3.6,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libgnutls30t64,CVE-2026-127040,MEDIUM,3.8.3-1.1ubuntu3.6,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libgnutls30t64,CVE-2026-67693,MEDIUM,3.8.3-1.1ubuntu3.6,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libgnutls30t64,CVE-2026-88647,MEDIUM,3.8.3-1.1ubuntu3.6,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libgnutls30t64,CVE-2026-88648,MEDIUM,3.8.3-1.1ubuntu3.6,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libgnutls30t64,CVE-2026-95184,MEDIUM,3.8.3-1.1ubuntu3.6,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libgnutls30t64,CVE-2026-95210,MEDIUM,3.8.3-1.1ubuntu3.6,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libmount1,CVE-2026-76642,MEDIUM,2.39.3-9ubuntu6.6,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libsmartcols1,CVE-2026-76642,MEDIUM,2.39.3-9ubuntu6.6,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libssl3t64,CVE-2026-107493,MEDIUM,3.0.13-0ubuntu3.17,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libsystemd0,CVE-2026-121876,MEDIUM,255.4-1ubuntu8.19,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libsystemd0,CVE-2026-40228,LOW,255.4-1ubuntu8.19,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libudev1,CVE-2026-121876,MEDIUM,255.4-1ubuntu8.19,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libudev1,CVE-2026-40228,LOW,255.4-1ubuntu8.19,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libuuid1,CVE-2026-76642,MEDIUM,2.39.3-9ubuntu6.6,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,libzstd1,CVE-2026-124851,MEDIUM,1.5.5+dfsg2-2build1.1,,PENDING_NAMED_OWNER_DECISION,New in the 2 December scanner inventory; no acceptance inherited.
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,login,CVE-2024-56433,LOW,1:4.13+dfsg1-4ubuntu3.2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,mount,CVE-2026-76642,MEDIUM,2.39.3-9ubuntu6.6,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,openssl,CVE-2026-107493,MEDIUM,3.0.13-0ubuntu3.17,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,passwd,CVE-2024-56433,LOW,1:4.13+dfsg1-4ubuntu3.2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,tar,CVE-2026-18477,MEDIUM,1.35+dfsg-3ubuntu0.4,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,tar,CVE-2026-18508,MEDIUM,1.35+dfsg-3ubuntu0.4,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+app,sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8,util-linux,CVE-2026-76642,MEDIUM,2.39.3-9ubuntu6.6,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,apt,CVE-2011-3374,LOW,3.0.4,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,bash,TEMP-0841856-B18BAF,LOW,5.2.37-2+b10,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,bsdutils,CVE-2026-76642,HIGH,1:2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,bsdutils,CVE-2026-78408,HIGH,1:2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,bsdutils,CVE-2026-78409,HIGH,1:2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,bsdutils,CVE-2026-78410,HIGH,1:2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,bsdutils,CVE-2026-3184,MEDIUM,1:2.41.5-0+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,bsdutils,CVE-2022-0563,LOW,1:2.41.5-0+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,coreutils,CVE-2017-18018,LOW,9.7-3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,coreutils,CVE-2025-5278,LOW,9.7-3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,coreutils,CVE-2026-56391,LOW,9.7-3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,coreutils,CVE-2026-56392,LOW,9.7-3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,dash,CVE-2026-102473,LOW,0.5.12-12,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,dash,CVE-2026-102474,LOW,0.5.12-12,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,diffutils,CVE-2026-53910,LOW,1:3.10-4,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,dirmngr,CVE-2026-24882,HIGH,2.4.7-21+deb13u1+b5,,NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,dirmngr,CVE-2025-68972,MEDIUM,2.4.7-21+deb13u1+b5,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,dirmngr,CVE-2022-3219,LOW,2.4.7-21+deb13u1+b5,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,dirmngr,CVE-2026-105712,LOW,2.4.7-21+deb13u1+b5,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,dirmngr,CVE-2026-57062,LOW,2.4.7-21+deb13u1+b5,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,dpkg,CVE-2026-91094,UNKNOWN,1.22.22,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gcc-14-base,CVE-2026-102010,MEDIUM,14.2.0-19,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gcc-14-base,CVE-2026-114690,MEDIUM,14.2.0-19,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gcc-14-base,CVE-2026-114691,MEDIUM,14.2.0-19,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gcc-14-base,CVE-2026-115455,MEDIUM,14.2.0-19,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gcc-14-base,CVE-2026-125709,MEDIUM,14.2.0-19,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gcc-14-base,CVE-2026-95619,MEDIUM,14.2.0-19,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gcc-14-base,CVE-2026-115456,LOW,14.2.0-19,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gnupg,CVE-2026-24882,HIGH,2.4.7-21+deb13u1,,NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gnupg,CVE-2025-68972,MEDIUM,2.4.7-21+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gnupg,CVE-2022-3219,LOW,2.4.7-21+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gnupg,CVE-2026-105712,LOW,2.4.7-21+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gnupg,CVE-2026-57062,LOW,2.4.7-21+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gnupg-l10n,CVE-2026-24882,HIGH,2.4.7-21+deb13u1,,NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gnupg-l10n,CVE-2025-68972,MEDIUM,2.4.7-21+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gnupg-l10n,CVE-2022-3219,LOW,2.4.7-21+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gnupg-l10n,CVE-2026-105712,LOW,2.4.7-21+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gnupg-l10n,CVE-2026-57062,LOW,2.4.7-21+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gpg,CVE-2026-24882,HIGH,2.4.7-21+deb13u1+b5,,NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gpg,CVE-2025-68972,MEDIUM,2.4.7-21+deb13u1+b5,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gpg,CVE-2022-3219,LOW,2.4.7-21+deb13u1+b5,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gpg,CVE-2026-105712,LOW,2.4.7-21+deb13u1+b5,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gpg,CVE-2026-57062,LOW,2.4.7-21+deb13u1+b5,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gpg-agent,CVE-2026-24882,HIGH,2.4.7-21+deb13u1+b5,,NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gpg-agent,CVE-2025-68972,MEDIUM,2.4.7-21+deb13u1+b5,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gpg-agent,CVE-2022-3219,LOW,2.4.7-21+deb13u1+b5,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gpg-agent,CVE-2026-105712,LOW,2.4.7-21+deb13u1+b5,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gpg-agent,CVE-2026-57062,LOW,2.4.7-21+deb13u1+b5,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gpgconf,CVE-2026-24882,HIGH,2.4.7-21+deb13u1+b5,,NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gpgconf,CVE-2025-68972,MEDIUM,2.4.7-21+deb13u1+b5,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gpgconf,CVE-2022-3219,LOW,2.4.7-21+deb13u1+b5,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gpgconf,CVE-2026-105712,LOW,2.4.7-21+deb13u1+b5,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gpgconf,CVE-2026-57062,LOW,2.4.7-21+deb13u1+b5,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gpgsm,CVE-2026-24882,HIGH,2.4.7-21+deb13u1+b5,,NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gpgsm,CVE-2025-68972,MEDIUM,2.4.7-21+deb13u1+b5,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gpgsm,CVE-2022-3219,LOW,2.4.7-21+deb13u1+b5,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gpgsm,CVE-2026-105712,LOW,2.4.7-21+deb13u1+b5,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,gpgsm,CVE-2026-57062,LOW,2.4.7-21+deb13u1+b5,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libacl1,CVE-2026-54369,HIGH,2.3.2-2+b1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libacl1,CVE-2026-54370,MEDIUM,2.3.2-2+b1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libapt-pkg7.0,CVE-2011-3374,LOW,3.0.4,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libattr1,CVE-2026-54371,MEDIUM,1:2.5.2-3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libblkid1,CVE-2026-76642,HIGH,2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libblkid1,CVE-2026-78408,HIGH,2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libblkid1,CVE-2026-78409,HIGH,2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libblkid1,CVE-2026-78410,HIGH,2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libblkid1,CVE-2026-3184,MEDIUM,2.41.5-0+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libblkid1,CVE-2022-0563,LOW,2.41.5-0+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libbz2-1.0,CVE-2026-42250,MEDIUM,1.0.8-6,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc-bin,CVE-2026-115819,MEDIUM,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc-bin,CVE-2026-121757,MEDIUM,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc-bin,CVE-2026-121758,MEDIUM,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc-bin,CVE-2026-124024,MEDIUM,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc-bin,CVE-2026-84243,MEDIUM,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc-bin,CVE-2010-4756,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc-bin,CVE-2018-20796,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc-bin,CVE-2019-1010022,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc-bin,CVE-2019-1010023,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc-bin,CVE-2019-1010024,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc-bin,CVE-2019-1010025,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc-bin,CVE-2019-9192,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc-bin,CVE-2026-100290,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc-bin,CVE-2026-126765,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc-l10n,CVE-2026-115819,MEDIUM,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc-l10n,CVE-2026-121757,MEDIUM,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc-l10n,CVE-2026-121758,MEDIUM,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc-l10n,CVE-2026-124024,MEDIUM,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc-l10n,CVE-2026-84243,MEDIUM,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc-l10n,CVE-2010-4756,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc-l10n,CVE-2018-20796,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc-l10n,CVE-2019-1010022,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc-l10n,CVE-2019-1010023,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc-l10n,CVE-2019-1010024,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc-l10n,CVE-2019-1010025,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc-l10n,CVE-2019-9192,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc-l10n,CVE-2026-100290,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc-l10n,CVE-2026-126765,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc6,CVE-2026-115819,MEDIUM,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc6,CVE-2026-121757,MEDIUM,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc6,CVE-2026-121758,MEDIUM,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc6,CVE-2026-124024,MEDIUM,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc6,CVE-2026-84243,MEDIUM,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc6,CVE-2010-4756,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc6,CVE-2018-20796,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc6,CVE-2019-1010022,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc6,CVE-2019-1010023,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc6,CVE-2019-1010024,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc6,CVE-2019-1010025,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc6,CVE-2019-9192,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc6,CVE-2026-100290,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libc6,CVE-2026-126765,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libgcc-s1,CVE-2026-102010,MEDIUM,14.2.0-19,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libgcc-s1,CVE-2026-114690,MEDIUM,14.2.0-19,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libgcc-s1,CVE-2026-114691,MEDIUM,14.2.0-19,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libgcc-s1,CVE-2026-115455,MEDIUM,14.2.0-19,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libgcc-s1,CVE-2026-125709,MEDIUM,14.2.0-19,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libgcc-s1,CVE-2026-95619,MEDIUM,14.2.0-19,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libgcc-s1,CVE-2026-115456,LOW,14.2.0-19,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libgcrypt20,CVE-2018-6829,LOW,1.11.0-7+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libgcrypt20,CVE-2024-2236,LOW,1.11.0-7+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libgnutls30t64,CVE-2026-127039,MEDIUM,3.8.9-3+deb13u4,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libgnutls30t64,CVE-2026-127040,MEDIUM,3.8.9-3+deb13u4,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libgnutls30t64,CVE-2026-127231,MEDIUM,3.8.9-3+deb13u4,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libgnutls30t64,CVE-2011-3389,LOW,3.8.9-3+deb13u4,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libgnutls30t64,CVE-2026-67693,LOW,3.8.9-3+deb13u4,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libgnutls30t64,CVE-2026-88647,LOW,3.8.9-3+deb13u4,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libgnutls30t64,CVE-2026-88648,LOW,3.8.9-3+deb13u4,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libgnutls30t64,CVE-2026-95184,LOW,3.8.9-3+deb13u4,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libgnutls30t64,CVE-2026-95210,LOW,3.8.9-3+deb13u4,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libgssapi-krb5-2,CVE-2026-107708,MEDIUM,1.21.3-5+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libgssapi-krb5-2,CVE-2026-107778,MEDIUM,1.21.3-5+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libgssapi-krb5-2,CVE-2018-5709,LOW,1.21.3-5+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libgssapi-krb5-2,CVE-2024-26458,LOW,1.21.3-5+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libgssapi-krb5-2,CVE-2024-26461,LOW,1.21.3-5+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libk5crypto3,CVE-2026-107708,MEDIUM,1.21.3-5+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libk5crypto3,CVE-2026-107778,MEDIUM,1.21.3-5+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libk5crypto3,CVE-2018-5709,LOW,1.21.3-5+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libk5crypto3,CVE-2024-26458,LOW,1.21.3-5+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libk5crypto3,CVE-2024-26461,LOW,1.21.3-5+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libkrb5-3,CVE-2026-107708,MEDIUM,1.21.3-5+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libkrb5-3,CVE-2026-107778,MEDIUM,1.21.3-5+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libkrb5-3,CVE-2018-5709,LOW,1.21.3-5+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libkrb5-3,CVE-2024-26458,LOW,1.21.3-5+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libkrb5-3,CVE-2024-26461,LOW,1.21.3-5+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libkrb5support0,CVE-2026-107708,MEDIUM,1.21.3-5+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libkrb5support0,CVE-2026-107778,MEDIUM,1.21.3-5+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libkrb5support0,CVE-2018-5709,LOW,1.21.3-5+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libkrb5support0,CVE-2024-26458,LOW,1.21.3-5+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libkrb5support0,CVE-2024-26461,LOW,1.21.3-5+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,liblastlog2-2,CVE-2026-76642,HIGH,2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,liblastlog2-2,CVE-2026-78408,HIGH,2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,liblastlog2-2,CVE-2026-78409,HIGH,2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,liblastlog2-2,CVE-2026-78410,HIGH,2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,liblastlog2-2,CVE-2026-3184,MEDIUM,2.41.5-0+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,liblastlog2-2,CVE-2022-0563,LOW,2.41.5-0+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libldap2,CVE-2015-3276,LOW,2.6.10+dfsg-1,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libldap2,CVE-2017-14159,LOW,2.6.10+dfsg-1,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libldap2,CVE-2017-17740,LOW,2.6.10+dfsg-1,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libldap2,CVE-2020-15719,LOW,2.6.10+dfsg-1,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libldap2,CVE-2026-22185,LOW,2.6.10+dfsg-1,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libllvm19,CVE-2024-7883,LOW,1:19.1.7-3+b1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libllvm19,CVE-2026-13573,LOW,1:19.1.7-3+b1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libllvm19,CVE-2026-13574,LOW,1:19.1.7-3+b1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libmount1,CVE-2026-76642,HIGH,2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libmount1,CVE-2026-78408,HIGH,2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libmount1,CVE-2026-78409,HIGH,2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libmount1,CVE-2026-78410,HIGH,2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libmount1,CVE-2026-3184,MEDIUM,2.41.5-0+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libmount1,CVE-2022-0563,LOW,2.41.5-0+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libncursesw6,CVE-2025-69720,HIGH,6.5+20250216-2,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libncursesw6,CVE-2025-6141,LOW,6.5+20250216-2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libp11-kit0,CVE-2026-13757,MEDIUM,0.25.5-3,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libp11-kit0,CVE-2026-18938,MEDIUM,0.25.5-3,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libpam-modules,CVE-2026-54411,MEDIUM,1.7.0-5,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libpam-modules,CVE-2026-137898,LOW,1.7.0-5,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libpam-modules-bin,CVE-2026-54411,MEDIUM,1.7.0-5,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libpam-modules-bin,CVE-2026-137898,LOW,1.7.0-5,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libpam-runtime,CVE-2026-54411,MEDIUM,1.7.0-5,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libpam-runtime,CVE-2026-137898,LOW,1.7.0-5,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libpam0g,CVE-2026-54411,MEDIUM,1.7.0-5,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libpam0g,CVE-2026-137898,LOW,1.7.0-5,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libperl5.40,CVE-2026-9538,HIGH,5.40.1-6+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libperl5.40,CVE-2026-15534,MEDIUM,5.40.1-6+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libperl5.40,CVE-2026-82560,MEDIUM,5.40.1-6+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libperl5.40,CVE-2011-4116,LOW,5.40.1-6+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libperl5.40,CVE-2026-40558,UNKNOWN,5.40.1-6+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsasl2-2,CVE-2026-107161,MEDIUM,2.1.28+dfsg1-9,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsasl2-2,CVE-2026-129483,LOW,2.1.28+dfsg1-9,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsasl2-modules-db,CVE-2026-107161,MEDIUM,2.1.28+dfsg1-9,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsasl2-modules-db,CVE-2026-129483,LOW,2.1.28+dfsg1-9,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libseccomp2,TEMP-0000000-402D17,UNKNOWN,2.6.0-2,,PENDING_FIX_OR_SCOPED_DECISION,Seccomp
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libseccomp2,TEMP-0000000-414660,UNKNOWN,2.6.0-2,,PENDING_FIX_OR_SCOPED_DECISION,Seccomp
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libseccomp2,TEMP-0000000-43231F,UNKNOWN,2.6.0-2,,PENDING_FIX_OR_SCOPED_DECISION,Seccomp
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libseccomp2,TEMP-0000000-AE2C66,UNKNOWN,2.6.0-2,,PENDING_FIX_OR_SCOPED_DECISION,Seccomp
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libseccomp2,TEMP-0000000-ED49F3,UNKNOWN,2.6.0-2,,PENDING_FIX_OR_SCOPED_DECISION,Seccomp
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libseccomp2,TEMP-0000000-F88C7E,UNKNOWN,2.6.0-2,,PENDING_FIX_OR_SCOPED_DECISION,Seccomp
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libseccomp2,TEMP-0000000-FCA4C0,UNKNOWN,2.6.0-2,,PENDING_FIX_OR_SCOPED_DECISION,Seccomp
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsmartcols1,CVE-2026-76642,HIGH,2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsmartcols1,CVE-2026-78408,HIGH,2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsmartcols1,CVE-2026-78409,HIGH,2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsmartcols1,CVE-2026-78410,HIGH,2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsmartcols1,CVE-2026-3184,MEDIUM,2.41.5-0+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsmartcols1,CVE-2022-0563,LOW,2.41.5-0+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsqlite3-0,CVE-2026-119373,HIGH,3.46.1-7+deb13u2,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsqlite3-0,CVE-2026-119374,HIGH,3.46.1-7+deb13u2,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsqlite3-0,CVE-2026-119379,HIGH,3.46.1-7+deb13u2,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsqlite3-0,CVE-2026-119371,MEDIUM,3.46.1-7+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsqlite3-0,CVE-2026-119372,MEDIUM,3.46.1-7+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsqlite3-0,CVE-2026-119375,MEDIUM,3.46.1-7+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsqlite3-0,CVE-2026-119376,MEDIUM,3.46.1-7+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsqlite3-0,CVE-2026-119378,MEDIUM,3.46.1-7+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsqlite3-0,CVE-2026-119591,MEDIUM,3.46.1-7+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsqlite3-0,CVE-2026-50812,MEDIUM,3.46.1-7+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsqlite3-0,CVE-2026-50813,MEDIUM,3.46.1-7+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsqlite3-0,CVE-2021-45346,LOW,3.46.1-7+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsqlite3-0,CVE-2025-70873,LOW,3.46.1-7+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsqlite3-0,CVE-2026-119377,LOW,3.46.1-7+deb13u2,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libssl3t64,CVE-2026-107494,HIGH,3.5.9-1~deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libssl3t64,CVE-2026-124709,HIGH,3.5.9-1~deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libssl3t64,CVE-2026-107496,MEDIUM,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libssl3t64,CVE-2026-120666,MEDIUM,3.5.9-1~deb13u1,,PENDING_NAMED_OWNER_DECISION,New in the 2 December scanner inventory; no acceptance inherited.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libssl3t64,CVE-2026-121482,MEDIUM,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libssl3t64,CVE-2026-35190,MEDIUM,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libssl3t64,CVE-2026-84786,MEDIUM,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libssl3t64,CVE-2026-95690,MEDIUM,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libssl3t64,CVE-2026-95691,MEDIUM,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libssl3t64,CVE-2026-95692,MEDIUM,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libssl3t64,CVE-2026-107493,LOW,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libssl3t64,CVE-2026-121481,LOW,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libssl3t64,CVE-2026-84785,LOW,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libssl3t64,CVE-2026-88822,LOW,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libssl3t64,CVE-2026-88823,LOW,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libstdc++6,CVE-2026-102010,MEDIUM,14.2.0-19,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libstdc++6,CVE-2026-114690,MEDIUM,14.2.0-19,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libstdc++6,CVE-2026-114691,MEDIUM,14.2.0-19,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libstdc++6,CVE-2026-115455,MEDIUM,14.2.0-19,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libstdc++6,CVE-2026-125709,MEDIUM,14.2.0-19,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libstdc++6,CVE-2026-95619,MEDIUM,14.2.0-19,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libstdc++6,CVE-2026-115456,LOW,14.2.0-19,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsystemd-shared,CVE-2026-16742,HIGH,257.13-1~deb13u1,,NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsystemd-shared,CVE-2026-15059,MEDIUM,257.13-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsystemd-shared,CVE-2013-4392,LOW,257.13-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsystemd-shared,CVE-2023-31437,LOW,257.13-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsystemd-shared,CVE-2023-31438,LOW,257.13-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsystemd-shared,CVE-2023-31439,LOW,257.13-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsystemd0,CVE-2026-16742,HIGH,257.13-1~deb13u1,,NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsystemd0,CVE-2026-15059,MEDIUM,257.13-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsystemd0,CVE-2013-4392,LOW,257.13-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsystemd0,CVE-2023-31437,LOW,257.13-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsystemd0,CVE-2023-31438,LOW,257.13-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libsystemd0,CVE-2023-31439,LOW,257.13-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libtinfo6,CVE-2025-69720,HIGH,6.5+20250216-2,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libtinfo6,CVE-2025-6141,LOW,6.5+20250216-2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libudev1,CVE-2026-16742,HIGH,257.13-1~deb13u1,,NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libudev1,CVE-2026-15059,MEDIUM,257.13-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libudev1,CVE-2013-4392,LOW,257.13-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libudev1,CVE-2023-31437,LOW,257.13-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libudev1,CVE-2023-31438,LOW,257.13-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libudev1,CVE-2023-31439,LOW,257.13-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libuuid1,CVE-2026-76642,HIGH,2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libuuid1,CVE-2026-78408,HIGH,2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libuuid1,CVE-2026-78409,HIGH,2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libuuid1,CVE-2026-78410,HIGH,2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libuuid1,CVE-2026-3184,MEDIUM,2.41.5-0+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libuuid1,CVE-2022-0563,LOW,2.41.5-0+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libxml2,CVE-2026-6653,CRITICAL,2.12.7+dfsg+really2.9.14-2.1+deb13u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libxml2,CVE-2026-74860,HIGH,2.12.7+dfsg+really2.9.14-2.1+deb13u3,,NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libxml2,CVE-2026-86138,HIGH,2.12.7+dfsg+really2.9.14-2.1+deb13u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libxml2,CVE-2026-86140,HIGH,2.12.7+dfsg+really2.9.14-2.1+deb13u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libxml2,CVE-2026-86142,HIGH,2.12.7+dfsg+really2.9.14-2.1+deb13u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libxml2,CVE-2026-86143,HIGH,2.12.7+dfsg+really2.9.14-2.1+deb13u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libxml2,CVE-2026-86144,HIGH,2.12.7+dfsg+really2.9.14-2.1+deb13u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libxml2,CVE-2026-137067,MEDIUM,2.12.7+dfsg+really2.9.14-2.1+deb13u3,,PENDING_FIX_OR_SCOPED_DECISION,XML source applicability: no_reviewed_postgresql_entry
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libxml2,CVE-2026-137068,MEDIUM,2.12.7+dfsg+really2.9.14-2.1+deb13u3,,PENDING_FIX_OR_SCOPED_DECISION,XML source applicability: no_reviewed_postgresql_entry
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libxml2,CVE-2026-137069,MEDIUM,2.12.7+dfsg+really2.9.14-2.1+deb13u3,,PENDING_FIX_OR_SCOPED_DECISION,XML source applicability: no_reviewed_postgresql_entry
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libxml2,CVE-2026-137072,MEDIUM,2.12.7+dfsg+really2.9.14-2.1+deb13u3,,PENDING_FIX_OR_SCOPED_DECISION,XML source applicability: no_reviewed_postgresql_entry
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libxml2,CVE-2026-137073,MEDIUM,2.12.7+dfsg+really2.9.14-2.1+deb13u3,,PENDING_FIX_OR_SCOPED_DECISION,XML source applicability: no_reviewed_postgresql_entry
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libxml2,CVE-2026-76781,MEDIUM,2.12.7+dfsg+really2.9.14-2.1+deb13u3,,PENDING_FIX_OR_SCOPED_DECISION,XML source applicability: conditional_catalog_risk
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libxml2,CVE-2026-11979,LOW,2.12.7+dfsg+really2.9.14-2.1+deb13u3,,NOT_AFFECTED_COMPONENT_ABSENT,XML source applicability: affected_utility_absent
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libxml2,CVE-2026-86141,LOW,2.12.7+dfsg+really2.9.14-2.1+deb13u3,,PENDING_FIX_OR_SCOPED_DECISION,XML source applicability: source_tracker_discrepancy_unresolved
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libxml2,CVE-2026-137074,UNKNOWN,2.12.7+dfsg+really2.9.14-2.1+deb13u3,,PENDING_FIX_OR_SCOPED_DECISION,XML source applicability: described_mechanism_absent_tracker_disagrees
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libxml2,CVE-2026-137075,UNKNOWN,2.12.7+dfsg+really2.9.14-2.1+deb13u3,,PENDING_FIX_OR_SCOPED_DECISION,XML source applicability: described_mechanism_absent_tracker_disagrees
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libxml2,CVE-2026-137082,UNKNOWN,2.12.7+dfsg+really2.9.14-2.1+deb13u3,,PENDING_FIX_OR_SCOPED_DECISION,XML source applicability: no_reviewed_postgresql_entry
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libxslt1.1,CVE-2025-10911,MEDIUM,1.1.35-1.2+deb13u3,,PENDING_FIX_OR_SCOPED_DECISION,XML source applicability: optional_extension_exposure
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libxslt1.1,CVE-2015-9019,LOW,1.1.35-1.2+deb13u3,,PENDING_FIX_OR_SCOPED_DECISION,XML source applicability: no_reviewed_postgresql_entry
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,libxslt1.1,CVE-2025-11731,LOW,1.1.35-1.2+deb13u3,,PENDING_FIX_OR_SCOPED_DECISION,XML source applicability: no_reviewed_postgresql_entry
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,locales,CVE-2026-115819,MEDIUM,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,locales,CVE-2026-121757,MEDIUM,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,locales,CVE-2026-121758,MEDIUM,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,locales,CVE-2026-124024,MEDIUM,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,locales,CVE-2026-84243,MEDIUM,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,locales,CVE-2010-4756,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,locales,CVE-2018-20796,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,locales,CVE-2019-1010022,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,locales,CVE-2019-1010023,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,locales,CVE-2019-1010024,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,locales,CVE-2019-1010025,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,locales,CVE-2019-9192,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,locales,CVE-2026-100290,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,locales,CVE-2026-126765,LOW,2.41-12+deb13u5,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,login,CVE-2026-76642,HIGH,1:4.16.0-2+really2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,login,CVE-2026-78408,HIGH,1:4.16.0-2+really2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,login,CVE-2026-78409,HIGH,1:4.16.0-2+really2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,login,CVE-2026-78410,HIGH,1:4.16.0-2+really2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,login,CVE-2026-3184,MEDIUM,1:4.16.0-2+really2.41.5-0+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,login,CVE-2022-0563,LOW,1:4.16.0-2+really2.41.5-0+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,login.defs,CVE-2007-5686,LOW,1:4.17.4-2+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,login.defs,CVE-2024-56433,LOW,1:4.17.4-2+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,login.defs,TEMP-0628843-DBAD28,LOW,1:4.17.4-2+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,mount,CVE-2026-76642,HIGH,2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,mount,CVE-2026-78408,HIGH,2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,mount,CVE-2026-78409,HIGH,2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,mount,CVE-2026-78410,HIGH,2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,mount,CVE-2026-3184,MEDIUM,2.41.5-0+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,mount,CVE-2022-0563,LOW,2.41.5-0+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,ncurses-base,CVE-2025-69720,HIGH,6.5+20250216-2,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,ncurses-base,CVE-2025-6141,LOW,6.5+20250216-2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,ncurses-bin,CVE-2025-69720,HIGH,6.5+20250216-2,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,ncurses-bin,CVE-2025-6141,LOW,6.5+20250216-2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl,CVE-2026-107494,HIGH,3.5.9-1~deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl,CVE-2026-124709,HIGH,3.5.9-1~deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl,CVE-2026-107496,MEDIUM,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl,CVE-2026-120666,MEDIUM,3.5.9-1~deb13u1,,PENDING_NAMED_OWNER_DECISION,New in the 2 December scanner inventory; no acceptance inherited.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl,CVE-2026-121482,MEDIUM,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl,CVE-2026-35190,MEDIUM,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl,CVE-2026-84786,MEDIUM,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl,CVE-2026-95690,MEDIUM,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl,CVE-2026-95691,MEDIUM,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl,CVE-2026-95692,MEDIUM,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl,CVE-2026-107493,LOW,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl,CVE-2026-121481,LOW,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl,CVE-2026-84785,LOW,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl,CVE-2026-88822,LOW,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl,CVE-2026-88823,LOW,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl-provider-legacy,CVE-2026-107494,HIGH,3.5.9-1~deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl-provider-legacy,CVE-2026-124709,HIGH,3.5.9-1~deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl-provider-legacy,CVE-2026-107496,MEDIUM,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl-provider-legacy,CVE-2026-120666,MEDIUM,3.5.9-1~deb13u1,,PENDING_NAMED_OWNER_DECISION,New in the 2 December scanner inventory; no acceptance inherited.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl-provider-legacy,CVE-2026-121482,MEDIUM,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl-provider-legacy,CVE-2026-35190,MEDIUM,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl-provider-legacy,CVE-2026-84786,MEDIUM,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl-provider-legacy,CVE-2026-95690,MEDIUM,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl-provider-legacy,CVE-2026-95691,MEDIUM,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl-provider-legacy,CVE-2026-95692,MEDIUM,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl-provider-legacy,CVE-2026-107493,LOW,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl-provider-legacy,CVE-2026-121481,LOW,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl-provider-legacy,CVE-2026-84785,LOW,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl-provider-legacy,CVE-2026-88822,LOW,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,openssl-provider-legacy,CVE-2026-88823,LOW,3.5.9-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,passwd,CVE-2007-5686,LOW,1:4.17.4-2+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,passwd,CVE-2024-56433,LOW,1:4.17.4-2+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,passwd,TEMP-0628843-DBAD28,LOW,1:4.17.4-2+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,perl,CVE-2026-9538,HIGH,5.40.1-6+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,perl,CVE-2026-15534,MEDIUM,5.40.1-6+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,perl,CVE-2026-82560,MEDIUM,5.40.1-6+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,perl,CVE-2011-4116,LOW,5.40.1-6+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,perl,CVE-2026-40558,UNKNOWN,5.40.1-6+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,perl-base,CVE-2026-9538,HIGH,5.40.1-6+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,perl-base,CVE-2026-15534,MEDIUM,5.40.1-6+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,perl-base,CVE-2026-82560,MEDIUM,5.40.1-6+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,perl-base,CVE-2011-4116,LOW,5.40.1-6+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,perl-base,CVE-2026-40558,UNKNOWN,5.40.1-6+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,perl-modules-5.40,CVE-2026-9538,HIGH,5.40.1-6+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,perl-modules-5.40,CVE-2026-15534,MEDIUM,5.40.1-6+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,perl-modules-5.40,CVE-2026-82560,MEDIUM,5.40.1-6+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,perl-modules-5.40,CVE-2011-4116,LOW,5.40.1-6+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,perl-modules-5.40,CVE-2026-40558,UNKNOWN,5.40.1-6+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,systemd,CVE-2026-16742,HIGH,257.13-1~deb13u1,,NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,systemd,CVE-2026-15059,MEDIUM,257.13-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,systemd,CVE-2013-4392,LOW,257.13-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,systemd,CVE-2023-31437,LOW,257.13-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,systemd,CVE-2023-31438,LOW,257.13-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,systemd,CVE-2023-31439,LOW,257.13-1~deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,sysvinit-utils,TEMP-0517018-A83CE6,LOW,3.14-4,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,tar,CVE-2026-18477,MEDIUM,1.35+dfsg-3.1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,tar,CVE-2026-18508,MEDIUM,1.35+dfsg-3.1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,tar,CVE-2026-5704,MEDIUM,1.35+dfsg-3.1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,tar,CVE-2005-2541,LOW,1.35+dfsg-3.1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,tar,TEMP-0290435-0B57B5,LOW,1.35+dfsg-3.1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,util-linux,CVE-2026-76642,HIGH,2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,util-linux,CVE-2026-78408,HIGH,2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,util-linux,CVE-2026-78409,HIGH,2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,util-linux,CVE-2026-78410,HIGH,2.41.5-0+deb13u1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,util-linux,CVE-2026-3184,MEDIUM,2.41.5-0+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,util-linux,CVE-2022-0563,LOW,2.41.5-0+deb13u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,golang.org/x/sys,CVE-2026-39824,UNKNOWN,v0.1.0,0.44.0,NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2025-68121,CRITICAL,v1.24.6,"1.24.13, 1.25.7, 1.26.0-rc.3",NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2025-61726,HIGH,v1.24.6,"1.24.12, 1.25.6",NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2025-61729,HIGH,v1.24.6,"1.24.11, 1.25.5",NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-111943,HIGH,v1.24.6,"1.26.10, 1.27.3",NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-25679,HIGH,v1.24.6,"1.25.8, 1.26.1",NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-27145,HIGH,v1.24.6,"1.25.11, 1.26.4",NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-32280,HIGH,v1.24.6,"1.25.9, 1.26.2",NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-32281,HIGH,v1.24.6,"1.25.9, 1.26.2",NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-32283,HIGH,v1.24.6,"1.25.9, 1.26.2",NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-33811,HIGH,v1.24.6,"1.25.10, 1.26.3",NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-33814,HIGH,v1.24.6,"1.25.10, 1.26.3",NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-33818,HIGH,v1.24.6,"1.25.13, 1.26.6, 1.27.0-rc.3",NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-39820,HIGH,v1.24.6,"1.25.10, 1.26.3",NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-39821,HIGH,v1.24.6,"1.25.13, 1.26.6, 1.27.0-rc.3",NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-39822,HIGH,v1.24.6,"1.25.12, 1.26.5, 1.27.0-rc.2",NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-39836,HIGH,v1.24.6,"1.25.10, 1.26.3",NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-42499,HIGH,v1.24.6,"1.25.10, 1.26.3",NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-42504,HIGH,v1.24.6,"1.25.11, 1.26.4",NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-56853,HIGH,v1.24.6,"1.25.13, 1.26.6, 1.27.0-rc.3",NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-56858,HIGH,v1.24.6,"1.25.13, 1.26.6, 1.27.0-rc.3",NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-56859,HIGH,v1.24.6,"1.25.13, 1.26.6, 1.27.0-rc.3",NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-56860,HIGH,v1.24.6,"1.25.13, 1.26.6, 1.27.0-rc.3",NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-56862,HIGH,v1.24.6,"1.25.13, 1.26.6, 1.27.0-rc.3",NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-78667,HIGH,v1.24.6,"1.26.9, 1.27.2",NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-78669,HIGH,v1.24.6,"1.26.9, 1.27.2",NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-97031,HIGH,v1.24.6,"1.26.9, 1.27.2",NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2025-47912,MEDIUM,v1.24.6,"1.24.8, 1.25.2",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2025-58183,MEDIUM,v1.24.6,"1.24.8, 1.25.2",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2025-58185,MEDIUM,v1.24.6,"1.24.8, 1.25.2",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2025-58187,MEDIUM,v1.24.6,"1.24.9, 1.25.3",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2025-58188,MEDIUM,v1.24.6,"1.24.8, 1.25.2",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2025-58189,MEDIUM,v1.24.6,"1.24.8, 1.25.2",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2025-61723,MEDIUM,v1.24.6,"1.24.8, 1.25.2",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2025-61724,MEDIUM,v1.24.6,"1.24.8, 1.25.2",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2025-61725,MEDIUM,v1.24.6,"1.24.8, 1.25.2",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2025-61727,MEDIUM,v1.24.6,"1.24.11, 1.25.5",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2025-61728,MEDIUM,v1.24.6,"1.24.12, 1.25.6",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2025-61730,MEDIUM,v1.24.6,"1.24.12, 1.25.6",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-27142,MEDIUM,v1.24.6,"1.25.8, 1.26.1",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-32282,MEDIUM,v1.24.6,"1.25.9, 1.26.2",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-32288,MEDIUM,v1.24.6,"1.25.9, 1.26.2",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-32289,MEDIUM,v1.24.6,"1.25.9, 1.26.2",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-39823,MEDIUM,v1.24.6,"1.25.10, 1.26.3",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-39825,MEDIUM,v1.24.6,"1.25.10, 1.26.3",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-39826,MEDIUM,v1.24.6,"1.25.10, 1.26.3",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-42505,MEDIUM,v1.24.6,"1.25.12, 1.26.5, 1.27.0-rc.2",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-42507,MEDIUM,v1.24.6,"1.25.11, 1.26.4",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-56866,MEDIUM,v1.24.6,"1.26.9, 1.27.2",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-78659,MEDIUM,v1.24.6,"1.26.9, 1.27.2",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-78660,MEDIUM,v1.24.6,"1.26.9, 1.27.2",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-78663,MEDIUM,v1.24.6,"1.26.9, 1.27.2",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-94439,MEDIUM,v1.24.6,"1.26.9, 1.27.2",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-94440,MEDIUM,v1.24.6,"1.26.9, 1.27.2",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-94448,MEDIUM,v1.24.6,"1.26.9, 1.27.2",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-97030,MEDIUM,v1.24.6,"1.26.9, 1.27.2",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-97032,MEDIUM,v1.24.6,"1.26.9, 1.27.2",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-97054,MEDIUM,v1.24.6,"1.26.11, 1.27.4",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2025-58186,LOW,v1.24.6,"1.24.8, 1.25.2",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-27139,LOW,v1.24.6,"1.25.8, 1.26.1",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+postgres,sha256:a85c65ea35593c36b82ec64b2bb5f70e494cc49b576c6effbc5000dff811e5ce,stdlib,CVE-2026-56857,LOW,v1.24.6,"1.26.9, 1.27.2",NOT_AFFECTED_EXACT_ARTIFACT,Gosu/platform
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,apt,CVE-2011-3374,LOW,2.6.2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,bash,TEMP-0841856-B18BAF,LOW,5.2.15-2+b13,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,bsdutils,CVE-2026-53613,HIGH,1:2.38.1-5+deb12u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,bsdutils,CVE-2026-53615,HIGH,1:2.38.1-5+deb12u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,bsdutils,CVE-2026-78410,HIGH,1:2.38.1-5+deb12u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,bsdutils,CVE-2026-13595,MEDIUM,1:2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,bsdutils,CVE-2026-27456,MEDIUM,1:2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,bsdutils,CVE-2026-3184,MEDIUM,1:2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,bsdutils,CVE-2022-0563,LOW,1:2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,bsdutils,CVE-2025-14104,LOW,1:2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,coreutils,CVE-2016-2781,LOW,9.1-1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,coreutils,CVE-2017-18018,LOW,9.1-1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,coreutils,CVE-2025-5278,LOW,9.1-1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,coreutils,CVE-2026-56391,LOW,9.1-1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,coreutils,CVE-2026-56392,LOW,9.1-1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,dash,CVE-2026-102473,LOW,0.5.12-2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,dash,CVE-2026-102474,LOW,0.5.12-2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,diffutils,CVE-2026-53910,LOW,1:3.8-4,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,dpkg,CVE-2026-91094,UNKNOWN,1.21.23,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,gcc-12-base,CVE-2026-102010,MEDIUM,12.2.0-14+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,gcc-12-base,CVE-2026-114690,MEDIUM,12.2.0-14+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,gcc-12-base,CVE-2026-114691,MEDIUM,12.2.0-14+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,gcc-12-base,CVE-2026-125709,MEDIUM,12.2.0-14+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,gcc-12-base,CVE-2026-95619,MEDIUM,12.2.0-14+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,gcc-12-base,CVE-2022-27943,LOW,12.2.0-14+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,gcc-12-base,CVE-2026-115456,LOW,12.2.0-14+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,gpgv,CVE-2025-30258,MEDIUM,2.2.40-1.1+deb12u2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,gpgv,CVE-2025-68972,MEDIUM,2.2.40-1.1+deb12u2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,gpgv,CVE-2022-3219,LOW,2.2.40-1.1+deb12u2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,gpgv,CVE-2026-105712,LOW,2.2.40-1.1+deb12u2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,gpgv,CVE-2026-57062,LOW,2.2.40-1.1+deb12u2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,gzip,CVE-2026-41992,HIGH,1.12-1,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,gzip,CVE-2026-41991,MEDIUM,1.12-1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libacl1,CVE-2026-54369,HIGH,2.3.1-3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libacl1,CVE-2026-54370,MEDIUM,2.3.1-3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libapt-pkg6.0,CVE-2011-3374,LOW,2.6.2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libattr1,CVE-2026-54371,MEDIUM,1:2.5.1-4,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libblkid1,CVE-2026-53613,HIGH,2.38.1-5+deb12u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libblkid1,CVE-2026-53615,HIGH,2.38.1-5+deb12u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libblkid1,CVE-2026-78410,HIGH,2.38.1-5+deb12u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libblkid1,CVE-2026-13595,MEDIUM,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libblkid1,CVE-2026-27456,MEDIUM,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libblkid1,CVE-2026-3184,MEDIUM,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libblkid1,CVE-2022-0563,LOW,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libblkid1,CVE-2025-14104,LOW,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libbz2-1.0,CVE-2026-42250,MEDIUM,1.0.8-5+b1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2026-115819,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2026-121757,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2026-121758,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2026-124024,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2026-18374,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2026-19499,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2026-19542,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2026-5435,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2026-5450,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2026-5928,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2026-6238,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2026-6368,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2026-6791,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2026-77117,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2026-80489,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2026-84243,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2026-8674,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2026-86805,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2026-89092,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2026-95818,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2010-4756,LOW,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2018-20796,LOW,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2019-1010022,LOW,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2019-1010023,LOW,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2019-1010024,LOW,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2019-1010025,LOW,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2019-9192,LOW,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2026-100290,LOW,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2026-126765,LOW,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc-bin,CVE-2026-97399,LOW,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2026-115819,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2026-121757,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2026-121758,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2026-124024,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2026-18374,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2026-19499,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2026-19542,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2026-5435,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2026-5450,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2026-5928,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2026-6238,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2026-6368,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2026-6791,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2026-77117,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2026-80489,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2026-84243,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2026-8674,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2026-86805,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2026-89092,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2026-95818,MEDIUM,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2010-4756,LOW,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2018-20796,LOW,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2019-1010022,LOW,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2019-1010023,LOW,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2019-1010024,LOW,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2019-1010025,LOW,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2019-9192,LOW,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2026-100290,LOW,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2026-126765,LOW,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libc6,CVE-2026-97399,LOW,2.36-9+deb12u14,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libgcc-s1,CVE-2026-102010,MEDIUM,12.2.0-14+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libgcc-s1,CVE-2026-114690,MEDIUM,12.2.0-14+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libgcc-s1,CVE-2026-114691,MEDIUM,12.2.0-14+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libgcc-s1,CVE-2026-125709,MEDIUM,12.2.0-14+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libgcc-s1,CVE-2026-95619,MEDIUM,12.2.0-14+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libgcc-s1,CVE-2022-27943,LOW,12.2.0-14+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libgcc-s1,CVE-2026-115456,LOW,12.2.0-14+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libgcrypt20,CVE-2018-6829,LOW,1.10.1-3+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libgcrypt20,CVE-2024-2236,LOW,1.10.1-3+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libgnutls30,CVE-2026-127039,MEDIUM,3.7.9-2+deb12u7,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libgnutls30,CVE-2026-127040,MEDIUM,3.7.9-2+deb12u7,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libgnutls30,CVE-2026-127231,MEDIUM,3.7.9-2+deb12u7,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libgnutls30,CVE-2011-3389,LOW,3.7.9-2+deb12u7,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libgnutls30,CVE-2026-67693,LOW,3.7.9-2+deb12u7,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libgnutls30,CVE-2026-88647,LOW,3.7.9-2+deb12u7,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libgnutls30,CVE-2026-88648,LOW,3.7.9-2+deb12u7,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libgnutls30,CVE-2026-95184,LOW,3.7.9-2+deb12u7,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libgnutls30,CVE-2026-95210,LOW,3.7.9-2+deb12u7,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libmount1,CVE-2026-53613,HIGH,2.38.1-5+deb12u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libmount1,CVE-2026-53615,HIGH,2.38.1-5+deb12u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libmount1,CVE-2026-78410,HIGH,2.38.1-5+deb12u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libmount1,CVE-2026-13595,MEDIUM,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libmount1,CVE-2026-27456,MEDIUM,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libmount1,CVE-2026-3184,MEDIUM,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libmount1,CVE-2022-0563,LOW,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libmount1,CVE-2025-14104,LOW,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libp11-kit0,CVE-2026-13757,MEDIUM,0.24.1-2,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libp11-kit0,CVE-2026-18938,MEDIUM,0.24.1-2,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libpam-modules,CVE-2024-10041,MEDIUM,1.5.2-6+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libpam-modules,CVE-2026-54411,MEDIUM,1.5.2-6+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libpam-modules,CVE-2026-137898,LOW,1.5.2-6+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libpam-modules-bin,CVE-2024-10041,MEDIUM,1.5.2-6+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libpam-modules-bin,CVE-2026-54411,MEDIUM,1.5.2-6+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libpam-modules-bin,CVE-2026-137898,LOW,1.5.2-6+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libpam-runtime,CVE-2024-10041,MEDIUM,1.5.2-6+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libpam-runtime,CVE-2026-54411,MEDIUM,1.5.2-6+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libpam-runtime,CVE-2026-137898,LOW,1.5.2-6+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libpam0g,CVE-2024-10041,MEDIUM,1.5.2-6+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libpam0g,CVE-2026-54411,MEDIUM,1.5.2-6+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libpam0g,CVE-2026-137898,LOW,1.5.2-6+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,Optional authentication and databases
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libseccomp2,TEMP-0000000-402D17,UNKNOWN,2.5.4-1+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Seccomp
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libseccomp2,TEMP-0000000-414660,UNKNOWN,2.5.4-1+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Seccomp
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libseccomp2,TEMP-0000000-43231F,UNKNOWN,2.5.4-1+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Seccomp
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libseccomp2,TEMP-0000000-AE2C66,UNKNOWN,2.5.4-1+deb12u1,,NOT_AFFECTED_VERSION,libseccomp2.5.4 excluded by affected upstream range; other libseccomp entries remain conditional.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libseccomp2,TEMP-0000000-ED49F3,UNKNOWN,2.5.4-1+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Seccomp
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libseccomp2,TEMP-0000000-F88C7E,UNKNOWN,2.5.4-1+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Seccomp
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libseccomp2,TEMP-0000000-FCA4C0,UNKNOWN,2.5.4-1+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Seccomp
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libsmartcols1,CVE-2026-53613,HIGH,2.38.1-5+deb12u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libsmartcols1,CVE-2026-53615,HIGH,2.38.1-5+deb12u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libsmartcols1,CVE-2026-78410,HIGH,2.38.1-5+deb12u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libsmartcols1,CVE-2026-13595,MEDIUM,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libsmartcols1,CVE-2026-27456,MEDIUM,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libsmartcols1,CVE-2026-3184,MEDIUM,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libsmartcols1,CVE-2022-0563,LOW,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libsmartcols1,CVE-2025-14104,LOW,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libstdc++6,CVE-2026-102010,MEDIUM,12.2.0-14+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libstdc++6,CVE-2026-114690,MEDIUM,12.2.0-14+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libstdc++6,CVE-2026-114691,MEDIUM,12.2.0-14+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libstdc++6,CVE-2026-125709,MEDIUM,12.2.0-14+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libstdc++6,CVE-2026-95619,MEDIUM,12.2.0-14+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libstdc++6,CVE-2022-27943,LOW,12.2.0-14+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libstdc++6,CVE-2026-115456,LOW,12.2.0-14+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libsystemd0,CVE-2026-16742,HIGH,252.39-1~deb12u2,,NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libsystemd0,CVE-2026-15059,MEDIUM,252.39-1~deb12u2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libsystemd0,CVE-2013-4392,LOW,252.39-1~deb12u2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libsystemd0,CVE-2023-31437,LOW,252.39-1~deb12u2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libsystemd0,CVE-2023-31438,LOW,252.39-1~deb12u2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libsystemd0,CVE-2023-31439,LOW,252.39-1~deb12u2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libtasn1-6,CVE-2025-13151,LOW,4.19.0-2+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,Core runtime and TLS
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libtinfo6,CVE-2025-69720,HIGH,6.4-4,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libtinfo6,CVE-2023-50495,MEDIUM,6.4-4,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libtinfo6,CVE-2025-6141,LOW,6.4-4,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libudev1,CVE-2026-16742,HIGH,252.39-1~deb12u2,,NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libudev1,CVE-2026-15059,MEDIUM,252.39-1~deb12u2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libudev1,CVE-2013-4392,LOW,252.39-1~deb12u2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libudev1,CVE-2023-31437,LOW,252.39-1~deb12u2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libudev1,CVE-2023-31438,LOW,252.39-1~deb12u2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libudev1,CVE-2023-31439,LOW,252.39-1~deb12u2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libuuid1,CVE-2026-53613,HIGH,2.38.1-5+deb12u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libuuid1,CVE-2026-53615,HIGH,2.38.1-5+deb12u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libuuid1,CVE-2026-78410,HIGH,2.38.1-5+deb12u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libuuid1,CVE-2026-13595,MEDIUM,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libuuid1,CVE-2026-27456,MEDIUM,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libuuid1,CVE-2026-3184,MEDIUM,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libuuid1,CVE-2022-0563,LOW,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,libuuid1,CVE-2025-14104,LOW,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,login,CVE-2007-5686,LOW,1:4.13+dfsg1-1+deb12u2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,login,CVE-2024-56433,LOW,1:4.13+dfsg1-1+deb12u2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,login,CVE-2026-135901,LOW,1:4.13+dfsg1-1+deb12u2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,login,TEMP-0628843-DBAD28,LOW,1:4.13+dfsg1-1+deb12u2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,mount,CVE-2026-53613,HIGH,2.38.1-5+deb12u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,mount,CVE-2026-53615,HIGH,2.38.1-5+deb12u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,mount,CVE-2026-78410,HIGH,2.38.1-5+deb12u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,mount,CVE-2026-13595,MEDIUM,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,mount,CVE-2026-27456,MEDIUM,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,mount,CVE-2026-3184,MEDIUM,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,mount,CVE-2022-0563,LOW,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,mount,CVE-2025-14104,LOW,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,ncurses-base,CVE-2025-69720,HIGH,6.4-4,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,ncurses-base,CVE-2023-50495,MEDIUM,6.4-4,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,ncurses-base,CVE-2025-6141,LOW,6.4-4,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,ncurses-bin,CVE-2025-69720,HIGH,6.4-4,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,ncurses-bin,CVE-2023-50495,MEDIUM,6.4-4,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,ncurses-bin,CVE-2025-6141,LOW,6.4-4,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,passwd,CVE-2007-5686,LOW,1:4.13+dfsg1-1+deb12u2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,passwd,CVE-2024-56433,LOW,1:4.13+dfsg1-1+deb12u2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,passwd,CVE-2026-135901,LOW,1:4.13+dfsg1-1+deb12u2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,passwd,TEMP-0628843-DBAD28,LOW,1:4.13+dfsg1-1+deb12u2,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,perl-base,CVE-2026-9538,HIGH,5.36.0-7+deb12u4,,NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,perl-base,CVE-2026-15534,MEDIUM,5.36.0-7+deb12u4,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,perl-base,CVE-2026-82560,MEDIUM,5.36.0-7+deb12u4,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,perl-base,CVE-2011-4116,LOW,5.36.0-7+deb12u4,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,perl-base,CVE-2023-31486,LOW,5.36.0-7+deb12u4,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,perl-base,CVE-2026-40558,UNKNOWN,5.36.0-7+deb12u4,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,sysvinit-utils,TEMP-0517018-A83CE6,LOW,3.06-4,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,tar,CVE-2026-18477,MEDIUM,1.34+dfsg-1.2+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,tar,CVE-2026-18508,MEDIUM,1.34+dfsg-1.2+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,tar,CVE-2026-5704,MEDIUM,1.34+dfsg-1.2+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,tar,CVE-2005-2541,LOW,1.34+dfsg-1.2+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,tar,TEMP-0290435-0B57B5,LOW,1.34+dfsg-1.2+deb12u1,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,util-linux,CVE-2026-53613,HIGH,2.38.1-5+deb12u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,util-linux,CVE-2026-53615,HIGH,2.38.1-5+deb12u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,util-linux,CVE-2026-78410,HIGH,2.38.1-5+deb12u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,util-linux,CVE-2026-13595,MEDIUM,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,util-linux,CVE-2026-27456,MEDIUM,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,util-linux,CVE-2026-3184,MEDIUM,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,util-linux,CVE-2022-0563,LOW,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,util-linux,CVE-2025-14104,LOW,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,util-linux-extra,CVE-2026-53613,HIGH,2.38.1-5+deb12u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,util-linux-extra,CVE-2026-53615,HIGH,2.38.1-5+deb12u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,util-linux-extra,CVE-2026-78410,HIGH,2.38.1-5+deb12u3,,ACCEPTED_RESTRICTED_LOCAL_ALPHA,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,util-linux-extra,CVE-2026-13595,MEDIUM,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,util-linux-extra,CVE-2026-27456,MEDIUM,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,util-linux-extra,CVE-2026-3184,MEDIUM,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,util-linux-extra,CVE-2022-0563,LOW,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,util-linux-extra,CVE-2025-14104,LOW,2.38.1-5+deb12u3,,PENDING_FIX_OR_SCOPED_DECISION,OS utilities and maintenance
+mcp,sha256:05c331ce6796bb0e4933c28ad7c8bab2544bee5978c7e982869774fa2e2c6891,zlib1g,CVE-2023-45853,CRITICAL,1:1.2.13.dfsg-1+deb12u1,,NOT_AFFECTED_EXACT_ARTIFACT,Earlier exact-artifact High/Critical review; restrictions and expiry still apply.
+seaweed,sha256:dde6097351e34079f2a2d4029ce8508b87b6d8cd902e92596283933941cb762d,golang.org/x/crypto,GO-2026-5932,UNKNOWN,v0.58.0,0.58.1-0.20261009181718-2f1f834330b2,NOT_AFFECTED_REVIEWED_BINARY,Affected packages absent; patched image retains byte-identical weed binary.
