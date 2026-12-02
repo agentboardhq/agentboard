@@ -1,5 +1,51 @@
 # Alpha dependency review — 1 December 2026
 
+## Runtime database privilege separation — 2 December 2026
+
+Task #1372 separates the long-lived API credential from the one-shot provisioning
+and migration owner. Normal startup performs read-only permission/schema checks;
+DDL and permission reconciliation run only through `--migrate`. The runtime role
+cannot install extensions/native functions, assume owner authority, use server
+files/programs, create schema objects, reset sequences, or rewrite the migration
+ledger, covenant or audit history. Startup also rejects elevated memberships and
+protected-column grants. This is a startup guard, not continuous enforcement
+against subsequent operator changes. The migration owner remains privileged and
+is never passed to the API. See [database permissions](../database-permissions.md).
+
+Exact app image:
+`sha256:5644ad8133c093ac3d7175b3290a75d72d453abff8b70cdf96f990571d45afe8`.
+The two Compose regression images have different image identities but all `/app`
+files match this candidate byte for byte; payload manifest SHA256 is
+`6884f725d613f8dca371bb3c4190c6e3ff25f0de78411123a19c848b34c54686`.
+PostgreSQL, MCP and blob images are unchanged. Both Trivy policies retain the
+same 0 Critical/0 High/34 Medium/5 Low app inventory using the still-current
+1 December 13:06:31 UTC database; no newer database or new risk waiver is claimed.
+
+Validation passed: full API regression **437 + 13 fresh-board passes, zero
+failures, one intentionally separate rate-limit skip**; isolated permission and
+column-grant negative checks; historical migration adoption/refusal/rollback;
+wiki importer 16/16; actual MCP 32 checks/80 tools; populated synthetic restore,
+login, task/wiki/attachment integrity, hardening, restart persistence, a new paired
+backup and a second restore into fresh volumes with recreated runtime credentials.
+The fresh-cluster restores use `--no-owner --no-acl` and explicit grant reconciliation.
+Runner tests 8/8 and backup script tests 10/10 pass. Both setup scripts generate
+distinct secrets and refuse incomplete existing configuration without overwriting it.
+Independent static review found no release-blocking defect.
+
+Evidence is private under `output/alpha-db1372-20261202/`,
+`output/alpha-db1372-restore/` and `output/alpha-db1372-wiki/`. Initial negative-test
+identity-column error and obsolete runner mock were corrected; assertions now
+exercise actual privilege denial and migration-startup failure respectively.
+The existing optional libgssapi export warning persists with successful export
+and restore/hash verification. Owned synthetic fixtures were removed. The live
+board/database, Docker daemon and repository visibility were not changed.
+
+This supersedes the older app artifact below. It does not deploy the new runtime
+role to an existing board: that still requires a reviewed maintenance/backup
+procedure. Host libseccomp work #1371 and outstanding scoped risk decisions remain
+separate release gates.
+
+
 ## App package refresh — 2 December 2026
 
 The candidate now pins `libssl3t64` and `openssl` to `3.0.13-0ubuntu3.17`, and
