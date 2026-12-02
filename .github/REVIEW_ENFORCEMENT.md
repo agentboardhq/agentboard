@@ -11,6 +11,9 @@ enforced on this private repository under its current plan**. The `main` rule wa
 prepared with the settings below, but saving reached an account-verification prompt;
 creation has not been confirmed. Do not describe this repository as protected.
 The repository remains private. No paid upgrade or visibility change is implicit.
+The owner selected activation on GitHub Free at the later, explicitly authorized
+public release. A paid private-repository plan is not a prerequisite for that path.
+The final publication checklist below is mandatory; preparation is not activation.
 
 Automatic CI remains paused at the owner's existing request. The existing
 [CI workflow](workflows/ci.yml) uses `workflow_dispatch`. Required status checks
@@ -54,15 +57,44 @@ GitHub, require the branch to be up to date, and test that missing/failed/stale
 checks block a disposable PR. Reconcile this with the owner's automatic-CI pause
 before changing triggers. Never invent passing statuses or require nonexistent jobs.
 
-## Remaining activation steps
+## Final repository publication checklist
 
-1. Complete GitHub account verification and verify the saved `main` rule.
-2. Obtain an appropriate private-repository plan through an explicit owner decision,
-   then verify actual enforcement; do not make the repository public to bypass this.
-3. Admit real independent reviewers using the evidence-based roster process.
-4. Configure and verify real required status checks once their execution path is ready.
-5. Test review count, stale-review invalidation, denied direct push and failed/missing
-   checks on a disposable branch/PR without weakening `main` or changing application data.
+Before changing visibility:
+
+- [ ] Finish the separate alpha security, history/secrets, license and release checks
+  for the exact publication candidate. Obtain explicit owner authorization to publish.
+- [ ] Review and adopt the contribution policy/templates, and record real reviewer
+  eligibility. If the required independent people are unavailable, new PRs wait;
+  do not count owner-operated agents as additional people.
+- [ ] Agree the CI execution path while preserving the existing automatic-CI pause
+  unless the owner explicitly changes it. Record exact required job names and their
+  trusted publishing source from real runs; no invented passing checks.
+- [ ] Prepare the `main` settings listed above, including the agreed required checks.
+  Complete GitHub account verification when saving. Record whether the rule is
+  actually saved; a form or pending verification screen is not saved configuration.
+- [ ] Coordinate a merge/write freeze for the visibility transition. No contribution
+  merges or direct pushes are permitted until the enforcement checks below pass.
+
+At the separately authorized public transition:
+
+- [ ] Confirm the repository is public on GitHub Free, then save/activate the prepared
+  `main` rule if it was not already persisted. Do not assume visibility alone creates it.
+- [ ] Re-read the saved rule: two approvals, stale dismissal, latest-push approval,
+  conversation resolution, administrator enforcement, no force push/deletion, and
+  the agreed required status checks with the trusted source and up-to-date branch rule.
+- [ ] Verify insufficient approvals and missing/failed checks prevent merging; verify
+  a reviewable update invalidates approvals. Use a disposable PR without merging it.
+- [ ] Verify denied direct pushes and force/deletion settings on a disposable test
+  branch with equivalent protections. Never probe destructively against `main`.
+- [ ] Record the rule identifier, settings, test PR/branch, tested revisions, results,
+  actor and date. Verify the actual `main` rule matches the tested configuration.
+- [ ] Lift the merge/write freeze only after the checks pass. If any fail, retain the
+  freeze and record an open blocker; do not describe the repository as protected.
+
+Public GitHub Free repositories support these branch protections. Keeping the
+repository private with enforced protections would instead require an eligible
+paid owner plan, which is not the selected rollout path. Neither this checklist
+nor the prepared rule authorizes publication or a subscription purchase.
 
 Until these are completed, compliance relies on the maintainer's manual gate.
 Record settings changes with date, actor, observed state and verification evidence.
