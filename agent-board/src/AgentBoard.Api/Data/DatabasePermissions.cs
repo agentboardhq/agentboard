@@ -85,8 +85,11 @@ public static class DatabasePermissions
               OR EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public'
                 AND c.relkind='S' AND has_sequence_privilege(current_user,c.oid,'UPDATE'))
               OR has_table_privilege(current_user,'public.schema_versions','INSERT,UPDATE,DELETE')
+              OR has_any_column_privilege(current_user,'public.schema_versions','INSERT,UPDATE')
               OR has_table_privilege(current_user,'public.board_covenant','INSERT,UPDATE,DELETE')
+              OR has_any_column_privilege(current_user,'public.board_covenant','INSERT,UPDATE')
               OR has_table_privilege(current_user,'public.audit_events','UPDATE,DELETE')
+              OR has_any_column_privilege(current_user,'public.audit_events','UPDATE')
             """, connection);
         if (await command.ExecuteScalarAsync() is true)
             throw new InvalidOperationException("Database runtime credential has prohibited privileges or unreviewed extensions. Use the separate migration command and an unprivileged runtime login.");
