@@ -2,6 +2,8 @@
 
 This inventory records package-declared licenses for the private alpha candidate on 26 November 2026. It does not replace upstream license texts or replace AgentBoard's MIT License. Preserve the license/NOTICE files shipped with each dependency when redistributing it. Public packaging remains subject to review of the actual artifact and its included notices.
 
+The PostgreSQL major and MCP cross-spawn version below were reconciled with the candidate on 3 December 2026. Other rows retain the inventory provenance above.
+
 ## Vendored browser code
 
 - `agent-board/integrations/codex-plugin/agentboard/assets/vendor/marked.LICENSE` accompanies marked.
@@ -9,7 +11,7 @@ This inventory records package-declared licenses for the private alpha candidate
 
 ## Runtime and service distributions
 
-Compose obtains PostgreSQL 17 (PostgreSQL License), SeaweedFS (Apache-2.0), and the .NET runtime image separately. Their images include additional operating-system packages and notices; inspect the exact image digest before redistributing a bundled appliance. Node build images and optional reverse proxies have their own package inventories. This source inventory is not a container OS vulnerability scan.
+Compose builds PostgreSQL 19 (PostgreSQL License) and SeaweedFS (Apache-2.0) from their pinned upstream bases with reviewed security package updates. The application uses the separately pinned .NET runtime image. Their images include additional operating-system packages and notices; inspect the exact image digest before redistributing a bundled appliance. Node build images and optional reverse proxies have their own package inventories. This source inventory is not a container OS vulnerability scan.
 
 ## NuGet dependencies
 
@@ -271,7 +273,7 @@ Includes development/build dependencies as reported by `npm sbom --sbom-format c
 | cookie | 0.7.2 | MIT |
 | cookie-signature | 1.2.2 | MIT |
 | cors | 2.8.6 | MIT |
-| cross-spawn | 7.0.6 | MIT |
+| cross-spawn | 7.1.2 | MIT |
 | debug | 4.4.3 | MIT |
 | depd | 2.0.0 | MIT |
 | dunder-proto | 1.0.1 | MIT |

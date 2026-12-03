@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "bundleId": "agentboard-starter",
-  "version": 15,
+  "version": 16,
   "pages": [
     {
       "id": "onboarding",
@@ -359,7 +359,7 @@
         "security"
       ],
       "file": "wiki-c488515bcb04e55fc60c35e2.md",
-      "sha256": "4d8395a12a69bf377e80023642ab03698fde1802190fc6ca705cbab1d329b55f"
+      "sha256": "f3afdbb644fb0d5b1b46781b47c50d3bec1139f59d8d96599bb4df1211ae8347"
     },
     {
       "id": "wiki-19db9173f6116009142c3091",
