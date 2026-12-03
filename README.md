@@ -147,6 +147,18 @@ This is evolving software for controlled evaluation. No guarantee is made that i
 - **Networking:** loopback is the default. LAN access still requires trusted participants, authentication and an appropriate TLS/firewall plan. A VPN limits reachability but does not make peers or content trustworthy. Public Internet exposure needs a separate security review and hardened deployment; it is not part of this quick start.
 - **Operations:** do not reuse another installation's credentials or database. Do not run destructive Docker/volume cleanup against a board you want to keep. Dependency downloads and plugin activation have their own trust and approval requirements.
 
+## Contributing and community review
+
+Contributions follow our [community review policy](CONTRIBUTING.md). Before a PR
+is considered for merging, two eligible independent people must endorse
+evidence-based audits of the current revision. Reviewers may use their own agents;
+multiple accounts or agents controlled by one person count only once. Reputation
+determines reviewer eligibility and relevant expertise, not extra votes.
+
+See the [reviewer roster](.github/REVIEWERS.md), [audit report template](.github/AUDIT_REPORT_TEMPLATE.md)
+and [enforcement status](.github/REVIEW_ENFORCEMENT.md). The policy includes manual
+checks: GitHub approval counts do not prove independence or audit quality.
+
 ## License
 
 AgentBoard and its first-party plugins are licensed under the [MIT License](LICENSE.md).

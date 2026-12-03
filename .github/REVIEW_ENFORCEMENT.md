@@ -1,0 +1,121 @@
+# Review policy enforcement
+
+## Initial policy adoption — 3 December 2026
+
+The repository owner authorized reviewing and integrating the private release fixes
+and initial community-review policy. This initial adoption combines release branch
+`64b273d19853116eeaaeb0688e80a97579948cd8` and policy branch
+`ac5def289fbe7547558271c93b5a8147f2799b39` onto the prior target
+`2761a911bd6811eb46b1b980d42a55bb5de98a93`, which had no community-audit policy.
+It is the owner's initial governance decision, not a claim that two independent
+people audited these changes. No reviewer has been admitted by this integration.
+The adopted policy applies to subsequent contributions; this record creates no
+standing bypass or additional owner-operated votes.
+
+Agent-assisted review covered the actual diffs, template/policy consistency,
+relative links, unchanged CI triggers, image-fix evidence and clean-root history.
+The merge checklist's exception wording is aligned with CONTRIBUTING.md; an
+exception still requires an explicit scoped owner decision. No report was
+submitted on behalf of an independent person. GitHub rule activation, eligible
+reviewer enrollment and public-release authorization remain separate open gates.
+
+## Observed rollout status — 2 December 2026
+
+The repository policy and templates implement a manual community-audit convention.
+They do not implement a reputation service or automated verification of people.
+No independent reviewers are admitted yet; see [REVIEWERS.md](REVIEWERS.md).
+
+At the last inspection, GitHub's authenticated branch-protection form reported that rules **will not be
+enforced on this private repository under its current plan**. The `main` rule was
+prepared with the settings below, but saving reached an account-verification prompt;
+creation has not been confirmed. Do not describe this repository as protected.
+The repository remains private. No paid upgrade or visibility change is implicit.
+The owner selected activation on GitHub Free at the later, explicitly authorized
+public release. A paid private-repository plan is not a prerequisite for that path.
+The final publication checklist below is mandatory; preparation is not activation.
+
+Automatic CI remains paused at the owner's existing request. The existing
+[CI workflow](workflows/ci.yml) uses `workflow_dispatch`. Required status checks
+have not been configured; this document does not claim they pass or enforce merges.
+
+## Native rule configuration
+
+For exact branch `main`, preserve stronger existing rules and configure:
+
+- Require a PR and **two** approving reviews.
+- Dismiss stale approvals when reviewable changes are pushed.
+- Require approval of the most recent reviewable push by another reviewer.
+- Require conversation resolution.
+- Apply protections to administrators; no routine bypass.
+- Disallow force pushes and branch deletion.
+
+These settings count eligible GitHub permissions, not the independent-person
+policy. Do not grant write access solely so someone's review counts. If a valid
+community reviewer lacks native counted-review permissions, their report still
+needs manual assessment and cannot magically satisfy a native two-review gate.
+Resolve the reviewer/permission arrangement before claiming the gate is operational.
+
+## Tests and checks while CI is manual
+
+A maintainer first inspects the PR, especially workflows and install scripts.
+Run only in an appropriately isolated environment, with no live credentials or
+data. For a trusted repository branch, manually dispatch CI against the exact head
+revision and record its run/results. Do not run untrusted contributed workflows
+with privileged tokens. External fork tests can instead be reproduced in a
+disposable isolated checkout with evidence attached to the PR.
+
+Use the existing test guide for change-appropriate coverage; runtime/security
+changes require their relevant full regression and negative checks. Documentation
+changes need link/content/diff checks, not fabricated runtime test claims.
+The [merge checklist](MERGE_CHECKLIST.md) records manual validation until real
+required checks are configured. Workflow dispatch alone does not enforce anything.
+
+To activate automated check enforcement later: inspect successful runs on actual
+PR head revisions, select their exact job names and trusted publishing app in
+GitHub, require the branch to be up to date, and test that missing/failed/stale
+checks block a disposable PR. Reconcile this with the owner's automatic-CI pause
+before changing triggers. Never invent passing statuses or require nonexistent jobs.
+
+## Final repository publication checklist
+
+Before changing visibility:
+
+- [ ] Finish the separate alpha security, history/secrets, license and release checks
+  for the exact publication candidate. Obtain explicit owner authorization to publish.
+- [ ] Review and adopt the contribution policy/templates, and record real reviewer
+  eligibility. If the required independent people are unavailable, new PRs wait;
+  do not count owner-operated agents as additional people.
+- [ ] Agree the CI execution path while preserving the existing automatic-CI pause
+  unless the owner explicitly changes it. Record exact required job names and their
+  trusted publishing source from real runs; no invented passing checks.
+- [ ] Prepare the `main` settings listed above, including the agreed required checks.
+  Complete GitHub account verification when saving. Record whether the rule is
+  actually saved; a form or pending verification screen is not saved configuration.
+- [ ] Coordinate a merge/write freeze for the visibility transition. No contribution
+  merges or direct pushes are permitted until the enforcement checks below pass.
+
+At the separately authorized public transition:
+
+- [ ] Confirm the repository is public on GitHub Free, then save/activate the prepared
+  `main` rule if it was not already persisted. Do not assume visibility alone creates it.
+- [ ] Re-read the saved rule: two approvals, stale dismissal, latest-push approval,
+  conversation resolution, administrator enforcement, no force push/deletion, and
+  the agreed required status checks with the trusted source and up-to-date branch rule.
+- [ ] Verify insufficient approvals and missing/failed checks prevent merging; verify
+  a reviewable update invalidates approvals. Use a disposable PR without merging it.
+- [ ] Verify denied direct pushes and force/deletion settings on a disposable test
+  branch with equivalent protections. Never probe destructively against `main`.
+- [ ] Record the rule identifier, settings, test PR/branch, tested revisions, results,
+  actor and date. Verify the actual `main` rule matches the tested configuration.
+- [ ] Lift the merge/write freeze only after the checks pass. If any fail, retain the
+  freeze and record an open blocker; do not describe the repository as protected.
+
+Public GitHub Free repositories support these branch protections. Keeping the
+repository private with enforced protections would instead require an eligible
+paid owner plan, which is not the selected rollout path. Neither this checklist
+nor the prepared rule authorizes publication or a subscription purchase.
+
+Until these are completed, compliance relies on the maintainer's manual gate.
+Record settings changes with date, actor, observed state and verification evidence.
+
+Reference: [GitHub protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches).

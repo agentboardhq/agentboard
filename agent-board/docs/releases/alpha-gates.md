@@ -5,6 +5,35 @@ This is the current disposition summary. Older dated sections in `alpha.md` and
 risks have been accepted or that Seaweed remains unreviewed are superseded here.
 The repository remains private. Preparation is not public-release approval.
 
+## Integration and existing-installation decision — 3 December 2026
+
+The owner authorized private integration of the tested fixes and initial community
+review policy. Policy adoption does not represent two independent human audits;
+see [the adoption record](../../../.github/REVIEW_ENFORCEMENT.md).
+
+On 2 December the owner separately accepted the explained remaining library,
+XML/XSLT, image and host libseccomp risks for the existing trusted LAN/HTTPS
+working installation, including its real data. A verified local paired backup was
+accepted in place of an off-host copy for now, with the single-PC recovery risk
+explicitly explained. Expiry remains 31 December 2026 or availability of a supported
+relevant fix, whichever is earlier. This is installation-specific acceptance,
+not remediation, a blanket guarantee for other deployments or public-release approval.
+
+The updated installation passed final paired restore with matching public-table
+counts, runtime privilege checks, attachment integrity, health, hardening and
+authenticated native MCP checks. A new PostgreSQL 19 backup was independently
+restored offline. Original data/configuration/images remain retained for rollback.
+After a host restart on 3 December, a private deployment's fixed internal API IP
+collided with the proxy's dynamic address. Removing internal IP pins and retaining
+stable service DNS aliases restored connectivity without changing public endpoints.
+The repository Compose recipe did not contain those private IP pins. Recovery was
+verified through HTTPS with the existing CA and hostname checks, then native MCP.
+
+The inventory below retains the original release dispositions. Entries labelled
+pending are now accepted only for the explicitly described existing installation;
+they do not become fixed or universally acceptable. General publication gates,
+reviewer enrollment and GitHub enforcement remain open.
+
 ## Tested candidate
 
 Runtime source is `2761a911bd6811eb46b1b980d42a55bb5de98a93`. The clean history
