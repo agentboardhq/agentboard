@@ -102,6 +102,7 @@ vi.mock('./api', async importOriginal => {
     if (path.startsWith('/provisioning/')) return []
     if (path.startsWith('/teams')) return []
     if (path.startsWith('/insights')) return null
+    if (path==='/auth/accounts'||path==='/auth/legacy-users') return []
     if (path.startsWith('/auth/login')) return { token: 'human-session-test' }
     if (path.startsWith('/humans')) return []
     if (path.startsWith('/whoami')) return humanCaller ?? { agentId: null, isAdmin: true } satisfies WhoAmI
@@ -1074,4 +1075,31 @@ test('project settings dismissal keeps an unsaved draft unless discard is confir
  expect(screen.queryByRole('dialog',{name:'Project settings'})).toBeNull()
  confirm.mockRestore()
  console.log('Verified: Close and Escape protect project metadata until explicit discard.')
+})
+
+test('board settings links directly to people and uploads while people drafts survive navigation',async()=>{
+ await open('#settings?in=agentboard')
+ fireEvent.click(await screen.findByRole('link',{name:'Manage people'}))
+ await screen.findByRole('heading',{name:'People'})
+ expect(parseRoute(location.hash)?.kind).toBe('people')
+ expect(screen.queryByLabelText('Current password')).toBeNull()
+ fireEvent.change(screen.getByLabelText('Name'),{target:{value:'Unfinished person'}})
+ fireEvent.click(screen.getByRole('button',{name:'Back to board settings'}))
+ fireEvent.click(await screen.findByRole('link',{name:'Manage uploads'}))
+ await screen.findByRole('heading',{name:'Uploads'})
+ expect(parseRoute(location.hash)?.kind).toBe('uploads')
+ expect(screen.getByText('File upload policy applies across all projects.')).toBeTruthy()
+ fireEvent.click(within(screen.getByRole('heading',{name:'Uploads'}).closest('section')!).getByRole('button',{name:'Board settings'}))
+ fireEvent.click(await screen.findByRole('link',{name:'Manage people'}))
+ expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Unfinished person')
+ expect(scoped.some(path=>path.startsWith('/auth/accounts')||path.startsWith('/uploads/policy'))).toBe(false)
+ console.log('Verified: settings has direct scoped navigation to board-wide People/Uploads and retains an unfinished account draft.')
+})
+test.each(['people','uploads'])('non-administrators opening %s directly see no administration controls',async destination=>{
+ humanCaller={agentId:'agent-two',isAdmin:false}
+ await open('#'+destination+'?in=agentboard')
+ expect((await screen.findByRole('alert')).textContent).toContain('requires a board administrator')
+ expect(screen.queryByRole('button',{name:'Create account'})).toBeNull()
+ expect(screen.queryByRole('button',{name:'Allow uploads'})).toBeNull()
+ console.log('Verified: '+destination+' deep links preserve the administrator boundary.')
 })

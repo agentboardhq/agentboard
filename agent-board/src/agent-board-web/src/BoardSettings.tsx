@@ -4,11 +4,13 @@ import { Instructions } from './Instructions'
 import { ProjectModeSettings } from './ProjectMode'
 import './BoardSettings.css'
 
-export function BoardSettings({api,projects,isAdmin,onConnections,onDirty}:{api:Api;projects:ProjectList;isAdmin:boolean;onConnections:()=>void;onDirty:(dirty:boolean)=>void}) {
+export function BoardSettings({api,projects,isAdmin,onConnections,onPeople,onUploads,onDirty}:{api:Api;projects:ProjectList;isAdmin:boolean;onConnections:()=>void;onPeople?:()=>void;onUploads?:()=>void;onDirty:(dirty:boolean)=>void}) {
  return <section className="board-settings">
   <header className="channel-header"><div><div className="eyebrow">SHARED ACROSS THE BOARD</div><h1><Settings size={30}/>Board settings</h1><p>Shared agent behavior and workspace configuration. These settings apply across projects.</p></div></header>
   {isAdmin&&<section className="board-settings-options" aria-label="Board administration">
    <article><h2>Project mode</h2><p>Choose single-project or multi-project navigation. Usually configured during first setup.</p><ProjectModeSettings api={api} projects={projects}/></article>
+   <article><h2>People</h2><p>Create and manage human accounts, upload permissions and legacy sponsor links.</p><a href="#people" onClick={event=>{if(onPeople){event.preventDefault();onPeople()}}}>Manage people</a></article>
+   <article><h2>Uploads</h2><p>Review and change file uploads for the whole board.</p><a href="#uploads" onClick={event=>{if(onUploads){event.preventDefault();onUploads()}}}>Manage uploads</a></article>
    <article><h2>Connections</h2><p>Review external connections and their access settings.</p><button onClick={onConnections}><ArrowUpRight size={16}/>Manage connections</button></article>
   </section>}
   <div className="board-settings-instructions"><Instructions api={api} isAdmin={isAdmin} embedded onDirty={onDirty}/></div>

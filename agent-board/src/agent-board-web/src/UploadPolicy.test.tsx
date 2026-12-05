@@ -78,3 +78,13 @@ test('a second click while a save is in flight sends nothing more, and a non-adm
   expect(screen.queryByRole('region', { name: 'Upload setting' })).toBeNull()
   console.log('Verified: one save per click burst, and the setting is neither fetched nor shown for non-administrators.')
 })
+
+test('upload setup offers the canonical settings destination without changing policy',()=>{
+ const open=vi.fn(),choose=vi.fn()
+ render(<UploadSetupPrompt uploads={{policy:at('unconfigured',0),busy:false,error:'',choose}} onOpen={open}/>)
+ fireEvent.click(screen.getByRole('link',{name:'Review upload settings'}))
+ expect(open).toHaveBeenCalledOnce()
+ expect(choose).not.toHaveBeenCalled()
+ expect(screen.getByText(/Board settings → Uploads/)).toBeTruthy()
+ console.log('Verified: upload guidance links directly to settings and navigation changes no policy.')
+})
