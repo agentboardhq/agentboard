@@ -487,6 +487,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
     caret.current = null
   })
   const [wikiDirty, setWikiDirty] = useState(false)
+  const [taskOwnershipOpen,setTaskOwnershipOpen]=useState(false)
   const [taskDirty, setTaskDirty] = useState(false)
   const [issueDirty, setIssueDirty] = useState(false)
   const [settingsDirty,setSettingsDirty] = useState(false)
@@ -915,7 +916,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
       {/* Retain an issue draft while inspecting linked work; project changes still use the workspace discard guard. */}
       {(view==='issues'||issueDirty)&&<div hidden={view!=='issues'}><Issues api={api} project={project || undefined} projects={projects.items} caller={board.caller} focus={issueFocus || undefined} onNavigate={navigate} onDirty={setIssueDirty} initialTaskId={issueContext.taskId} initialMilestoneId={issueContext.milestoneId} onOpenTasks={id=>{setIssueFilter({id});setMilestoneFilter(null);setTaskFocus(null);setView('tasks')}}/></div>}
       {(view==='milestones'||milestoneDirty)&&<div hidden={view!=='milestones'}><Milestones onReportIssue={id=>{setIssueContext({milestoneId:id});setIssueFocus(null);setView('issues')}} onDirty={setMilestoneDirty} api={api} project={project || undefined} projects={projects.items} caller={board.caller} focus={milestoneFocus || undefined} onNavigate={navigate} onOpenTasks={id=>{setIssueFilter(null);setMilestoneFilter({id});setTaskFocus(null);setView('tasks')}}/></div>}
-      {(view==='tasks'||taskDirty)&&<div hidden={view!=='tasks'}><Tasks activeView={view==='tasks'} issueFilter={issueFilter} onClearIssue={()=>setIssueFilter(null)} onReportIssue={id=>{setIssueContext({taskId:id});setIssueFocus(null);setView('issues')}} milestoneFilter={milestoneFilter} onClearMilestone={()=>setMilestoneFilter(null)} onDirty={setTaskDirty} api={api} identity={identity} caller={board.caller} channels={board.channels} channel={channel} change={board.taskChange} tick={board.taskTick} focus={taskFocus} onNavigate={navigate}/></div>}
+      {(view==='tasks'||taskDirty||taskOwnershipOpen)&&<div hidden={view!=='tasks'}><Tasks onRetainOwnership={setTaskOwnershipOpen} activeView={view==='tasks'} issueFilter={issueFilter} onClearIssue={()=>setIssueFilter(null)} onReportIssue={id=>{setIssueContext({taskId:id});setIssueFocus(null);setView('issues')}} milestoneFilter={milestoneFilter} onClearMilestone={()=>setMilestoneFilter(null)} onDirty={setTaskDirty} api={api} identity={identity} caller={board.caller} channels={board.channels} channel={channel} change={board.taskChange} tick={board.taskTick} focus={taskFocus} onNavigate={navigate}/></div>}
       {/* Unmounted when hidden, unlike the wiki: it holds no draft, and an expensive whole-board
           aggregate must not be re-read every time somebody glances at a channel. The agent overview is
           unmounted for the same reason -- it walks a window of message history on every open. */}

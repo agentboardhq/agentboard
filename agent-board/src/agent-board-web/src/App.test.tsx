@@ -1285,3 +1285,22 @@ test('a focused agent URL still allows another visible agent to open its own ins
  expect((screen.getByLabelText('Reason') as HTMLInputElement).value).toBe('Task ownership survives')
  console.log('Verified: ownership pending state retains the Tasks parent while another workspace section is visited.')
  })
+
+ test('task ownership acknowledgement survives settling while another workspace section is active',async()=>{
+ let finish!:(value:unknown)=>void;ownershipWrite=new Promise(resolve=>{finish=resolve})
+ await open('#tasks?in=agentboard')
+ const row=await waitFor(()=>{const row=document.getElementById('task-26');expect(row).not.toBeNull();return row!})
+ fireEvent.click(within(row).getByRole('button',{name:'Details'}))
+ const details=await waitFor(()=>{const d=row.querySelector('details.item-ownership');expect(d).not.toBeNull();return d as HTMLDetailsElement});details.open=true;fireEvent(details,new Event('toggle'))
+ await screen.findByLabelText('Reason');fireEvent.change(screen.getByLabelText('Reason'),{target:{value:'Task transfer'}});fireEvent.change(screen.getByLabelText('New owner'),{target:{value:'human:owner'}})
+ fireEvent.click(screen.getByRole('button',{name:'Assign first owner'}))
+ location.hash='#agents?in=agentboard';await screen.findByRole('heading',{name:'Agents'})
+ finish({ownerId:'human:owner',version:1,canTransfer:false,notice:'Hidden task transfer acknowledged',events:[],historyTruncated:false})
+ await waitFor(()=>expect(document.body.textContent).toContain('Hidden task transfer acknowledged'))
+ location.hash='#tasks?in=agentboard';await screen.findByRole('heading',{name:'Tasks'})
+ expect(screen.getByText('Hidden task transfer acknowledged')).toBeTruthy()
+ expect(sent.filter(path=>path.startsWith('PUT /ownership/')).length).toBe(1)
+ const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
+ try{fireEvent.click(document.querySelector('.project-trigger')!);fireEvent.click(screen.getByRole('option',{name:'demo-project'}));await waitFor(()=>expect(location.hash).toContain('in=demo-project'));expect(confirm).not.toHaveBeenCalled()}finally{confirm.mockRestore()}
+ console.log('Verified: a task ownership acknowledgement remains available after settling while Tasks is hidden, without another write or a false unsaved-work prompt.')
+ })

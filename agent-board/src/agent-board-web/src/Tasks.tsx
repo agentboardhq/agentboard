@@ -245,7 +245,7 @@ function TaskDetails({ task, events, revisions = [], workerUsage, onNavigate }: 
   </section>
 }
 
-export function Tasks({ activeView=true, api, identity, caller, channels, channel, change, tick, focus, onDirty, onNavigate, milestoneFilter, onClearMilestone, issueFilter, onClearIssue, onReportIssue }: {
+export function Tasks({ activeView=true, api, identity, caller, channels, channel, change, tick, focus, onDirty, onRetainOwnership, onNavigate, milestoneFilter, onClearMilestone, issueFilter, onClearIssue, onReportIssue }: {
   api: Api; identity: string; caller: WhoAmI | null; channels: Channel[]; channel: string
   milestoneFilter?: { id: number; title?: string } | null
   onClearMilestone?: () => void
@@ -261,6 +261,7 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
   activeView?: boolean
   focus?: { id: number } | null
   onDirty?: (dirty: boolean) => void
+  onRetainOwnership?: (open: boolean) => void
 }) {
   const [tasks, setTasks] = useState<BoardTask[]>([])
   const [view, setView] = useState<'list' | 'board' | 'tree'>('list')
@@ -318,6 +319,8 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
   const directory = useContext(DirectoryContext)
   const agents = directory?.agents ?? []
   const clientTaskId = useRef(newId())
+  // A settled receipt is worth retaining, but must not trigger an unsaved-work warning.
+  useDraftReport(Object.keys(ownershipDrafts).length>0,onRetainOwnership)
   useDraftReport(Object.values(ownershipDrafts).some(row=>row.pending) || busy !== 0 || Object.values(notes).some(Boolean) || !!parentEditor || !!pathEditor || !!textEditor || !!assigning || (composing && composerDirty),onDirty)
 
   const loadGeneration = useRef(0)
