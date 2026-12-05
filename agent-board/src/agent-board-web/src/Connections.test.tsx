@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, cleanup } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, cleanup } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { Api } from './api'
 import { Connections, type Connection } from './Connections'
@@ -110,4 +110,61 @@ test('account refresh recovery retains a successful save receipt without repeati
  expect(screen.getByText('Settings saved. Provider execution is not enabled.')).toBeTruthy()
  expect(api.mock.calls.filter(([,options])=>options)).toHaveLength(1)
  console.log('Verified: refresh-only recovery clears read errors, keeps the acknowledged save receipt and never resubmits the write.')
+})
+
+test('connection draft changes require explicit discard before replacing the editor',async()=>{
+ const api=setup();const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
+ try{
+  render(<Connections api={api as Api} isAdmin/>)
+  fireEvent.click(await screen.findByText('Partner Slack'))
+  fireEvent.change(screen.getByLabelText('Name'),{target:{value:'Unfinished account settings'}})
+  fireEvent.click(screen.getByRole('button',{name:'New connection'}))
+  expect(confirm).toHaveBeenCalled()
+  expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Unfinished account settings')
+  fireEvent.click(screen.getByText('Partner Slack'))
+  expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Unfinished account settings')
+  confirm.mockReturnValue(true)
+  fireEvent.click(screen.getByRole('button',{name:'New connection'}))
+  expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('')
+  console.log('Verified: account selection and New connection preserve drafts until discard is accepted.')
+ }finally{confirm.mockRestore()}
+})
+
+
+test('connection metadata and grants report pending work until reverted or acknowledged',async()=>{
+ const report=vi.fn(),api=setup();render(<Connections api={api as Api} isAdmin onDirty={report}/>)
+ fireEvent.click(await screen.findByText('Partner Slack'))
+ expect(report).toHaveBeenLastCalledWith(false)
+ fireEvent.change(screen.getByLabelText('State'),{target:{value:'paused'}})
+ expect(report).toHaveBeenLastCalledWith(true)
+ fireEvent.change(screen.getByLabelText('State'),{target:{value:'configured'}})
+ expect(report).toHaveBeenLastCalledWith(false)
+ fireEvent.change(screen.getByLabelText('Allowed resource IDs'),{target:{value:'C001\nC002'}})
+ expect(report).toHaveBeenLastCalledWith(true)
+ fireEvent.change(screen.getByLabelText('Allowed resource IDs'),{target:{value:'C001'}})
+ expect(report).toHaveBeenLastCalledWith(false)
+ fireEvent.click(screen.getByRole('button',{name:'Add agent permission'}))
+ expect(report).toHaveBeenLastCalledWith(true)
+ fireEvent.click(screen.getByRole('button',{name:'Remove grant 1'}))
+ expect(report).toHaveBeenLastCalledWith(false)
+ console.log('Verified: metadata, resource and grant-only changes participate in dirty reporting; returning to baseline clears it.')
+})
+
+test('pending connection saves keep the editor retained and acknowledge without a discard prompt',async()=>{
+ let finish!:(value:Connection)=>void;const report=vi.fn(),base=setup()
+ const api=vi.fn((path:string,options?:RequestInit)=>options?new Promise<Connection>(resolve=>{finish=resolve}):base(path,options))
+ const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
+ try{
+  render(<Connections api={api as Api} isAdmin onDirty={report}/>)
+  fireEvent.click(await screen.findByText('Partner Slack'))
+  fireEvent.click(screen.getByRole('button',{name:'Save settings'}))
+  expect(report).toHaveBeenLastCalledWith(true)
+  expect((screen.getByRole('button',{name:'New connection'}) as HTMLButtonElement).disabled).toBe(true)
+  await act(async()=>finish({...row,version:2}))
+  await screen.findByText('Settings saved. Provider execution is not enabled.')
+  await waitFor(()=>expect(report).toHaveBeenLastCalledWith(false))
+  expect(confirm).not.toHaveBeenCalled()
+  expect(api.mock.calls.filter(([,options])=>options)).toHaveLength(1)
+  console.log('Verified: an unchanged but pending save retains its editor; acknowledgement resets baseline without asking to discard or repeating the write.')
+ }finally{confirm.mockRestore()}
 })

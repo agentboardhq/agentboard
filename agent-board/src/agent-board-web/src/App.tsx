@@ -524,12 +524,13 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   const [issueDirty, setIssueDirty] = useState(false)
   const [settingsDirty,setSettingsDirty] = useState(false)
   const [peopleDirty,setPeopleDirty]=useState(false)
+  const [connectionDirty,setConnectionDirty]=useState(false)
   const [milestoneDirty, setMilestoneDirty] = useState(false)
   // An uploaded file counts as unsaved work in its own right, not only through the token it put in the
   // body: a reader who deleted that text still has a row on the board that only this composer offers to
   // take back.
-  useLayoutEffect(() => onDirty(hrDirty || agentDirty || peopleDirty || projectMetadataState.dirty || projectMetadataState.busy || wikiDirty || taskDirty || issueDirty || milestoneDirty || settingsDirty || body.length > 0 || drafted.length > 0),
-    [hrDirty, agentDirty, peopleDirty, projectMetadataState.dirty, projectMetadataState.busy, wikiDirty, taskDirty, issueDirty, milestoneDirty, settingsDirty, body, drafted, onDirty])
+  useLayoutEffect(() => onDirty(connectionDirty || hrDirty || agentDirty || peopleDirty || projectMetadataState.dirty || projectMetadataState.busy || wikiDirty || taskDirty || issueDirty || milestoneDirty || settingsDirty || body.length > 0 || drafted.length > 0),
+    [connectionDirty, hrDirty, agentDirty, peopleDirty, projectMetadataState.dirty, projectMetadataState.busy, wikiDirty, taskDirty, issueDirty, milestoneDirty, settingsDirty, body, drafted, onDirty])
   // Falling back to the first room now WAITS for the channel list, and says so when it fires. Both
   // changes are the shared link's doing: the list is empty on the first render, so the unguarded
   // version cleared a channel a link had just asked for before anybody saw it -- and then dropped the
@@ -987,7 +988,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
       {(view==='people'||peopleDirty)&&<div hidden={view!=='people'}>{!board.caller?<p role="status">Loading your access…</p>:<HumanAccounts api={boardApi} caller={board.caller} mode="administration" onDirty={setPeopleDirty} onClose={()=>follow({kind:'settings'})} onLogout={onLogout}/>}</div>}
       {(view==='settings'||settingsDirty)&&<div hidden={view!=='settings'}><BoardSettings api={boardApi} projects={projects} isAdmin={board.caller?.isAdmin===true} onDirty={setSettingsDirty} onConnections={()=>follow({kind:'connections'})} onPeople={()=>follow({kind:'people'})} onUploads={()=>follow({kind:'uploads'})}/></div>}
       {(view==='provisioning'||hrDirty)&&<div className="hr-workspace" hidden={view!=='provisioning'}><Provisioning teamFocus={teamFocus} onOpenTeam={id=>follow(id?{kind:'team',target:id}:{kind:'provisioning'})} section={hrSection} project={project} onSection={section=>follow(section==='runtime'?{kind:'runtime'}:section==='allowances'||section==='reports'?{kind:'runtime',target:section}:{kind:'hr',target:section})} onDirty={setHrDirty} onOpenAgents={() => follow({kind:'agents'})} key={board.caller?.agentId ?? 'operator'} api={boardApi} isAdmin={board.caller?.isAdmin === true} agentId={board.caller?.agentId ?? null} dedicatedProject={projects.projectMode?.project ?? undefined}/></div>}
-      {view==='connections'&&<Connections api={boardApi} isAdmin={board.caller?.isAdmin === true} dedicatedProject={projects.projectMode?.project ?? undefined}/>}
+      {(view==='connections'||connectionDirty)&&<div hidden={view!=='connections'}><Connections api={boardApi} isAdmin={board.caller?.isAdmin === true} dedicatedProject={projects.projectMode?.project ?? undefined} onDirty={setConnectionDirty}/></div>}
       {view==='assistants'&&<AssistantSessions token={token} showAllowance={board.caller?.isAdmin === true && !board.caller.agentId} onBack={()=>follow({kind:'agents'})}/>}
         {(view==='agents'||agentDirty)&&<div className="agent-workspace" hidden={view!=='agents'}><WorkerHubSource.Provider value={api}><Agents project={project} onOpenSection={(id,section)=>follow({kind:'agent',target:id,...(section?{section}:{})})} onDirty={setAgentDirty} token={token} setupProgress={setupProgress} api={boardApi} caller={board.caller} focus={agentFocus} dedicatedProject={projects.projectMode?.project ?? undefined}
         workerId={workerId} onOpenWorker={id=>follow(id ? {kind:'worker',target:id} : {kind:'agents'})}
