@@ -1,4 +1,4 @@
-import {cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react'
+import {act,cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react'
 
 import {afterEach,test,expect,vi} from 'vitest'
 
@@ -44,4 +44,75 @@ test('unknown usage and charged turns are displayed without promising worker act
 
  console.log('Verified: unknown history stays blocked and revoked grants retain charged usage.')
 
+})
+
+function deferred<T>(){let resolve!:(value:T)=>void;const promise=new Promise<T>(yes=>resolve=yes);return {promise,resolve}}
+
+test('pending allowance submission cannot accept then erase a later proposal',async()=>{
+ const pending=deferred<unknown>()
+ const api=vi.fn(async(_path:string,init?:RequestInit)=>init?pending.promise:ledger)
+ render(<ExecutionAllowances api={api as Api} isAdmin/>)
+ const input=screen.getByLabelText('Reviewed allowance JSON') as HTMLTextAreaElement
+ fireEvent.change(input,{target:{value:'{"planId":"plan1","reason":"first"}'}})
+ fireEvent.submit(input.closest('form')!)
+ const acceptsTyping=!input.disabled
+ if(acceptsTyping)fireEvent.change(input,{target:{value:'{"planId":"plan2","reason":"second"}'}})
+ await act(async()=>pending.resolve({}))
+ if(acceptsTyping)expect(input.value).toBe('{"planId":"plan2","reason":"second"}')
+ else expect(input.value).toBe('')
+ console.log('Verified: pending allowance submission cannot erase a second proposal entered after the request started.')
+})
+
+test('saved allowance decisions remain acknowledged when refresh fails and recovery never posts again',async()=>{
+ let reads=0
+ const api=vi.fn(async(_path:string,init?:RequestInit)=>{
+  if(init)return {}
+  if(++reads===2)throw new Error('Ledger unavailable')
+  return ledger
+ })
+ render(<ExecutionAllowances api={api as Api} isAdmin/>);await load()
+ fireEvent.click(screen.getByText('Approve this exact allowance'))
+ await screen.findByText(/Decision saved/)
+ await screen.findByRole('alert')
+ expect(screen.queryByText('Approve this exact allowance')).toBeNull()
+ fireEvent.click(screen.getByText('Load allowance ledger'))
+ await screen.findByText('Reviewed extra turn')
+ expect(api.mock.calls.filter(([,init])=>init?.method==='POST')).toHaveLength(1)
+ console.log('Verified: a saved allowance decision has a durable receipt and retry loads the ledger without repeating approval.')
+})
+
+test('loading a ledger locks its plan context until the read settles',async()=>{
+ const pending=deferred<typeof ledger>()
+ const api=vi.fn(async()=>pending.promise)
+ render(<ExecutionAllowances api={api as Api} isAdmin={false}/>)
+ const input=screen.getByLabelText('Original enrollment plan ID') as HTMLInputElement
+ fireEvent.change(input,{target:{value:'plan1'}})
+ fireEvent.click(screen.getByText('Load allowance ledger'))
+ expect(input.disabled).toBe(true)
+ expect(screen.getByRole('status').textContent).toContain('Loading allowance ledger')
+ await act(async()=>pending.resolve(ledger))
+ expect(input.disabled).toBe(false)
+ expect(screen.getByText('Plan: plan1')).toBeTruthy()
+ console.log('Verified: an in-flight ledger read keeps the plan fixed and labels the returned ledger with that plan.')
+})
+
+test('baseline acknowledgement survives ledger failure and a rejected submission retains its evidence',async()=>{
+ let rejectWrite=false
+ const api=vi.fn(async(_path:string,init?:RequestInit)=>{if(init){if(rejectWrite)throw new Error('Ledger conflict');return {}}throw new Error('Read unavailable')})
+ render(<ExecutionAllowances api={api as Api} isAdmin/>)
+ const input=screen.getByLabelText('Reviewed allowance JSON') as HTMLTextAreaElement
+ fireEvent.change(screen.getByLabelText('Record type'),{target:{value:'baselines'}})
+ fireEvent.change(input,{target:{value:'{"planId":"plan1"}'}})
+ fireEvent.submit(input.closest('form')!)
+ await screen.findByText('Reviewed baseline recorded.')
+ await screen.findByRole('alert')
+ expect(input.value).toBe('')
+ rejectWrite=true
+ fireEvent.change(input,{target:{value:'{"planId":"plan1","reason":"retry evidence"}'}})
+ fireEvent.submit(input.closest('form')!)
+ await screen.findByText('Ledger conflict')
+ expect(input.value).toContain('retry evidence')
+ expect(screen.queryByText('Reviewed baseline recorded.')).toBeNull()
+ expect(api.mock.calls.filter(([,init])=>init?.method==='POST')).toHaveLength(2)
+ console.log('Verified: baseline acknowledgement is distinct from ledger failure; rejected writes retain evidence without replay or a stale success receipt.')
 })
