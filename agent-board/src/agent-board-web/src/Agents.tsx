@@ -1,3 +1,4 @@
+import { useDraftReport } from './useDraftReport'
 import { Bot } from 'lucide-react'
 import { useWorkerDirectory } from './workerDirectory'
 import { AgentStats } from './AgentStats'
@@ -103,7 +104,10 @@ const VIEWS: { key: AgentView; label: string; keep: (agent: AgentActivity, retir
 /** One agent. Every claim on this card is followed by what it was derived from, because a reader who
  *  cannot see the source has no way to judge how stale it is -- and staleness is the only thing that
  *  can be wrong here. */
-function Card({ api, agent, marked, activeWithinMinutes, onOpenTask, delegation, onDelegate, retired, onRetire, caller, peers, onStats, onWorker }: {
+function Card({ api, agent, marked, activeWithinMinutes, onOpenTask, delegation, onDelegate, retired, onRetire, caller, peers, onStats, onWorker, hidden, retained, onDirty }: {
+  hidden?: boolean
+  retained?: boolean
+  onDirty?: (dirty: boolean) => void
   onWorker?: () => void
   onStats: () => void
   api: Api; agent: AgentActivity; marked: boolean; activeWithinMinutes: number
@@ -121,6 +125,12 @@ function Card({ api, agent, marked, activeWithinMinutes, onOpenTask, delegation,
   /** Undefined for a non-admin reader, and for an agent there is nothing to retire on. */
   onRetire?: (agent: AgentActivity) => void
 }) {
+  const [editorPending, setEditorPending] = useState<Record<string, boolean>>({})
+  const pending = Object.values(editorPending).some(Boolean)
+  useDraftReport(pending, onDirty)
+  function reportEditor(name: string, value: boolean) {
+    setEditorPending(previous => previous[name] === value ? previous : { ...previous, [name]: value })
+  }
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [detailSection, setDetailSection] = useState('overview')
   const [visitedSections, setVisitedSections] = useState<string[]>([])
@@ -132,7 +142,8 @@ function Card({ api, agent, marked, activeWithinMinutes, onOpenTask, delegation,
   const shownTeams = teamIds ?? agent.roster?.teams ?? []
   const term = TERMS[agent.observed]
   const gone = !agent.roster
-  return <article id={'agent-' + agent.id} className={'agent-card ' + agent.observed + (marked ? ' focused' : '')}>
+  return <article hidden={hidden} id={'agent-' + agent.id} className={'agent-card ' + agent.observed + (marked ? ' focused' : '')}>
+    {retained && <p role="status">This agent is absent from the latest directory read. Its unfinished settings are kept here with the last loaded identity details.</p>}
     <div className="agent-head">
       {/* Generated from the id and nothing else -- deliberately not from `agent.observed`, which is
           sitting in the pill two lines below and is the one thing on this card allowed to be read as a
@@ -259,7 +270,7 @@ function Card({ api, agent, marked, activeWithinMinutes, onOpenTask, delegation,
         <UserMinus size={12}/>Retire</button>}
     </div>
     {visitedSections.length > 0 && <section hidden={!detailsOpen} className="agent-details" id={'details-' + agent.id} aria-label={'Details for ' + agent.id}>
-      <header><h3>{agent.id} · Details and settings</h3><p>Changes apply to this agent. Editing controls follow your current permissions.</p></header>
+      <header><h3>{agent.id} · Details and settings</h3>{pending && <p role="status">Unsaved changes or an operation in progress</p>}<p>Changes apply to this agent. Editing controls follow your current permissions.</p></header>
       <nav className="agent-detail-nav" aria-label={'Settings sections for ' + agent.id}>
         {['overview', 'work', 'access', 'instructions'].map(section => <button key={section} type="button" aria-pressed={detailSection === section} aria-controls={'agent-' + agent.id + '-' + section} onClick={() => selectSection(section)}>{section[0].toUpperCase() + section.slice(1)}</button>)}
       </nav>
@@ -270,15 +281,15 @@ function Card({ api, agent, marked, activeWithinMinutes, onOpenTask, delegation,
         {caller?.isAdmin === true && !caller.agentId && <CodexWorkerUsage api={api} agentId={agent.id}/>}
       </section>}
       {visitedSections.includes('work') && <section id={'agent-' + agent.id + '-work'} hidden={detailSection !== 'work'}>
-        <h4>Teams</h4><AgentTeams api={api} agentId={agent.id} isAdmin={caller?.isAdmin === true} onMembership={setTeamIds}/>
-        {delegation !== undefined ? <ProvisioningAllowance api={api} agentId={agent.id} embedded/> : <p>Recruitment settings require administrator access.</p>}
+        <h4>Teams</h4><AgentTeams api={api} agentId={agent.id} isAdmin={caller?.isAdmin === true} onMembership={setTeamIds} onDirty={value => reportEditor('teams', value)}/>
+        {delegation !== undefined ? <ProvisioningAllowance api={api} agentId={agent.id} embedded onDirty={value => reportEditor('recruitment', value)}/> : <p>Recruitment settings require administrator access.</p>}
       </section>}
       {visitedSections.includes('access') && <section id={'agent-' + agent.id + '-access'} hidden={detailSection !== 'access'}>
-        <WorkGivers api={api} agentId={agent.id} caller={caller} peers={peers} embedded/>
-        <UploadPermission api={api} principal={'agent:' + agent.id} label={agent.id} caller={caller} embedded/>
+        <WorkGivers api={api} agentId={agent.id} caller={caller} peers={peers} embedded onDirty={value => reportEditor('work', value)}/>
+        <UploadPermission api={api} principal={'agent:' + agent.id} label={agent.id} caller={caller} embedded onDirty={value => reportEditor('uploads', value)}/>
       </section>}
       {visitedSections.includes('instructions') && <section id={'agent-' + agent.id + '-instructions'} hidden={detailSection !== 'instructions'}>
-        <Instructions api={api} agentId={agent.id} isAdmin={caller?.isAdmin === true} embedded/>
+        <Instructions api={api} agentId={agent.id} isAdmin={caller?.isAdmin === true} embedded onDirty={value => reportEditor('instructions', value)}/>
       </section>}
     </section>}
   </article>
@@ -338,7 +349,8 @@ function RetireAgent({ agent, busy, error, onCancel, onConfirm }: {
  * than filtered to, the same way the task board treats a followed `#42`, because clearing a reader's
  * view for them is a bigger surprise than a scroll.
  */
-export function Agents({ api, token, caller, focus, onOpenTask, dedicatedProject, onOpenPage, setupProgress, workerId: routedWorkerId, onOpenWorker }: {
+export function Agents({ api, token, caller, focus, onOpenTask, dedicatedProject, onOpenPage, setupProgress, workerId: routedWorkerId, onOpenWorker, onDirty }: {
+  onDirty?: (dirty: boolean) => void
   token?: string
   workerId?: string | null
   onOpenWorker?: (id: string | null) => void
@@ -353,6 +365,15 @@ export function Agents({ api, token, caller, focus, onOpenTask, dedicatedProject
   focus?: { id: string } | null
   onOpenTask: (id: number) => void
 }) {
+  const [pendingAgents, setPendingAgents] = useState<Record<string, AgentActivity>>({})
+  useDraftReport(Object.keys(pendingAgents).length > 0, onDirty)
+  function reportAgent(agent: AgentActivity, pending: boolean) {
+    setPendingAgents(previous => {
+      if (!!previous[agent.id] === pending) return previous
+      if (pending) return { ...previous, [agent.id]: agent }
+      const next = { ...previous }; delete next[agent.id]; return next
+    })
+  }
   const [assistantOpen, setAssistantOpen] = useState(false)
   const [legacyWorker, setLegacyWorker] = useState(false)
   // The three reads, kept AS READ rather than as the overview derived from them. The derivation now
@@ -586,11 +607,12 @@ export function Agents({ api, token, caller, focus, onOpenTask, dedicatedProject
   // silently widening the filter for them would be the same surprise in the other direction.
   const filteredOut = !!focus && !loading && !missing && !shown.some(a => a.id === focus.id)
 
-  if (token && (assistantOpen || (workerId?.startsWith('codex-worker-') && !legacyWorker))) return <AssistantSessions showAllowance={caller?.isAdmin === true && !caller.agentId} token={token} initialAgent={workerId ?? undefined} onBack={()=>{setAssistantOpen(false);setWorkerId(null)}} onLegacy={workerId ? ()=>{setAssistantOpen(false);setLegacyWorker(true)} : undefined}/>
-  if (workerId && caller?.isAdmin === true && !caller.agentId && data) return <WorkerMonitor api={api} agentId={workerId} agents={[workerId]} onBack={() => {setWorkerId(null);setLegacyWorker(false)}}/>
   const statsAgent = overview?.find(a => a.id === statsId)
-  if (statsAgent && data) return <AgentStats agent={statsAgent} messages={data.messages} tasks={data.tasks} scan={data.scan} onBack={() => setStatsId(null)} onOpenTask={onOpenTask}/>
-  return <div className="agents">
+  const renderedAgents = [...agents.filter(agent => shown.includes(agent) || pendingAgents[agent.id]), ...Object.values(pendingAgents).filter(agent => !agents.some(current => current.id === agent.id))]
+  const detailPage = token && (assistantOpen || (workerId?.startsWith('codex-worker-') && !legacyWorker)) ? <AssistantSessions showAllowance={caller?.isAdmin === true && !caller.agentId} token={token} initialAgent={workerId ?? undefined} onBack={()=>{setAssistantOpen(false);setWorkerId(null)}} onLegacy={workerId ? ()=>{setAssistantOpen(false);setLegacyWorker(true)} : undefined}/>
+    : workerId && caller?.isAdmin === true && !caller.agentId && data ? <WorkerMonitor api={api} agentId={workerId} agents={[workerId]} onBack={() => {setWorkerId(null);setLegacyWorker(false)}}/>
+    : statsAgent && data ? <AgentStats agent={statsAgent} messages={data.messages} tasks={data.tasks} scan={data.scan} onBack={() => setStatsId(null)} onOpenTask={onOpenTask}/> : null
+  return <>{detailPage}<div className="agents" hidden={!!detailPage}>
     <header className="channel-header">
       <div>
         <div className="eyebrow">BOARD-WIDE DIRECTORY</div>
@@ -732,7 +754,8 @@ export function Agents({ api, token, caller, focus, onOpenTask, dedicatedProject
               : <><h2>No agent has a live token.</h2><p>Agent tokens stay operator work: {caller?.isAdmin === true
                 ? 'Mint agent issues one, and the workspace token you are holding is what lets you.'
                 : 'issuing one needs the workspace token, which this session is not holding.'}</p></>}</div>
-          : shown.map(agent => <Card onWorker={workerDirectory.has(agent.id) ? () => setWorkerId(agent.id) : undefined} onStats={() => setStatsId(agent.id)} api={api} key={agent.id} agent={agent} marked={focus?.id === agent.id}
+          : null}
+        {renderedAgents.map(agent => <Card retained={!agents.some(current => current.id === agent.id)} hidden={agents.some(current => current.id === agent.id) && !shown.some(current => current.id === agent.id)} onDirty={pending => reportAgent(agent, pending)} onWorker={workerDirectory.has(agent.id) ? () => setWorkerId(agent.id) : undefined} onStats={() => setStatsId(agent.id)} api={api} key={agent.id} agent={agent} marked={focus?.id === agent.id}
               activeWithinMinutes={data?.roster.activeWithinMinutes ?? 0} onOpenTask={onOpenTask}
               caller={caller} peers={peers}
               delegation={caller?.isAdmin === true ? !!delegates[agent.id] : undefined}
@@ -763,5 +786,5 @@ export function Agents({ api, token, caller, focus, onOpenTask, dedicatedProject
     {retiring && <RetireAgent agent={retiring} busy={retireBusy} error={retireError}
       onCancel={() => { setRetiring(null); setRetireError('') }}
       onConfirm={() => void retire(retiring)}/>}
-  </div>
+  </div></>
 }

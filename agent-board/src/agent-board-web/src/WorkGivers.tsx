@@ -1,3 +1,4 @@
+import { useDraftReport } from './useDraftReport'
 // Who may give an agent work (#492): "Who may wake this agent" and "Can wake other agents", on its card.
 //
 // The board answers `givesWork` from this list on every read, and the wake mod and the Codex hooks act
@@ -35,8 +36,8 @@ function status(entry: WorkGiverEntry): string {
   return entry.allowed ? 'may give it work' : 'refused'
 }
 
-export function WorkGivers({ api, agentId, caller, peers, embedded = false }: {
-  api: Api; agentId: string; caller?: WhoAmI | null; embedded?: boolean
+export function WorkGivers({ api, agentId, caller, peers, embedded = false, onDirty }: {
+  api: Api; agentId: string; caller?: WhoAmI | null; embedded?: boolean; onDirty?: (dirty: boolean) => void
   /** Agent ids offered as suggestions when adding an entry. Suggestions only: any principal can be typed. */
   peers?: readonly string[]
 }) {
@@ -45,6 +46,7 @@ export function WorkGivers({ api, agentId, caller, peers, embedded = false }: {
   const [busy, setBusy] = useState(false)
   const [principal, setPrincipal] = useState('')
   const [allowed, setAllowed] = useState(true)
+  useDraftReport(busy || principal !== '' || !allowed, onDirty)
   const base = '/agents/' + encodeURIComponent(agentId)
 
   /** True when the change landed. A refusal keeps whatever was typed, so the reader can see what was
@@ -95,7 +97,7 @@ export function WorkGivers({ api, agentId, caller, peers, embedded = false }: {
             <button type="button" onClick={() => void remove(entry.principal)}>Remove</button>
           </span>}
         </li>)}</ul>}
-      {edit.can && <form className="work-givers-add" onSubmit={e => { e.preventDefault(); if (principal.trim()) void set(principal.trim(), allowed).then(done => { if (done) setPrincipal('') }) }}>
+      {edit.can && <form className="work-givers-add" onSubmit={e => { e.preventDefault(); if (principal.trim()) void set(principal.trim(), allowed).then(done => { if (done) { setPrincipal(''); setAllowed(true) } }) }}>
         <label>Principal<input list={'work-givers-' + agentId} value={principal} placeholder="operator, human:…, agent:…"
           onChange={e => setPrincipal(e.target.value)}/></label>
         <datalist id={'work-givers-' + agentId}>{suggestions.map(s => <option key={s} value={s}/>)}</datalist>

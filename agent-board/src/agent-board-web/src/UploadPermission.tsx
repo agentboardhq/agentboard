@@ -1,3 +1,4 @@
+import { useDraftReport } from './useDraftReport'
 // Whether one agent or human may upload (#430), on its card: the board's effective answer, why, and -- for an
 // administrator -- the control that changes it.
 //
@@ -31,13 +32,14 @@ const modes: Record<IdentityUploadPolicy['mode'], string> = {
   deny: 'deny',
 }
 
-export function UploadPermission({ api, principal, label, caller, embedded = false }: {
-  api: Api; principal: string; label: string; caller?: WhoAmI | null; embedded?: boolean
+export function UploadPermission({ api, principal, label, caller, embedded = false, onDirty }: {
+  api: Api; principal: string; label: string; caller?: WhoAmI | null; embedded?: boolean; onDirty?: (dirty: boolean) => void
 }) {
   const [policy, setPolicy] = useState<IdentityUploadPolicy | null>(null)
   const [choice, setChoice] = useState<IdentityUploadPolicy['mode']>('inherit')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  useDraftReport(busy || (!!policy && choice !== policy.mode), onDirty)
   const path = '/uploads/policy/identities/' + encodeURIComponent(principal)
   const canEdit = caller?.isAdmin === true && !caller.agentId
 

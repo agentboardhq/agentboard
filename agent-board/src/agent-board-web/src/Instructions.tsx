@@ -36,7 +36,7 @@ export function Instructions({api, agentId, isAdmin, embedded=false, onDirty}: {
   },[open,api,suffix])
   const dirty=!!current&&(draft!==current.markdown||note.length>0||reviewed)
   const dirtyCallback=useRef(onDirty);dirtyCallback.current=onDirty
-  useEffect(()=>{dirtyCallback.current?.(dirty)},[dirty])
+  useEffect(()=>{dirtyCallback.current?.(dirty || busy)},[dirty,busy])
   useEffect(()=>()=>dirtyCallback.current?.(false),[])
   function dismiss(){setOpen(false);trigger.current?.focus()}
   async function save(restoreVersion?:number){

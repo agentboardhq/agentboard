@@ -98,7 +98,7 @@ vi.mock('./api', async importOriginal => {
     if (path==='/roles') return {roles:[]}
     if (path.startsWith('/projects')) return { items: [{ id: 'agentboard', name: 'AgentBoard', description: '' },
       { id: 'demo-project', name: 'demo-project', description: '' }], visibility: 'all', notice: '', projectMode: {mode: dedicatedProject ? 'single' : 'multi', project: dedicatedProject, version:0, notice:''} } satisfies ProjectList
-    if (path.startsWith('/instructions/effective')) return {shared:{scope:'board',version:2,markdown:'Shared test rules'},agent:null,markdown:'Shared test rules',notice:'Behavior, not permission',reviewNotice:'Review explicitly',needsReview:false,adoptions:[]}
+    if (path.startsWith('/instructions/effective')) return {shared:{scope:'board',version:2,markdown:'Shared test rules'},agent:path.includes('agentId=')?{scope:'agent:agent-two',version:1,markdown:'Agent baseline'}:null,markdown:'Shared test rules',notice:'Behavior, not permission',reviewNotice:'Review explicitly',needsReview:false,adoptions:[]}
     if (path.startsWith('/provisioning/')) return []
     if (path.startsWith('/teams')) return []
     if (path.startsWith('/insights')) return null
@@ -1108,4 +1108,31 @@ test.each(['people','uploads'])('non-administrators opening %s directly see no a
  expect(screen.queryByRole('button',{name:'Create account'})).toBeNull()
  expect(screen.queryByRole('button',{name:'Allow uploads'})).toBeNull()
  console.log('Verified: '+destination+' deep links preserve the administrator boundary.')
+})
+
+
+test('agent instructions survive workspace navigation and guard project switches until discarded',async()=>{
+ await open('#agents?in=agentboard')
+ fireEvent.click(await screen.findByRole('button',{name:'Details / edit'}))
+ fireEvent.click(screen.getByRole('button',{name:'Instructions'}))
+ fireEvent.click(await screen.findByRole('button',{name:'Edit agent additions'}))
+ fireEvent.change(screen.getByRole('textbox',{name:'Markdown'}),{target:{value:'Retain across the workspace'}})
+ fireEvent.click(within(document.querySelector('aside')!).getByRole('button',{name:/^Tasks/}))
+ await screen.findByRole('button',{name:'New task'})
+ expect(screen.queryByRole('textbox',{name:'Markdown'})).toBeNull()
+ fireEvent.click(within(document.querySelector('aside')!).getByRole('button',{name:'Agents'}))
+ expect((screen.getByRole('textbox',{name:'Markdown'}) as HTMLTextAreaElement).value).toBe('Retain across the workspace')
+ const confirm = vi.spyOn(window,'confirm').mockReturnValue(false)
+ fireEvent.click(document.querySelector('.project-trigger')!)
+ fireEvent.click(screen.getByRole('option',{name:'demo-project'}))
+ expect(confirm).toHaveBeenCalledWith('Discard unsaved changes and switch projects?')
+ expect((screen.getByRole('textbox',{name:'Markdown'}) as HTMLTextAreaElement).value).toBe('Retain across the workspace')
+ fireEvent.click(screen.getByRole('button',{name:'Discard edits'}))
+ confirm.mockClear()
+ fireEvent.click(document.querySelector('.project-trigger')!)
+ fireEvent.click(screen.getByRole('option',{name:'demo-project'}))
+ await waitFor(()=>expect(document.querySelector('.project-current')?.textContent).toContain('demo-project'))
+ expect(confirm).not.toHaveBeenCalled()
+ confirm.mockRestore()
+ console.log('Verified: agent instruction drafts survive workspace navigation and participate in the project-switch discard guard, which clears after explicit discard.')
 })

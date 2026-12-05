@@ -207,3 +207,8 @@
 
 .agent-card .agent-details>section{padding:0;border:0;background:transparent}
 .agent-details .instructions-embedded{border:0}
+
+.agents[hidden],.agent-card[hidden]{display:none}
+
+.agent-workspace{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0}
+.agent-workspace[hidden]{display:none}

@@ -1,9 +1,11 @@
+import { useDraftReport } from './useDraftReport'
 import {useEffect,useRef,useState} from 'react'
 import type {Api} from './api'
 type Team={id:string;name:string;archivedAt:string|null}
-export function AgentTeams({api,agentId,isAdmin,onMembership}:{api:Api;agentId:string;isAdmin:boolean;onMembership:(ids:string[])=>void}) {
+export function AgentTeams({api,agentId,isAdmin,onMembership,onDirty}:{api:Api;agentId:string;isAdmin:boolean;onMembership:(ids:string[])=>void;onDirty?:(dirty:boolean)=>void}) {
  const [teams,setTeams]=useState<Team[]>([]),[memberships,setMemberships]=useState<Team[]|null>(null)
  const [selected,setSelected]=useState(''),[removing,setRemoving]=useState<string|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('')
+ useDraftReport(busy || selected !== '' || removing !== null, onDirty)
  const generation=useRef(0),changed=useRef(onMembership);changed.current=onMembership
  async function read(n:number){
   const [all,mine]=await Promise.all([api<Team[]>('/teams?includeArchived=true'),api<Team[]>('/teams?includeArchived=true&agent='+encodeURIComponent(agentId))])

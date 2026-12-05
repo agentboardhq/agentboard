@@ -824,20 +824,24 @@ test('Add worker is admin-only and harness navigation never writes to the board'
 })
 
 
-test('agent settings open directly and retain drafts across sections and collapse without writes', async () => {
-  const reads: string[] = [], writes: string[] = []
-  const fallback = adminBoard()
+function settingsBoard(reads: string[] = [], writes: string[] = []): Api {
+  const fallback = retiredBoard()
   const doc = { scope: 'board', version: 1, markdown: 'Baseline', reviewedSharedVersion: null, reviewNote: '', updatedBy: null, updatedAt: null }
-  const api = (async (path: string, init?: RequestInit) => {
+  return (async (path: string, init?: RequestInit) => {
     reads.push(path)
     if (init?.method && init.method !== 'GET') writes.push(path)
     if (path.startsWith('/instructions/effective')) return { shared: doc, agent: { ...doc, scope: 'agent:holder' }, markdown: 'Effective baseline', notice: '', reviewNotice: '', needsReview: false, adoptions: [] }
     if (path.endsWith('/work-givers')) return { agentId: 'holder', mode: 'single-user', entries: [], givesWorkToAgents: false }
     if (path.startsWith('/uploads/policy/identities/')) return { mode: 'inherit', version: 1, uploadsAllowed: true, reason: 'allowed', boardState: 'enabled' }
-    if (path.startsWith('/teams')) return []
+    if (path.startsWith('/teams')) return path.includes('&agent=') ? [] : [{id:'demo',name:'Demo team',archivedAt:null}]
     if (path.startsWith('/provisioning/policy/')) return { policy: { mayCreateAgents: false, projects: [], teams: [], roles: [], modes: ['invite'], maxAgents: 3, maxInviteMinutes: 60, expiresAt: null }, version: 1 }
     return fallback(path, init)
   }) as Api
+}
+
+test('agent settings open directly and retain drafts across sections and collapse without writes', async () => {
+  const reads: string[] = [], writes: string[] = []
+  const api = settingsBoard(reads, writes)
   await openAs({ ...ADMIN, localAdminToken: true }, api)
   const card = within(document.getElementById('agent-holder')!)
   expect(reads.some(path => path.includes('/work-givers') || path.includes('/instructions/effective'))).toBe(false)
@@ -864,6 +868,67 @@ test('agent settings open directly and retain drafts across sections and collaps
   fireEvent.click(card.getByRole('button', { name: 'Access' }))
   expect((card.getByRole('combobox', { name: 'Principal' }) as HTMLInputElement).value).toBe('agent:reviewer')
   expect(reads.filter(path => path === '/agents/holder/work-givers')).toHaveLength(1)
+  fireEvent.click(card.getByRole('button', { name: 'Statistics for holder' }))
+  await screen.findByRole('heading', { name: /holder · Statistics/ })
+  expect(screen.queryByRole('combobox', { name: 'Principal' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Back to agents' }))
+  expect((card.getByRole('combobox', { name: 'Principal' }) as HTMLInputElement).value).toBe('agent:reviewer')
+  fireEvent.click(screen.getByRole('button', { name: /^Retired/ }))
+  expect(screen.queryByRole('combobox', { name: 'Principal' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: /^All/ }))
+  expect((card.getByRole('combobox', { name: 'Principal' }) as HTMLInputElement).value).toBe('agent:reviewer')
+  fireEvent.click(card.getByRole('button', { name: 'Instructions' }))
+  expect((card.getByRole('textbox', { name: 'Markdown' }) as HTMLTextAreaElement).value).toBe('Keep my draft')
+  fireEvent.click(card.getByRole('button', { name: 'Work' }))
+  expect((card.getByRole('spinbutton', { name: 'Lifetime invite quota' }) as HTMLInputElement).value).toBe('9')
   expect(writes).toEqual([])
   console.log('Verified: flat agent sections load on demand, use inline editors and preserve policy/instruction drafts across section and collapse navigation without writes.')
+})
+
+
+test.each([
+  ['Access', 'Principal', 'combobox', 'agent:reviewer', ''],
+  ['Access', 'Change to', 'combobox', 'deny', 'inherit'],
+  ['Work', 'Team to add', 'combobox', 'demo', ''],
+  ['Work', 'Lifetime invite quota', 'spinbutton', '9', '3'],
+])('an isolated %s / %s draft retains its card and clears the workspace guard when reverted', async (section, label, role, value, baseline) => {
+  let dirty = false
+  render(<Agents api={settingsBoard()} caller={{...ADMIN,localAdminToken:true}} focus={null} onOpenTask={()=>{}} onDirty={value=>{dirty=value}}/>)
+  await waitFor(()=>expect(document.getElementById('agent-holder')).not.toBeNull())
+  const card = within(document.getElementById('agent-holder')!)
+  fireEvent.click(card.getByRole('button',{name:'Details / edit'}))
+  fireEvent.click(card.getByRole('button',{name:section}))
+  const field = await card.findByRole(role,{name:label})
+  await waitFor(()=>expect(dirty).toBe(false))
+  fireEvent.change(field,{target:{value}})
+  await waitFor(()=>expect(dirty).toBe(true))
+  fireEvent.click(screen.getByRole('button',{name:/^Retired/}))
+  expect(card.queryByRole(role,{name:label})).toBeNull()
+  fireEvent.click(screen.getByRole('button',{name:/^All/}))
+  expect((card.getByRole(role,{name:label}) as HTMLInputElement).value).toBe(value)
+  fireEvent.change(card.getByRole(role,{name:label}),{target:{value:baseline}})
+  await waitFor(()=>expect(dirty).toBe(false))
+  console.log('Verified: '+label+' alone preserves the draft through filtering and releases the workspace guard when reverted.')
+})
+
+
+test('a directory refresh cannot remove an absent agent’s unfinished instructions', async () => {
+  const fallback=settingsBoard()
+  let removed=false
+  const api=(async(path:string,init?:RequestInit)=>{
+    if(path==='/agents')return []
+    if(path.startsWith('/roster'))return {...ROSTER,agents:ROSTER.agents.filter(agent=>!removed||agent.id!=='never')}
+    return fallback(path,init)
+  }) as Api
+  await openAs(ADMIN,api)
+  const card=within(document.getElementById('agent-never')!)
+  fireEvent.click(card.getByRole('button',{name:'Details / edit'}))
+  fireEvent.click(card.getByRole('button',{name:'Instructions'}))
+  fireEvent.click(await card.findByRole('button',{name:'Edit agent additions'}))
+  fireEvent.change(card.getByRole('textbox',{name:'Markdown'}),{target:{value:'Still needed'}})
+  removed=true
+  fireEvent.click(screen.getByRole('button',{name:'Refresh'}))
+  await card.findByText(/absent from the latest directory read/)
+  expect((card.getByRole('textbox',{name:'Markdown'}) as HTMLTextAreaElement).value).toBe('Still needed')
+  console.log('Verified: an agent disappearing from a directory refresh retains its unfinished instructions with an explicit stale-identity notice.')
 })

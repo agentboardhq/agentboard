@@ -1,3 +1,4 @@
+import { useDraftReport } from './useDraftReport'
 import { Users, Plus, RefreshCw } from 'lucide-react'
 import { TeamDirectory } from './TeamDirectory'
 import { useEffect, useRef, useState } from 'react'
@@ -12,20 +13,22 @@ type Policy = {mayCreateAgents:boolean;projects:string[];teams:string[];roles:st
 const emptyPolicy = ():Policy => ({mayCreateAgents:false,projects:[],teams:[],roles:[],modes:['invite'],maxAgents:3,maxInviteMinutes:60,expiresAt:null})
 const localDate=(s:string)=>{const d=new Date(s);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
 const words=(s:string)=>s.split(',').map(x=>x.trim()).filter(Boolean)
-export function ProvisioningAllowance({api,agentId,embedded=false}:{api:Api;agentId:string;embedded?:boolean}) {
+export function ProvisioningAllowance({api,agentId,embedded=false,onDirty}:{api:Api;agentId:string;embedded?:boolean;onDirty?:(dirty:boolean)=>void}) {
  const [texts,setTexts]=useState<Record<string,string>>({})
  const [open,setOpen]=useState(false),[policy,setPolicy]=useState<Policy>(emptyPolicy),[version,setVersion]=useState(0)
  const [error,setError]=useState(''),[busy,setBusy]=useState(false),[loaded,setLoaded]=useState(false),[effective,setEffective]=useState(false)
+ const [baseline,setBaseline]=useState<Policy|null>(null)
+ useDraftReport(busy || (baseline !== null && (JSON.stringify(policy)!==JSON.stringify(baseline) || Object.entries(texts).some(([key,value]) => value !== baseline[key as 'projects'|'teams'|'roles'|'modes'].join(', ')))), onDirty)
  const generation=useRef(0)
  const [revision,setRevision]=useState(0)
  type Snapshot={policy:Policy;version:number;effectiveMayCreateAgents?:boolean}
  function accept(x:Snapshot){
   if(!x?.policy || !Array.isArray(x.policy.projects) || !Array.isArray(x.policy.teams) || !Array.isArray(x.policy.roles) || !Array.isArray(x.policy.modes)) throw new Error('Recruitment allowance unavailable on this server.')
-  setPolicy(x.policy);setVersion(x.version);setEffective(!!x.effectiveMayCreateAgents);setLoaded(true)
+  setBaseline(x.policy);setPolicy(x.policy);setVersion(x.version);setEffective(!!x.effectiveMayCreateAgents);setLoaded(true)
  }
  useEffect(()=>{
   const current=++generation.current
-  setLoaded(false);setBusy(false);setError('');setTexts({});setOpen(false);setPolicy(emptyPolicy());setEffective(false)
+  setLoaded(false);setBusy(false);setError('');setTexts({});setOpen(false);setPolicy(emptyPolicy());setBaseline(null);setEffective(false)
   void api<Snapshot>('/provisioning/policy/'+encodeURIComponent(agentId))
    .then(x=>{if(current===generation.current)accept(x)}).catch(e=>{if(current===generation.current)setError(e.message)})
   return()=>{generation.current++}
