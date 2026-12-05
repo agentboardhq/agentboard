@@ -264,3 +264,22 @@ test('new milestone and unsaved task links participate in the shared draft guard
  expect((screen.getByRole('button',{name:'New milestone'}) as HTMLButtonElement).disabled).toBe(false)
  console.log('Verified: milestone list and route navigation retain unsaved input until explicit discard.')
  })
+
+
+test('saving milestone details retains unsaved task links and uses the acknowledged version for their separate save',async()=>{
+ const dirty=vi.fn()
+ const call=mockApi(async(path)=>path.endsWith('/tasks')?{...milestone,title:'Updated outcome',version:4,taskIds:[41,42]}:{...milestone,title:'Updated outcome',version:3})
+ render(<Milestones {...props} api={call as Api} focus={{id:7}} onDirty={dirty}/>)
+ fireEvent.click(await screen.findByRole('button',{name:'Edit milestone'}))
+ fireEvent.change(screen.getByLabelText('Title'),{target:{value:'Updated outcome'}})
+ fireEvent.change(screen.getByLabelText('Task IDs'),{target:{value:'41, 42'}})
+ fireEvent.click(screen.getByRole('button',{name:'Save milestone'}))
+ await waitFor(()=>expect(call.mock.calls.filter(([,options])=>options?.method)).toHaveLength(1))
+ await act(async()=>{})
+ expect((screen.getByLabelText('Task IDs') as HTMLInputElement).value).toBe('41, 42')
+ expect(dirty).toHaveBeenLastCalledWith(true)
+ fireEvent.click(screen.getByRole('button',{name:'Save task links'}))
+ await waitFor(()=>expect(call).toHaveBeenCalledWith('/milestones/7/tasks',{method:'PUT',body:JSON.stringify({expectedVersion:3,taskIds:[41,42]})}))
+ await waitFor(()=>expect(dirty).toHaveBeenLastCalledWith(false))
+ console.log('Verified: saving milestone details retains pending links and their dirty guard; the separate link save uses the acknowledged version and clears only its saved draft.')
+})
