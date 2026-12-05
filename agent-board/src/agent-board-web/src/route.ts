@@ -21,7 +21,9 @@
 export type Thing = 'issue' | 'milestone' | 'task' | 'message' | 'channel' | 'page' | 'agent' | 'worker' | 'project-settings'
 /** The views that are not a thing, and so have nothing to point at. */
 export type Place = 'issues' | 'milestones' | 'tasks' | 'wiki' | 'insights' | 'questions' | 'assistants' | 'agents' | 'search' | 'releases' | 'connections' | 'provisioning' | 'settings' | 'people' | 'uploads'
-export type Route = { kind: Thing; target: string } | { kind: Place; target?: undefined }
+export const AGENT_SECTIONS = ['overview', 'work', 'access', 'instructions'] as const
+export type AgentSection = typeof AGENT_SECTIONS[number]
+export type Route = { kind: 'agent'; target: string; section?: AgentSection } | { kind: Exclude<Thing, 'agent'>; target: string } | { kind: Place; target?: undefined }
 
 const THINGS: readonly string[] = ['issue', 'milestone', 'task', 'message', 'channel', 'page', 'agent', 'worker', 'project-settings']
 /** `releases` is a Place and not a Thing even though every note it lists is a wiki page with a path.
@@ -92,11 +94,18 @@ export function toRoute(kind: string, target: string): Route | null {
 
 /** What a fragment names, or null when it names nothing this client can open. */
 export function parseRoute(hash: string): Route | null {
-  const { path } = parts(hash)
+  const { path, search } = parts(hash)
   // The FIRST slash only, because a wiki path is made of them: #page/onboarding/working-together names
   // one page, not a page called `onboarding` with something trailing it.
   const cut = path.indexOf('/')
-  return toRoute(cut < 0 ? path : path.slice(0, cut), decode(cut < 0 ? '' : path.slice(cut + 1)))
+  const route = toRoute(cut < 0 ? path : path.slice(0, cut), decode(cut < 0 ? '' : path.slice(cut + 1)))
+  const params = new URLSearchParams(search)
+  if (route?.kind === 'agent' && params.has('section')) {
+    const sections = params.getAll('section')
+    if (sections.length !== 1 || !AGENT_SECTIONS.includes(sections[0] as AgentSection)) return null
+    return { ...route, section: sections[0] as AgentSection }
+  }
+  return route
 }
 
 /**
@@ -128,6 +137,7 @@ export function parseTerm(hash: string): string {
 export function routeHref(route: Route | null, project?: string, term?: string): string {
   if (!route) return ''
   const params = new URLSearchParams()
+  if (route.kind === 'agent' && route.section) params.set('section', route.section)
   if (term) params.set(TERM, term)
   if (project !== undefined) params.set(SCOPE, project)
   const query = params.toString()
@@ -148,6 +158,8 @@ export function unopenable(hash: string): string {
   const { path } = parts(hash)
   if (!path || parseRoute(hash)) return ''
   const kind = path.split('/')[0]
+  if (kind === 'agent' && toRoute('agent', decode(path.slice(6))) && new URLSearchParams(parts(hash).search).has('section'))
+    return 'That agent settings link has an unknown or ambiguous section. Use Overview, Work, Access or Instructions.'
   if (UNVIEWABLE.includes(kind))
     return 'That link points at a team. The board resolves it, but this client has no view of one, so'
       + ' there is nothing here to open.'

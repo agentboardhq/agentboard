@@ -21,7 +21,7 @@ import type { Api, QuestionSpec, Attachment, BoardReference, BoardVersion, Chann
 import { AttachmentSource, Referenced } from './references'
 import type { Navigate } from './references'
 import { parseProject, parseRoute, parseTerm, routeHref, toRoute, unopenable } from './route'
-import type { Route } from './route'
+import type { Route, AgentSection } from './route'
 import { useBoard, useSearch } from './useBoard'
 import { isRemembered, signIn, signOut, storedToken } from './session'
 import { isNewerRelease, lastSeenRelease, recordRelease } from './version'
@@ -516,8 +516,8 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   const [milestoneFilter, setMilestoneFilter] = useState<{id:number}|null>(null)
   const [taskFocus, setTaskFocus] = useState<{ id: number } | null>(
     () => opened?.kind === 'task' ? { id: Number(opened.target) } : null)
-  const [agentFocus, setAgentFocus] = useState<{ id: string } | null>(
-    () => opened?.kind === 'agent' ? { id: opened.target } : null)
+  const [agentFocus, setAgentFocus] = useState<{ id: string; section?: AgentSection } | null>(
+    () => opened?.kind === 'agent' ? { id: opened.target, section: opened.section } : null)
   const [workerId, setWorkerId] = useState<string | null>(
     () => opened?.kind === 'worker' ? opened.target : null)
   const [sending, setSending] = useState(false)
@@ -592,7 +592,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
     if (route.kind === 'task' || route.kind === 'tasks') { setIssueFilter(null); setMilestoneFilter(null); setTaskFocus(route.target ? { id: Number(route.target) } : null); setView('tasks'); return }
     if (route.kind === 'assistants') { setView('assistants'); return }
     if (route.kind === 'worker') { setWorkerId(route.target); setAgentFocus(null); setView('agents'); return }
-    if (route.kind === 'agent' || route.kind === 'agents') { setWorkerId(null); setAgentFocus(route.target ? { id: route.target } : null); setView('agents'); return }
+    if (route.kind === 'agent' || route.kind === 'agents') { setWorkerId(null); setAgentFocus(route.kind === 'agent' ? { id: route.target, section: route.section } : null); setView('agents'); return }
     if (route.kind === 'page') { setWikiGoTo({ path: route.target }); setWikiPath(route.target); setView('wiki'); return }
     if (route.kind === 'releases') return openReleases()
     if (route.kind === 'people' || route.kind === 'uploads') { setView(route.kind); return }
@@ -668,7 +668,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
     : view === 'milestones' ? (milestoneFocus ? {kind:'milestone',target:String(milestoneFocus.id)} : {kind:'milestones'})
     : view === 'tasks' ? (taskFocus ? { kind: 'task', target: String(taskFocus.id) } : { kind: 'tasks' })
     : view === 'wiki' ? (wikiPath ? { kind: 'page', target: wikiPath } : { kind: 'wiki' })
-    : view === 'agents' ? (workerId ? { kind: 'worker', target: workerId } : agentFocus ? { kind: 'agent', target: agentFocus.id } : { kind: 'agents' })
+    : view === 'agents' ? (workerId ? { kind: 'worker', target: workerId } : agentFocus ? { kind: 'agent', target: agentFocus.id, section: agentFocus.section } : { kind: 'agents' })
     : view === 'assistants' ? { kind: 'assistants' }
     : view === 'insights' ? { kind: 'insights' }
     : view === 'releases' ? { kind: 'releases' }
@@ -899,7 +899,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
       {view==='provisioning'&&<Provisioning onOpenAgents={() => { setView('agents'); setFocus(null) }} key={board.caller?.agentId ?? 'operator'} api={boardApi} isAdmin={board.caller?.isAdmin === true} agentId={board.caller?.agentId ?? null} dedicatedProject={projects.projectMode?.project ?? undefined}/>}
       {view==='connections'&&<Connections api={boardApi} isAdmin={board.caller?.isAdmin === true} dedicatedProject={projects.projectMode?.project ?? undefined}/>}
       {view==='assistants'&&<AssistantSessions token={token} showAllowance={board.caller?.isAdmin === true && !board.caller.agentId} onBack={()=>follow({kind:'agents'})}/>}
-        {(view==='agents'||agentDirty)&&<div className="agent-workspace" hidden={view!=='agents'}><WorkerHubSource.Provider value={api}><Agents onDirty={setAgentDirty} token={token} setupProgress={setupProgress} api={boardApi} caller={board.caller} focus={agentFocus} dedicatedProject={projects.projectMode?.project ?? undefined}
+        {(view==='agents'||agentDirty)&&<div className="agent-workspace" hidden={view!=='agents'}><WorkerHubSource.Provider value={api}><Agents project={project} onOpenSection={(id,section)=>follow({kind:'agent',target:id,...(section?{section}:{})})} onDirty={setAgentDirty} token={token} setupProgress={setupProgress} api={boardApi} caller={board.caller} focus={agentFocus} dedicatedProject={projects.projectMode?.project ?? undefined}
         workerId={workerId} onOpenWorker={id=>follow(id ? {kind:'worker',target:id} : {kind:'agents'})}
         onOpenTask={id=>follow({ kind: 'task', target: String(id) })} onOpenPage={onOpenSharedPage}/></WorkerHubSource.Provider></div>}
       {/* Unmounted when hidden, like the three above. It holds no draft, and its listing is a read a

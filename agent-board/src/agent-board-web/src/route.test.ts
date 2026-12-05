@@ -192,3 +192,17 @@ test('project settings sections round-trip and reject unknown submenus',()=>{
  expect(parseRoute('#project-settings/unknown')).toBeNull()
  console.log('Verified: project settings has exactly three addressable flat sections and a stable default.')
 })
+
+
+test('agent section links round-trip without changing bare identity links',()=>{
+ for(const section of ['overview','work','access','instructions'] as const){
+  const route={kind:'agent' as const,target:'agent-two',section}
+  expect(parseRoute(routeHref(route,'demo-project'))).toEqual(route)
+  expect(parseProject(routeHref(route,'demo-project'))).toBe('demo-project')
+ }
+ expect(parseRoute('#agent/agent-two')).toEqual({kind:'agent',target:'agent-two'})
+ for(const suffix of ['unknown','','access/more','access&section=work'])expect(parseRoute('#agent/agent-two?section='+suffix)).toBeNull()
+ expect(parseRoute('#agent/not_valid?section=access')).toBeNull()
+ expect(unopenable('#agent/agent-two?section=unknown')).toContain('unknown or ambiguous section')
+ console.log('Verified: four flat agent sections share valid identity/scope links, while unknown, nested and ambiguous section links are rejected.')
+})

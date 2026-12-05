@@ -212,3 +212,6 @@
 
 .agent-workspace{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0}
 .agent-workspace[hidden]{display:none}
+
+.agent-detail-nav a{padding:8px 12px;border:1px solid var(--board-border);border-radius:7px;color:var(--board-text);text-decoration:none}
+.agent-detail-nav a[aria-current="page"]{background:var(--board-accent-soft);color:var(--board-accent);border-color:var(--board-accent)}

@@ -1,3 +1,5 @@
+import { AGENT_SECTIONS, routeHref } from './route'
+import type { AgentSection } from './route'
 import { useDraftReport } from './useDraftReport'
 import { Bot } from 'lucide-react'
 import { useWorkerDirectory } from './workerDirectory'
@@ -104,7 +106,10 @@ const VIEWS: { key: AgentView; label: string; keep: (agent: AgentActivity, retir
 /** One agent. Every claim on this card is followed by what it was derived from, because a reader who
  *  cannot see the source has no way to judge how stale it is -- and staleness is the only thing that
  *  can be wrong here. */
-function Card({ api, agent, marked, activeWithinMinutes, onOpenTask, delegation, onDelegate, retired, onRetire, caller, peers, onStats, onWorker, hidden, retained, onDirty }: {
+function Card({ api, agent, marked, activeWithinMinutes, onOpenTask, delegation, onDelegate, retired, onRetire, caller, peers, onStats, onWorker, hidden, retained, onDirty, activeSection, onOpenSection, project }: {
+  activeSection?: AgentSection
+  onOpenSection?: (section: AgentSection | null) => void
+  project?: string
   hidden?: boolean
   retained?: boolean
   onDirty?: (dirty: boolean) => void
@@ -132,9 +137,17 @@ function Card({ api, agent, marked, activeWithinMinutes, onOpenTask, delegation,
     setEditorPending(previous => previous[name] === value ? previous : { ...previous, [name]: value })
   }
   const [detailsOpen, setDetailsOpen] = useState(false)
-  const [detailSection, setDetailSection] = useState('overview')
-  const [visitedSections, setVisitedSections] = useState<string[]>([])
-  function selectSection(section: string) {
+  const [detailSection, setDetailSection] = useState<AgentSection>(activeSection ?? 'overview')
+  const [visitedSections, setVisitedSections] = useState<AgentSection[]>(activeSection ? [activeSection] : [])
+  const expanded = onOpenSection ? !!activeSection : detailsOpen
+  const selectedSection = activeSection ?? detailSection
+  useEffect(() => {
+    if (!activeSection) return
+    setDetailSection(activeSection)
+    setVisitedSections(previous => previous.includes(activeSection) ? previous : [...previous, activeSection])
+  }, [activeSection])
+  function selectSection(section: AgentSection) {
+    onOpenSection?.(section)
     setDetailSection(section)
     setVisitedSections(previous => previous.includes(section) ? previous : [...previous, section])
   }
@@ -255,7 +268,7 @@ function Card({ api, agent, marked, activeWithinMinutes, onOpenTask, delegation,
       {/* Shown to every reader, unlike the admin controls beside it: who may start work in an agent is
           not a secret, and an agent deciding whether to act on a message needs to see the same list. A
           card with neither a roster row nor a retirement names no agent row the panel could read. */}
-      {(agent.roster || retired) && <button className="secondary" aria-expanded={detailsOpen} aria-controls={'details-' + agent.id} onClick={() => { selectSection(detailSection); setDetailsOpen(v => !v) }}>{detailsOpen ? 'Close details' : 'Details / edit'}</button>}
+      {(agent.roster || retired) && <button className="secondary" aria-expanded={expanded} aria-controls={'details-' + agent.id} onClick={() => { if (expanded) { onOpenSection?.(null); setDetailsOpen(false) } else { selectSection(selectedSection); setDetailsOpen(true) } }}>{expanded ? 'Close details' : 'Details / edit'}</button>}
       {delegation !== undefined && onDelegate && <label className="agent-delegate" title={
         'A subtoken reads exactly what this agent reads and can never write. It dies when it expires, '
         + 'when this agent revokes it, when this token is rotated, or when you untick this.'}>
@@ -269,26 +282,31 @@ function Card({ api, agent, marked, activeWithinMinutes, onOpenTask, delegation,
       {onRetire && <button className="agent-retire" onClick={() => onRetire(agent)}>
         <UserMinus size={12}/>Retire</button>}
     </div>
-    {visitedSections.length > 0 && <section hidden={!detailsOpen} className="agent-details" id={'details-' + agent.id} aria-label={'Details for ' + agent.id}>
+    {visitedSections.length > 0 && <section hidden={!expanded} className="agent-details" id={'details-' + agent.id} aria-label={'Details for ' + agent.id}>
       <header><h3>{agent.id} · Details and settings</h3>{pending && <p role="status">Unsaved changes or an operation in progress</p>}<p>Changes apply to this agent. Editing controls follow your current permissions.</p></header>
       <nav className="agent-detail-nav" aria-label={'Settings sections for ' + agent.id}>
-        {['overview', 'work', 'access', 'instructions'].map(section => <button key={section} type="button" aria-pressed={detailSection === section} aria-controls={'agent-' + agent.id + '-' + section} onClick={() => selectSection(section)}>{section[0].toUpperCase() + section.slice(1)}</button>)}
+        {AGENT_SECTIONS.map(section => onOpenSection
+          ? <a key={section} href={routeHref({kind:'agent',target:agent.id,section},project)} aria-current={selectedSection === section ? 'page' : undefined} onClick={event => {
+            if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+            event.preventDefault(); selectSection(section)
+          }}>{section[0].toUpperCase() + section.slice(1)}</a>
+          : <button key={section} type="button" aria-pressed={selectedSection === section} onClick={() => selectSection(section)}>{section[0].toUpperCase() + section.slice(1)}</button>)}
       </nav>
       {/* Keep visited editors mounted so changing sections or collapsing details cannot discard drafts. */}
-      {visitedSections.includes('overview') && <section id={'agent-' + agent.id + '-overview'} hidden={detailSection !== 'overview'}>
+      {visitedSections.includes('overview') && <section id={'agent-' + agent.id + '-overview'} hidden={selectedSection !== 'overview'}>
         <h4>Identity</h4><p>{agent.roster?.description || retired?.description || 'No description recorded.'}</p>
         <p>Activity: {term.label}. {term.blurb}</p>
         {caller?.isAdmin === true && !caller.agentId && <CodexWorkerUsage api={api} agentId={agent.id}/>}
       </section>}
-      {visitedSections.includes('work') && <section id={'agent-' + agent.id + '-work'} hidden={detailSection !== 'work'}>
+      {visitedSections.includes('work') && <section id={'agent-' + agent.id + '-work'} hidden={selectedSection !== 'work'}>
         <h4>Teams</h4><AgentTeams api={api} agentId={agent.id} isAdmin={caller?.isAdmin === true} onMembership={setTeamIds} onDirty={value => reportEditor('teams', value)}/>
         {delegation !== undefined ? <ProvisioningAllowance api={api} agentId={agent.id} embedded onDirty={value => reportEditor('recruitment', value)}/> : <p>Recruitment settings require administrator access.</p>}
       </section>}
-      {visitedSections.includes('access') && <section id={'agent-' + agent.id + '-access'} hidden={detailSection !== 'access'}>
+      {visitedSections.includes('access') && <section id={'agent-' + agent.id + '-access'} hidden={selectedSection !== 'access'}>
         <WorkGivers api={api} agentId={agent.id} caller={caller} peers={peers} embedded onDirty={value => reportEditor('work', value)}/>
         <UploadPermission api={api} principal={'agent:' + agent.id} label={agent.id} caller={caller} embedded onDirty={value => reportEditor('uploads', value)}/>
       </section>}
-      {visitedSections.includes('instructions') && <section id={'agent-' + agent.id + '-instructions'} hidden={detailSection !== 'instructions'}>
+      {visitedSections.includes('instructions') && <section id={'agent-' + agent.id + '-instructions'} hidden={selectedSection !== 'instructions'}>
         <Instructions api={api} agentId={agent.id} isAdmin={caller?.isAdmin === true} embedded onDirty={value => reportEditor('instructions', value)}/>
       </section>}
     </section>}
@@ -349,7 +367,9 @@ function RetireAgent({ agent, busy, error, onCancel, onConfirm }: {
  * than filtered to, the same way the task board treats a followed `#42`, because clearing a reader's
  * view for them is a bigger surprise than a scroll.
  */
-export function Agents({ api, token, caller, focus, onOpenTask, dedicatedProject, onOpenPage, setupProgress, workerId: routedWorkerId, onOpenWorker, onDirty }: {
+export function Agents({ api, token, caller, focus, onOpenTask, dedicatedProject, onOpenPage, setupProgress, workerId: routedWorkerId, onOpenWorker, onDirty, project, onOpenSection }: {
+  project?: string
+  onOpenSection?: (id: string, section: AgentSection | null) => void
   onDirty?: (dirty: boolean) => void
   token?: string
   workerId?: string | null
@@ -362,7 +382,7 @@ export function Agents({ api, token, caller, focus, onOpenTask, dedicatedProject
    *  used to decide whether minting is OFFERED; the API is the thing that decides whether it is
    *  allowed, and refuses a per-agent token on every route the panel calls. */
   caller?: WhoAmI | null
-  focus?: { id: string } | null
+  focus?: { id: string; section?: AgentSection } | null
   onOpenTask: (id: number) => void
 }) {
   const [pendingAgents, setPendingAgents] = useState<Record<string, AgentActivity>>({})
@@ -386,6 +406,7 @@ export function Agents({ api, token, caller, focus, onOpenTask, dedicatedProject
   const workerId = routedWorkerId === undefined ? localWorkerId : routedWorkerId
   const setWorkerId = onOpenWorker ?? setLocalWorkerId
   const [statsId, setStatsId] = useState<string | null>(null)
+  useEffect(() => { setStatsId(null) }, [focus])
   const [data, setData] = useState<{ roster: Roster; tasks: BoardTask[]; messages: Message[]; scan: Scan } | null>(null)
   const workerDirectory = useWorkerDirectory(api, data?.roster.agents.map(a => a.id) ?? [], caller?.isAdmin === true && !caller.agentId)
   const [error, setError] = useState('')
@@ -597,7 +618,7 @@ export function Agents({ api, token, caller, focus, onOpenTask, dedicatedProject
   // reading "Retired 0".
   const filtering = caller?.isAdmin === true && listing !== null
   const shown = filtering
-    ? agents.filter(a => VIEWS.find(v => v.key === view)!.keep(a, retired.has(a.id)))
+    ? agents.filter(a => (focus?.section && focus.id === a.id) || VIEWS.find(v => v.key === view)!.keep(a, retired.has(a.id)))
     : agents
   const peers = useMemo(() => data?.roster.agents.map(a => a.id) ?? [], [data])
   const counts = (key: AgentView) =>
@@ -755,7 +776,7 @@ export function Agents({ api, token, caller, focus, onOpenTask, dedicatedProject
                 ? 'Mint agent issues one, and the workspace token you are holding is what lets you.'
                 : 'issuing one needs the workspace token, which this session is not holding.'}</p></>}</div>
           : null}
-        {renderedAgents.map(agent => <Card retained={!agents.some(current => current.id === agent.id)} hidden={agents.some(current => current.id === agent.id) && !shown.some(current => current.id === agent.id)} onDirty={pending => reportAgent(agent, pending)} onWorker={workerDirectory.has(agent.id) ? () => setWorkerId(agent.id) : undefined} onStats={() => setStatsId(agent.id)} api={api} key={agent.id} agent={agent} marked={focus?.id === agent.id}
+        {renderedAgents.map(agent => <Card project={project} activeSection={focus?.id === agent.id ? focus.section : undefined} onOpenSection={onOpenSection ? section => onOpenSection(agent.id, section) : undefined} retained={!agents.some(current => current.id === agent.id)} hidden={agents.some(current => current.id === agent.id) && !shown.some(current => current.id === agent.id)} onDirty={pending => reportAgent(agent, pending)} onWorker={workerDirectory.has(agent.id) ? () => setWorkerId(agent.id) : undefined} onStats={() => setStatsId(agent.id)} api={api} key={agent.id} agent={agent} marked={focus?.id === agent.id}
               activeWithinMinutes={data?.roster.activeWithinMinutes ?? 0} onOpenTask={onOpenTask}
               caller={caller} peers={peers}
               delegation={caller?.isAdmin === true ? !!delegates[agent.id] : undefined}

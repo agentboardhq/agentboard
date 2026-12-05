@@ -932,3 +932,13 @@ test('a directory refresh cannot remove an absent agent’s unfinished instructi
   expect((card.getByRole('textbox',{name:'Markdown'}) as HTMLTextAreaElement).value).toBe('Still needed')
   console.log('Verified: an agent disappearing from a directory refresh retains its unfinished instructions with an explicit stale-identity notice.')
 })
+
+
+test('an explicit settings link opens a retired agent without hiding its selected section behind the roster filter',async()=>{
+ render(<Agents api={settingsBoard()} caller={ADMIN} focus={{id:'retiree',section:'instructions'}} onOpenSection={()=>{}} onOpenTask={()=>{}} project="demo"/>)
+ const nav=await screen.findByRole('navigation',{name:'Settings sections for retiree'})
+ expect(within(nav).getByRole('link',{name:'Instructions'}).getAttribute('aria-current')).toBe('page')
+ expect(within(nav).getByRole('link',{name:'Work'}).getAttribute('href')).toBe('#agent/retiree?section=work&in=demo')
+ expect(await screen.findByRole('heading',{name:'Instructions for retiree'})).toBeDefined()
+ console.log('Verified: a section link opens the named retired agent directly while bare identity links retain the existing filter behavior.')
+})
