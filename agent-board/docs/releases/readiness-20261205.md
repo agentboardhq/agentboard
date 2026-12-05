@@ -48,6 +48,13 @@ acknowledged decisions/submissions when the follow-up read fails. Recovery refre
 history without repeating the write. Five new regressions failed on `da12459`
 before the fix; browser checks verify the native input lock and one-write recovery.
 
+Execution-allowance follow-up `f9d410f` applies the same distinction to allowance
+evidence and ledger reads. Pending submissions cannot accept then erase another
+proposal, ledger reads hold and label their plan context, and acknowledged grants,
+baselines and decisions remain separate from refresh errors. Recovery does not
+repeat writes; rejected submissions retain their evidence. Three new cases failed
+on `dc6becf` before the fix; a fourth covers baseline acknowledgement and rejection.
+
 ## Verification
 
 | Check | Observed result and scope |
@@ -56,7 +63,7 @@ before the fix; browser checks verify the native input lock and one-write recove
 | Final parenting regression | 10 tests passed on the final backend source, including additional non-null creation-parent retry and dependency/revision/history preservation assertions. The full run above contained the original nine cases. |
 | Migration backfill | The actual migration SQL preserved root and nested original parents in a populated transaction-local temporary-table check. Fresh startup and runtime-role checks also passed in the container runs. |
 | Separate write-rate fixture | Passed with a five-write window: 429 plus Retry-After, separate read budget and independent credential partitions. |
-| Final frontend regression | After the note-loss, milestone-link, PM-boundary and runtime-approval fixes, 84 files / 941 tests passed with four workers on the exact candidate runtime source; production build and dependency-notice generation passed. Seven note regressions, one milestone-link regression, two PM-boundary regressions and five runtime-approval regressions cover the new guarantees. The original candidate passed 926 tests before these missing guarantees were added. |
+| Final frontend regression | After the draft-preservation and approval/allowance recovery fixes, 84 files / 945 tests passed with four workers on the exact candidate runtime source; production build and dependency-notice generation passed. Seven note regressions, one milestone-link regression, two PM-boundary regressions, five runtime-approval regressions and four allowance regressions cover the new guarantees. The original candidate passed 926 tests before these missing guarantees were added. |
 | MCP | 44 tests passed, including explicit parent clearing, errors, no mutation replay and HTTP transport boundaries. |
 | Plugin packaging/native installer | 27 tests passed with Codex CLI `0.173.0-alpha.4.1` in a disposable profile, including install/update/rollback and preserved identity binding. Board responses and Docker builds in that native test are test doubles. |
 
