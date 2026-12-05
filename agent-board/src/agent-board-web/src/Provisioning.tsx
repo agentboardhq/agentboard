@@ -1,3 +1,5 @@
+import './SettingsForm.css'
+import { PageHeader } from './PageHeader'
 import {routeHref} from './route'
 import { useDraftReport } from './useDraftReport'
 import { Users, Plus, RefreshCw } from 'lucide-react'
@@ -67,9 +69,9 @@ export function ProvisioningAllowance({api,agentId,embedded=false,onDirty}:{api:
  }
  const heading = <>Recruitment allowance {loaded?(effective?'· enabled':'· off'):'· unavailable'}</>
  const content = <>
- {notice&&<p role="status">{notice}</p>}
- {error&&<p role="alert">{error}</p>}
- {error&&<button type="button" disabled={busy} onClick={()=>void reload()}>{loaded?'Discard edits and reload allowance':'Reload allowance'}</button>}
+ {notice&&<p className="settings-feedback" role="status">{notice}</p>}
+ {error&&<p className="settings-feedback" role="alert">{error}</p>}
+ {error&&<button className="secondary" type="button" disabled={busy} onClick={()=>void reload()}>{loaded?'Discard edits and reload allowance':'Reload allowance'}</button>}
  {loaded&&<fieldset disabled={busy}>
  <label className="recruitment-toggle"><input type="checkbox" checked={policy.mayCreateAgents} onChange={e=>setPolicy({...policy,mayCreateAgents:e.target.checked})}/>Can invite/create agents</label>
  <div className="recruitment-fields">{(['projects','teams','roles','modes'] as const).map(key=><label key={key}>{key} (comma-separated)
@@ -80,8 +82,8 @@ export function ProvisioningAllowance({api,agentId,embedded=false,onDirty}:{api:
  </div><p className="recruitment-impact">New identities need human approval. No connection grants or onward recruitment rights are inherited. Saving invalidates outstanding invites; existing agents remain.</p>
  <button type="button" className="primary" disabled={busy||!!error} onClick={()=>void save()}>{busy ? 'Saving…' : 'Save allowance'}</button>
  </fieldset>}</>
- return embedded ? <section className="connections recruitment-allowance"><h4>{heading}</h4>{content}</section>
- : <details open={open} onToggle={e=>setOpen(e.currentTarget.open)} className="connections recruitment-allowance"><summary>{heading}</summary>{content}</details>
+ return embedded ? <section className="connections recruitment-allowance settings-form"><h4>{heading}</h4>{content}</section>
+ : <details open={open} onToggle={e=>setOpen(e.currentTarget.open)} className="connections recruitment-allowance settings-form"><summary>{heading}</summary>{content}</details>
 }
 type Member={requestId:string;agentId:string;purpose:string;project:string;team:string;role:string;mode:string;expiresInMinutes:number;reuseExisting:boolean;runtime:string;model:string;host:string;worktree:string;maxTurns:number;timeoutSeconds:number;startup:false;responsibilities:string}
 type Plan={id:string;title:string;objective:string;maxTeamTurns:number;members:Member[]}
@@ -136,7 +138,7 @@ export function Provisioning({api,isAdmin,agentId,dedicatedProject,onOpenAgents,
   catch(e){if(active())setError((e as Error).message)}finally{if(active())setBusy(false)}
  }
  function change(i:number,key:keyof Member,value:unknown){setDraft(d=>({...d,members:d.members.map((m,j)=>i===j?{...m,[key]:value}:m)}))}
- return <section className="connections provisioning"><header className="channel-header"><div><div className="eyebrow">WORKING GROUPS AND REVIEWED RECRUITMENT</div><h1><Users size={30}/>{runtime?'Runtime administration':'Teams · HR'}</h1><p>{runtime?'Review runtime revisions, execution allowances and reported activity.':'Plan a team, review its boundaries and track each recruit.'}</p></div><div className="connection-actions"><button type="button" className="primary" onClick={showProposal}><Plus size={16}/>Propose a team</button>{onOpenAgents&&<button onClick={onOpenAgents}>Open agent directory</button>}<button disabled={busy||loading} onClick={()=>void act(async()=>{},true)}><RefreshCw size={16}/>Refresh</button></div></header>
+ return <section className="connections provisioning settings-form"><PageHeader scope="WORKING GROUPS AND REVIEWED RECRUITMENT" title={runtime?'Runtime administration':'Teams · HR'} icon={<Users size={30}/>} actions={<><button type="button" className="primary" onClick={showProposal}><Plus size={16}/>Propose a team</button>{onOpenAgents&&<button className="secondary" onClick={onOpenAgents}>Open agent directory</button>}<button className="secondary" disabled={busy||loading} onClick={()=>void act(async()=>{},true)}><RefreshCw size={16}/>Refresh</button></>}>{runtime?'Review runtime revisions, execution allowances and reported activity.':'Plan a team, review its boundaries and track each recruit.'}</PageHeader>
  <p className="connection-note">Project and role assignments organise work; they do not restrict board visibility. New recruits stay pending until human approval. Runtime readiness and activity are self-reported; the board does not start host processes.</p>
  <nav className="hr-sections" aria-label="Teams and HR sections">{(['teams','plans','recruitment','runtime','allowances','reports'] as const).map(item=><a key={item} href={routeHref(item==='runtime'?{kind:'runtime'}:item==='allowances'||item==='reports'?{kind:'runtime',target:item}:{kind:'hr',target:item},project)} aria-current={section===item?'page':undefined} onClick={event=>{if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();chooseSection(item)}}>{item==='runtime'?'Runtime approvals':item==='allowances'?'Execution allowances':item==='reports'?'Runtime reports':item[0].toUpperCase()+item.slice(1)}</a>)}</nav>
  <div hidden={section!=='teams'}><TeamDirectory project={project} focus={teamFocus} onOpenTeam={onOpenTeam} api={api} isAdmin={isAdmin} onDirty={value=>reportEditor('teams',value)}/></div>
@@ -147,9 +149,9 @@ export function Provisioning({api,isAdmin,agentId,dedicatedProject,onOpenAgents,
  <li><strong>4. Connect and verify</strong><p>Set up each agent on its host, then check its identity and reports. Plan approval alone does not start a worker.</p></li>
  </ol></details></div>
  {loading&&<p role="status">Loading team plans and recruitment history…</p>}
- {error&&<p role="alert">{error}</p>}{readFailed&&<p role="status">The latest HR records are unavailable. Any displayed plans are the last known state. Refresh before submitting or deciding a plan.</p>}{notice&&<p role="status">{notice}</p>}
+ {error&&<p className="settings-feedback" role="alert">{error}</p>}{readFailed&&<p role="status">The latest HR records are unavailable. Any displayed plans are the last known state. Refresh before submitting or deciding a plan.</p>}{notice&&<p className="settings-feedback" role="status">{notice}</p>}
  <div hidden={section!=='plans'}>
- <section ref={proposalRef} hidden={!proposalOpen} className="recruitment-proposal"><header><h2 tabIndex={-1}>Propose a team</h2><div><button type="button" onClick={()=>setProposalOpen(false)}>Close proposal</button><button type="button" disabled={busy||loading} onClick={()=>{resetProposal();setProposalOpen(false)}}>Discard proposal</button></div></header><p>Already have the agents you need? Select “Reuse an existing agent” for each member. Creating a plan does not grant permissions or start processes.</p><form onSubmit={e=>{e.preventDefault();void act(async(active)=>{
+ <section ref={proposalRef} hidden={!proposalOpen} className="recruitment-proposal"><header><h2 tabIndex={-1}>Propose a team</h2><div><button className="secondary" type="button" onClick={()=>setProposalOpen(false)}>Close proposal</button><button className="secondary" type="button" disabled={busy||loading} onClick={()=>{resetProposal();setProposalOpen(false)}}>Discard proposal</button></div></header><p>Already have the agents you need? Select “Reuse an existing agent” for each member. Creating a plan does not grant permissions or start processes.</p><form onSubmit={e=>{e.preventDefault();void act(async(active)=>{
  await api(isAdmin?'/provisioning/plans/for/'+encodeURIComponent(recruiter):'/provisioning/plans',{method:'POST',body:JSON.stringify(draft)});if(!active())return;resetProposal();setNotice('Team proposed. An operator must approve before recruitment.')
  })}}><fieldset disabled={busy||loading||readFailed}>
  {isAdmin&&<label>Recruiting agent<select required value={recruiter} onChange={e=>setRecruiter(e.target.value)}><option value="">Choose recruiter with an allowance</option>{agents.map(a=><option key={a.id}>{a.id}</option>)}</select></label>}
@@ -163,9 +165,9 @@ export function Provisioning({api,isAdmin,agentId,dedicatedProject,onOpenAgents,
  <label>Provisioning mode<select value={m.mode} onChange={e=>change(i,'mode',e.target.value)}><option value="invite">Invite recipient to enroll</option><option value="direct">Private direct setup</option></select></label>
  <div className="connection-fields"><label>Turn limit<input type="number" min={1} max={100} value={m.maxTurns} onChange={e=>change(i,'maxTurns',+e.target.value)}/></label>
  <label>Timeout (seconds)<input type="number" min={10} max={3600} value={m.timeoutSeconds} onChange={e=>change(i,'timeoutSeconds',+e.target.value)}/></label></div>
- <button type="button" disabled={draft.members.length===1} onClick={()=>setDraft({...draft,members:draft.members.filter((_,j)=>j!==i)})}>Remove member</button>
+ <button className="secondary" type="button" disabled={draft.members.length===1} onClick={()=>setDraft({...draft,members:draft.members.filter((_,j)=>j!==i)})}>Remove member</button>
  </section>)}
- <div className="connection-actions"><button type="button" disabled={draft.members.length>=12} onClick={()=>setDraft({...draft,members:[...draft.members,{...member(),project:dedicatedProject??''}]})}>Add member</button><button type="submit">Submit plan for review</button></div>
+ <div className="connection-actions"><button className="secondary" type="button" disabled={draft.members.length>=12} onClick={()=>setDraft({...draft,members:[...draft.members,{...member(),project:dedicatedProject??''}]})}>Add member</button><button className="primary" type="submit">Submit plan for review</button></div>
  </fieldset></form></section>
  <h2>Team plans</h2><small>Latest 200 plans</small>{!loading&&!error&&!rows.length&&<p className="recruitment-empty">No team plans yet. Start with “Propose a team” above; existing agents can be reused.</p>}
  {rows.map(row=><article className="connection-card" key={row.id}><h3>{row.plan.title} · {row.state}</h3><p>{row.plan.objective}</p><small>Recruiter: {row.createdBy} · Team turn budget: {row.plan.maxTeamTurns}</small>
@@ -173,11 +175,11 @@ export function Provisioning({api,isAdmin,agentId,dedicatedProject,onOpenAgents,
  <p>{m.purpose} — {m.responsibilities}</p><dl><dt>Placement</dt><dd>{m.project} / {m.team}</dd><dt>Runtime / model</dt><dd>{m.runtime} / {m.model}</dd><dt>Host / workspace</dt><dd>{m.host} / {m.worktree}</dd><dt>Limits</dt><dd>{m.maxTurns} turns, {m.timeoutSeconds}s; startup off</dd></dl>
  </details>)}
  {isAdmin&&row.state!=='cancelled'&&<div className="connection-actions">
- {row.state==='proposed'&&<button disabled={busy||readFailed} onClick={()=>void act(async(active)=>{await api('/provisioning/plans/'+row.id+'/decision',{method:'POST',body:JSON.stringify({decision:'approve'})});if(active())setNotice('Plan approved. Recruitment can proceed; no host processes were started.')})}>Approve this plan</button>}
+ {row.state==='proposed'&&<button className="secondary" disabled={busy||readFailed} onClick={()=>void act(async(active)=>{await api('/provisioning/plans/'+row.id+'/decision',{method:'POST',body:JSON.stringify({decision:'approve'})});if(active())setNotice('Plan approved. Recruitment can proceed; no host processes were started.')})}>Approve this plan</button>}
  {cancelling===row.id?<section aria-label={'Cancel '+row.plan.title}><p>Cancel “{row.plan.title}” and revoke its unredeemed invitations? Already enrolled agents remain unchanged. This plan cannot be approved again.</p>
- <button disabled={busy||readFailed} onClick={()=>void act(async(active)=>{await api('/provisioning/plans/'+row.id+'/decision',{method:'POST',body:JSON.stringify({decision:'cancel'})});if(!active())return;setCancelling(null);setNotice('Plan cancelled. Outstanding invitations were revoked; enrolled agents remain unchanged.')})}>Confirm cancel plan</button>
- <button disabled={busy} onClick={()=>setCancelling(null)}>Keep plan</button></section>
- :<button disabled={busy||readFailed} onClick={()=>setCancelling(row.id)}>Cancel plan and open invites</button>}</div>}
+ <button className="secondary" disabled={busy||readFailed} onClick={()=>void act(async(active)=>{await api('/provisioning/plans/'+row.id+'/decision',{method:'POST',body:JSON.stringify({decision:'cancel'})});if(!active())return;setCancelling(null);setNotice('Plan cancelled. Outstanding invitations were revoked; enrolled agents remain unchanged.')})}>Confirm cancel plan</button>
+ <button className="secondary" disabled={busy} onClick={()=>setCancelling(null)}>Keep plan</button></section>
+ :<button className="secondary" disabled={busy||readFailed} onClick={()=>setCancelling(row.id)}>Cancel plan and open invites</button>}</div>}
  {row.state==='approved'&&<p>Recruiter can provision each member through the private bootstrap tool. One-time secrets are written to its protected credential directory, never to this overview. Approve enrolled agents in Agents.</p>}
  </article>)}
  </div>
