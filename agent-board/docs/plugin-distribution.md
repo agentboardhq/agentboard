@@ -117,7 +117,11 @@ restart. Do not mark #237/#238 complete from those tests alone.
 Official packaging reference:
 https://developers.openai.com/plugins/build/plugins
 
-## Desktop rollout gate (2026-09-28)
+## Historical desktop rollout gate (2026-09-28)
+
+This section records the September deployment decision. Its image, revision and
+migration references are historical, not instructions for upgrading the current
+candidate; use [the current release gates](releases/alpha-gates.md).
 
 The inspected live desktop image is `agentboard-app:staleness-04a361b`; this branch is
 based on `01d9884`. A deployment from this branch therefore also contains the already
@@ -177,6 +181,12 @@ release, and onboarding retrieval. The private credential file was unchanged and
 explicit Docker route survived update and rollback. Temporary profiles, containers,
 data and networks were removed. This extends the cache-only evidence above, but does
 not establish activation in a newly opened desktop chat or remote HTTPS deployment.
+
+The 5 December 2026 candidate rerun passed all 27 packaging and native-installer
+tests with Codex CLI `0.173.0-alpha.4.1`, using a disposable profile. Native cache
+installation, update and rollback preserved the identity binding and omitted
+hooks/credential contents. Board responses and Docker builds in that native test
+remain test doubles. This result does not close the fresh-desktop-session gate.
 
 For the first colleague acceptance run, record these results without copying secrets:
 

@@ -3,8 +3,8 @@
 This does not export Docker containers, volumes, database rows or working-tree files.
 
 There used to be a second mode, --minio-archive, that put a cached MinIO image into the ZIP for recipients
-who could not pull it. #528 replaced MinIO with SeaweedFS, which Compose pulls at a pinned release and
-digest, so that mode packaged an image the shipped stack no longer starts -- along with AGPLv3 source
+who could not pull it. #528 replaced MinIO with SeaweedFS, so that mode packaged an image the shipped
+stack no longer starts -- along with AGPLv3 source
 obligations nobody had discharged. It is refused rather than removed silently, so a script still passing
 it learns why instead of getting a ZIP that looks complete.
 """
@@ -37,8 +37,12 @@ def package(repo, revision, output, release_ledger=None, offline_snapshot=False)
             target.writestr('WIKI-RELEASE-STATUS.txt', ('Selected wiki sources and committed public content verified against private release approvals at packaging time.\n' if release_ledger else 'OFFLINE SNAPSHOT: live wiki freshness was explicitly not checked.\n'))
             for entry in archive.infolist():
                 target.writestr(entry, archive.read(entry))
-            target.writestr('SOURCE-ONLY.txt', 'No container image is included. Compose pulls every image, the SeaweedFS\n'
-                'object store among them, at the release and digest pinned in agent-board/compose.yaml.\n'
+            target.writestr('SOURCE-ONLY.txt', 'No container image is included. Setup requires Docker and network access to\n'
+                'retrieve base images and build dependencies. Compose builds the API and the\n'
+                'PostgreSQL/SeaweedFS security layers from the included Dockerfiles. Base-image\n'
+                'digests and package pins are recorded in agent-board/Dockerfile and\n'
+                'agent-board/deployment/{postgres,seaweed}/Dockerfile; service configuration\n'
+                'is in agent-board/compose.yaml. This ZIP is not an offline container bundle.\n'
                 'See agent-board/docs/local-setup.md.\nSource revision: ' + commit + '\n')
     return commit
 
@@ -54,6 +58,6 @@ if __name__ == '__main__':
     freshness.add_argument('--offline-snapshot', action='store_true', help='Explicitly package a reviewed snapshot without claiming current source freshness')
     args = parser.parse_args()
     if args.minio_archive is not None:
-        parser.error('--minio-archive is gone (#528): the stack now uses SeaweedFS, which Compose pulls itself. Use --source-only.')
+        parser.error('--minio-archive is gone (#528): the stack now builds a SeaweedFS image. Use --source-only and follow the local setup guide.')
     root = Path(__file__).resolve().parents[2]
     print('Packaged committed revision ' + package(root, args.revision, args.output, args.release_ledger, args.offline_snapshot))

@@ -2,6 +2,10 @@
 
 All notable changes to AgentBoard are recorded here.
 
+Historical `#number` references below identify tasks on the development AgentBoard,
+not GitHub issues or pull requests. Those private planning records are not included
+in the public source; each entry describes the relevant behavior here.
+
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 

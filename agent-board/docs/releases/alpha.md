@@ -2,7 +2,7 @@
 
 Current release decisions and remaining gates: [alpha gate summary](alpha-gates.md). Older dated sections below are historical evidence.
 
-This is a private integration candidate, not a published release or a claim of general production readiness. Features are frozen. Remaining changes are release blockers, regression fixes, setup/recovery documentation and verification.
+This is a private integration candidate, not a published release or a claim of general production readiness. On 5 December the owner reopened targeted features that complete advertised workflows, prevent data loss or improve first-use clarity. Unrelated roadmap expansion remains deferred. Changes still require appropriate regression, security and recovery checks; publication is a separate decision.
 
 ## Current database candidate — 1 December 2026
 

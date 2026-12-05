@@ -5,6 +5,16 @@ This is the current disposition summary. Older dated sections in `alpha.md` and
 risks have been accepted or that Seaweed remains unreviewed are superseded here.
 The repository remains private. Preparation is not public-release approval.
 
+## Scoped feature work — 5 December 2026
+
+The owner relaxed the blanket feature freeze for changes that improve alpha
+completeness and reliability. Priorities are completing advertised task-parent
+operations, preserving editor drafts and correcting UI interaction defects.
+Unrelated roadmap expansion remains deferred. New behavior must pass its relevant
+regression and authorization checks before integration; older candidate evidence
+below does not certify these new changes. Live deployment and publication remain
+separate decisions.
+
 ## Integration and existing-installation decision — 3 December 2026
 
 The owner authorized private integration of the tested fixes and initial community
