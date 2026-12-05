@@ -45,3 +45,19 @@ test('project metadata reports dirty and pending state so its host can guard dis
  expect(state).toHaveBeenLastCalledWith({dirty:false,busy:false})
  console.log('Verified: the project settings host receives draft and in-flight save state, cleared on unmount.')
 })
+
+test('failed metadata save offers explicit read recovery without replaying the write',async()=>{
+ const latest={...project,name:'Peer title',description:'Peer description'}
+ const call=vi.fn(async(_path:string,options?:RequestInit)=>{if(options?.method==='PUT')throw new Error('Conflict');return {items:[latest]}}),saved=vi.fn()
+ render(<ProjectMetadata api={call as Api} project={project} isAdmin onSaved={saved}/>)
+ fireEvent.change(screen.getByLabelText('Project name'),{target:{value:'My draft'}})
+ fireEvent.click(screen.getByRole('button',{name:'Save project details'}))
+ await screen.findByRole('alert')
+ expect((screen.getByLabelText('Project name') as HTMLInputElement).value).toBe('My draft')
+ fireEvent.click(screen.getByRole('button',{name:'Discard draft and reload project details'}))
+ await waitFor(()=>expect(saved).toHaveBeenCalledWith(latest))
+ expect((screen.getByLabelText('Project name') as HTMLInputElement).value).toBe('Peer title')
+ expect(call.mock.calls.filter(([,options])=>options?.method==='PUT')).toHaveLength(1)
+ expect(call.mock.calls.at(-1)?.[0]).toBe('/projects')
+ console.log('Verified: explicit project recovery replaces the draft with current server data and never repeats an uncertain save.')
+})

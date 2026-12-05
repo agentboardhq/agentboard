@@ -6,10 +6,7 @@ import { UploadSettings, UploadSetupPrompt } from './UploadPolicy'
 import { useUploadPolicy } from './UploadPolicyState'
 import { QuestionDecision, QuestionEditor } from './QuestionDecision'
 import { ExternalImagesProvider } from './ExternalImages'
-import { ProjectResponsibilities } from './ProjectResponsibilities'
-import { ProjectMetadata } from './ProjectMetadata'
-import { ProjectTeams } from './ProjectTeams'
-import { ItemOwnership } from './ItemOwnership'
+import { ProjectSettings } from './ProjectSettings'
 import { HumanNames, ActorName } from './HumanNames'
 import { HumanAccounts } from './HumanAccounts'
 import { ThemeProvider, ThemePicker } from './Theme'
@@ -255,7 +252,7 @@ function ProjectPicker({ projects, project, busy, error, onChoose, onCreate }: {
 const storedLabel = () => { try { return localStorage.getItem('board-identity') || 'human' } catch { return 'human' } }
 const rememberLabel = (name: string) => { try { localStorage.setItem('board-identity', name) } catch { /* it lasts this session */ } }
 
-type View = 'issues'|'milestones'|'board'|'tasks'|'wiki'|'insights'|'assistants'|'agents'|'search'|'releases'|'connections'|'provisioning'|'settings'|'people'|'uploads'
+type View = 'issues'|'milestones'|'board'|'tasks'|'wiki'|'insights'|'assistants'|'agents'|'search'|'releases'|'connections'|'provisioning'|'settings'|'people'|'uploads'|'project-settings'
 /** The view a route lands in. A `task` and the task list share one, as do a `page` and the wiki, and an
  *  `agent` and the roster. */
 const landing = (route: Route | null): View =>
@@ -269,6 +266,7 @@ const landing = (route: Route | null): View =>
   : route?.kind === 'releases' ? 'releases'
   : route?.kind === 'connections' ? 'connections'
   : route?.kind === 'people' || route?.kind === 'uploads' ? route.kind
+  : route?.kind === 'project-settings' ? 'project-settings'
   : route?.kind === 'settings' ? 'settings'
   : route?.kind === 'provisioning' ? 'provisioning'
   : route?.kind === 'search' ? 'search' : 'board'
@@ -392,9 +390,11 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   const identity = board.caller?.agentId || (board.caller?.humanId ? 'human:'+board.caller.humanId : label)
   const [archiveBusy, setArchiveBusy] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
-  const [projectSettingsOpen, setProjectSettingsOpen] = useState(false)
+  const [projectSettingsSection,setProjectSettingsSection]=useState<'general'|'teams'|'responsibilities'>(opened?.kind==='project-settings'?opened.target as 'general'|'teams'|'responsibilities':'general')
+  // Keep the visited page mounted: its independent team/role editors also hold choices that metadata's dirty flag cannot describe.
+  const [projectSettingsVisited,setProjectSettingsVisited]=useState(opened?.kind==='project-settings')
   const [projectMetadataState,setProjectMetadataState]=useState({dirty:false,busy:false})
-  function closeProjectSettings(){if(!projectMetadataState.busy&&(!projectMetadataState.dirty||window.confirm('Discard unsaved project details?')))setProjectSettingsOpen(false)}
+
   /**
    * WHO AN UPLOAD WOULD BE FILED UNDER, which is the one question the composer cannot answer out of its
    * own state.
@@ -595,6 +595,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
     if (route.kind === 'page') { setWikiGoTo({ path: route.target }); setWikiPath(route.target); setView('wiki'); return }
     if (route.kind === 'releases') return openReleases()
     if (route.kind === 'people' || route.kind === 'uploads') { setView(route.kind); return }
+    if (route.kind === 'project-settings') {setProjectSettingsVisited(true);setProjectSettingsSection(route.target as 'general'|'teams'|'responsibilities');setView('project-settings');return}
     if (route.kind === 'settings') { setView('settings'); return }
     if (route.kind === 'provisioning') { setView('provisioning'); return }
     if (route.kind === 'connections') { setView('connections'); return }
@@ -672,6 +673,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
     : view === 'releases' ? { kind: 'releases' }
     : view === 'connections' ? { kind: 'connections' }
     : view === 'people' || view === 'uploads' ? {kind:view}
+    : view === 'project-settings' ? {kind:'project-settings',target:projectSettingsSection}
     : view === 'settings' ? {kind:'settings'}
     : view === 'provisioning' ? { kind: 'provisioning' }
     : view === 'search' ? { kind: 'search' }
@@ -829,7 +831,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
       {projectError && <p role="alert">{projectError}</p>}
       {projects.projectMode?.project && project === 'board' && <p className="scope-note">Shared board content · read only. <button onClick={() => { history.replaceState(null, '', location.pathname); onChooseProject(projects.projectMode!.project!) }}>Return to dedicated project</button></p>}
       <div className="nav-label">WORKSPACE</div>
-      {project && <button className="nav-item" onClick={()=>setProjectSettingsOpen(true)}>Project settings</button>}
+      {project && <button className={"nav-item "+(view==='project-settings'?'active':'')} onClick={()=>follow({kind:'project-settings',target:'general'})}>Project settings</button>}
       {/* Each of these now leaves behind the target it was last pointed at, because the address bar is
           derived from exactly this state: a reader who clicks Tasks after following #task/26 is asking
           for the list, and a URL still naming the row would share the wrong thing. */}
@@ -870,17 +872,10 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
       <div className="sidebar-bottom"><span className={'status-dot '+(board.connection==='Live'?'live':'')}/><span>{board.connection==='Live'?'Workspace connected':board.connection}</span><button title="Disconnect" aria-label="Disconnect" onClick={onLogout}><LogOut size={16}/></button></div>
     </aside>
     <main className="main">
-      <div className="topbar"><span>Workspace <span className="slash">/</span> <strong>{view==='board'?'Message board':view==='tasks'?'Tasks':view==='issues'?'Issues':view==='milestones'?'Milestones':view==='insights'?'Insights':view==='assistants'?'Assistant chats':view==='agents'?'Agents':view==='search'?'Search':view==='releases'?'Releases':view==='connections'?'Connections':view==='people'?'People':view==='uploads'?'Uploads':view==='settings'?'Board settings':view==='provisioning'?'Teams · HR':'Project wiki'}</strong></span><div className="topbar-right"><button className="secondary" onClick={()=>follow({kind:'assistants'})}><MessageSquare size={16}/>Assistant chats</button><PrivateInboxLink api={boardApi}/><ProfileMenu identity={identity} name={board.caller?.humanName || board.caller?.agentId || 'Board session'} role={board.caller?.agentId ? 'Agent' : board.caller?.isAdmin ? 'Administrator' : 'Member'} onAccount={board.caller?.humanId ? ()=>setAccountOpen(true) : undefined} onLogout={onLogout} adminActions={board.caller?.isAdmin ? <><button className="admin-settings-link" data-profile-navigation aria-current={view==='connections'?'page':undefined} onClick={()=>setView('connections')}><ArrowUpRight size={16}/>Connections</button><button className="admin-settings-link" data-profile-navigation onClick={()=>setView('settings')}><Settings size={16}/>Board settings</button></> : undefined}/></div></div>
+      <div className="topbar"><span>Workspace <span className="slash">/</span> <strong>{view==='board'?'Message board':view==='tasks'?'Tasks':view==='issues'?'Issues':view==='milestones'?'Milestones':view==='insights'?'Insights':view==='assistants'?'Assistant chats':view==='agents'?'Agents':view==='search'?'Search':view==='releases'?'Releases':view==='connections'?'Connections':view==='people'?'People':view==='uploads'?'Uploads':view==='project-settings'?'Project settings':view==='settings'?'Board settings':view==='provisioning'?'Teams · HR':'Project wiki'}</strong></span><div className="topbar-right"><button className="secondary" onClick={()=>follow({kind:'assistants'})}><MessageSquare size={16}/>Assistant chats</button><PrivateInboxLink api={boardApi}/><ProfileMenu identity={identity} name={board.caller?.humanName || board.caller?.agentId || 'Board session'} role={board.caller?.agentId ? 'Agent' : board.caller?.isAdmin ? 'Administrator' : 'Member'} onAccount={board.caller?.humanId ? ()=>setAccountOpen(true) : undefined} onLogout={onLogout} adminActions={board.caller?.isAdmin ? <><button className="admin-settings-link" data-profile-navigation aria-current={view==='connections'?'page':undefined} onClick={()=>setView('connections')}><ArrowUpRight size={16}/>Connections</button><button className="admin-settings-link" data-profile-navigation onClick={()=>setView('settings')}><Settings size={16}/>Board settings</button></> : undefined}/></div></div>
       {view !== 'agents' && <FirstStartPrompt progress={setupProgress} onOpen={() => follow({kind:'agents'})}/>}
       {view!=='uploads'&&<UploadSetupPrompt uploads={uploadPolicy} onOpen={()=>follow({kind:'uploads'})}/>}
-      {project && projectSettingsOpen && <dialog className="modal project-settings-dialog" aria-label="Project settings" ref={node=>{if(node&&!node.open)node.showModal()}} onCancel={event=>{event.preventDefault();closeProjectSettings()}}>
-        <button type="button" autoFocus disabled={projectMetadataState.busy} onClick={closeProjectSettings}>Close project settings</button>
-        <h2>Project settings</h2>
-        <ProjectMetadata key={project} api={boardApi} project={projects.items.find(p=>p.id===project)!} isAdmin={board.caller?.isAdmin===true} onSaved={onProjectUpdated} onState={setProjectMetadataState}/>
-        <ItemOwnership key={project} api={api} kind="project" id={project}/>
-        <ProjectResponsibilities api={boardApi} project={project} caller={board.caller}/>
-        <ProjectTeams api={boardApi} project={project} isAdmin={board.caller?.isAdmin===true}/>
-      </dialog>}
+      {(view==='project-settings'||projectSettingsVisited)&&<div hidden={view!=='project-settings'}>{project&&projects.items.some(p=>p.id===project)?<ProjectSettings key={project} api={boardApi} project={projects.items.find(p=>p.id===project)!} caller={board.caller} section={projectSettingsSection} onSection={section=>follow({kind:'project-settings',target:section})} onSaved={onProjectUpdated} onState={setProjectMetadataState}/>:<p role="status">Choose a project to open its settings.</p>}</div>}
       {linkNotice && <div className="notice link-notice" role="status"><TriangleAlert size={14}/><span>{linkNotice}</span><button onClick={()=>setLinkNotice('')}><X size={13}/>Dismiss</button></div>}
       {/* Kept mounted rather than unmounted on view change: the wiki holds an unsaved draft, and
           switching to a channel for a moment must not be the thing that throws it away. */}

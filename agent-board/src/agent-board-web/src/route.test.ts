@@ -181,3 +181,14 @@ test.each(['people','uploads'])('the %s administration page is shareable without
  expect(unopenable('#'+kind)).toBe('')
  console.log('Verified: '+kind+' routes round-trip the navigation context.')
 })
+
+test('project settings sections round-trip and reject unknown submenus',()=>{
+ for(const section of ['general','teams','responsibilities']){
+ const route={kind:'project-settings' as const,target:section}
+ expect(parseRoute(routeHref(route,'demo-project'))).toEqual(route)
+ }
+ expect(parseRoute('#project-settings?in=demo-project')).toEqual({kind:'project-settings',target:'general'})
+ expect(parseRoute('#project-settings/teams/members')).toBeNull()
+ expect(parseRoute('#project-settings/unknown')).toBeNull()
+ console.log('Verified: project settings has exactly three addressable flat sections and a stable default.')
+})

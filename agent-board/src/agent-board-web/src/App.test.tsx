@@ -910,17 +910,20 @@ for (const dedicated of [null, 'agentboard']) {
   })
 }
 
- test('project ownership is available only inside selected project settings', async () => {
-  HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
-  await open('#tasks?in=agentboard')
-  const settings = await screen.findByRole('button', {name:'Project settings'})
-  expect(screen.queryByText('Project ownership')).toBeNull()
-  fireEvent.click(settings)
-  expect(screen.getByRole('dialog', {name:'Project settings'})).toBeTruthy()
-  expect(screen.getByText('Project ownership')).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', {name:'Close project settings'}))
-  expect(screen.queryByText('Project ownership')).toBeNull()
-  console.log('Verified: ownership is scoped to the selected project settings, not displayed above content.')
+test('project settings is a scoped destination with flat sections',async()=>{
+ await open('#tasks?in=agentboard')
+ await screen.findByText('Task 26')
+ expect(screen.queryByText('Project ownership')).toBeNull()
+ fireEvent.click(screen.getByRole('button',{name:'Project settings'}))
+ await screen.findByRole('heading',{name:'Project settings'})
+ expect(parseRoute(location.hash)).toEqual({kind:'project-settings',target:'general'})
+ expect(screen.queryByRole('dialog')).toBeNull()
+ expect(screen.getByText('Project ownership')).toBeTruthy()
+ fireEvent.click(screen.getByRole('link',{name:'Teams'}))
+ expect(parseRoute(location.hash)).toEqual({kind:'project-settings',target:'teams'})
+ expect(screen.getByRole('link',{name:'Teams'}).getAttribute('aria-current')).toBe('page')
+ fireEvent.click(within(document.querySelector('aside')!).getByRole('button',{name:/^Tasks/}))
+ console.log('Verified: project settings has a shareable route and flat General/Teams/Responsibilities navigation.')
 })
 
 test('archived channel history remains reachable without a message composer', async()=>{
@@ -1059,22 +1062,25 @@ test('milestone creation survives section navigation and returning to the list r
  expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Retained milestone')
  console.log('Verified: milestone drafts survive section navigation and the list route.')
 })
-test('project settings dismissal keeps an unsaved draft unless discard is confirmed',async()=>{
- const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
- await open('#tasks?in=agentboard')
- await screen.findByText('Task 26')
- fireEvent.click(await screen.findByRole('button',{name:'Project settings'}))
+test('project metadata drafts survive settings sections and workspace navigation',async()=>{
+ await open('#project-settings/general?in=agentboard')
  fireEvent.change(await screen.findByLabelText('Project name'),{target:{value:'Unfinished rename'}})
- fireEvent.click(screen.getByRole('button',{name:'Close project settings'}))
+ fireEvent.click(screen.getByRole('link',{name:'Responsibilities'}))
+ expect(parseRoute(location.hash)).toEqual({kind:'project-settings',target:'responsibilities'})
+ fireEvent.click(screen.getByRole('link',{name:'General'}))
  expect((screen.getByLabelText('Project name') as HTMLInputElement).value).toBe('Unfinished rename')
- fireEvent(screen.getByRole('dialog',{name:'Project settings'}),new Event('cancel',{cancelable:true}))
- expect(confirm).toHaveBeenCalledTimes(2)
- expect(screen.getByRole('dialog',{name:'Project settings'})).toBeTruthy()
- confirm.mockReturnValue(true)
- fireEvent.click(screen.getByRole('button',{name:'Close project settings'}))
- expect(screen.queryByRole('dialog',{name:'Project settings'})).toBeNull()
- confirm.mockRestore()
- console.log('Verified: Close and Escape protect project metadata until explicit discard.')
+ fireEvent.click(screen.getByRole('button',{name:'Agents'}))
+ await screen.findByRole('heading',{name:'Agents'})
+ fireEvent.click(screen.getByRole('button',{name:'Project settings'}))
+ expect((screen.getByLabelText('Project name') as HTMLInputElement).value).toBe('Unfinished rename')
+ console.log('Verified: project metadata drafts survive flat-section changes and visits to another workspace destination.')
+})
+test('project settings links restore section and scope on initial load',async()=>{
+ await open('#project-settings/teams?in=demo-project')
+ await screen.findByRole('heading',{name:'Project settings'})
+ expect(screen.getByText('demo-project · Changes here apply to this project.')).toBeTruthy()
+ expect(screen.getByRole('link',{name:'Teams'}).getAttribute('aria-current')).toBe('page')
+ console.log('Verified: copied project-settings links restore the project and section without an extra modal action.')
 })
 
 test('board settings links directly to people and uploads while people drafts survive navigation',async()=>{

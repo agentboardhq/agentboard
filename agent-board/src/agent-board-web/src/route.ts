@@ -18,12 +18,12 @@
 // other is the list that row lives on.
 
 /** The kinds this client can open. Exactly the set `references.tsx` is willing to render as a link. */
-export type Thing = 'issue' | 'milestone' | 'task' | 'message' | 'channel' | 'page' | 'agent' | 'worker'
+export type Thing = 'issue' | 'milestone' | 'task' | 'message' | 'channel' | 'page' | 'agent' | 'worker' | 'project-settings'
 /** The views that are not a thing, and so have nothing to point at. */
 export type Place = 'issues' | 'milestones' | 'tasks' | 'wiki' | 'insights' | 'questions' | 'assistants' | 'agents' | 'search' | 'releases' | 'connections' | 'provisioning' | 'settings' | 'people' | 'uploads'
 export type Route = { kind: Thing; target: string } | { kind: Place; target?: undefined }
 
-const THINGS: readonly string[] = ['issue', 'milestone', 'task', 'message', 'channel', 'page', 'agent', 'worker']
+const THINGS: readonly string[] = ['issue', 'milestone', 'task', 'message', 'channel', 'page', 'agent', 'worker', 'project-settings']
 /** `releases` is a Place and not a Thing even though every note it lists is a wiki page with a path.
  *  `#page/releases/0-5-0` already opens one note in the wiki and always will; this names the view that
  *  puts the running version's notes first, which is a way of reading those pages rather than a second
@@ -82,6 +82,7 @@ function parts(hash: string) {
  * act on and refuses to parse back.</p>
  */
 export function toRoute(kind: string, target: string): Route | null {
+  if(kind==='project-settings')return !target||['general','teams','responsibilities'].includes(target)?{kind:'project-settings',target:target||'general'}:null
   if (!target) return PLACES.includes(kind) ? { kind: kind as Place } : null
   if (!THINGS.includes(kind)) return null
   if ((kind === 'issue' || kind === 'milestone' || kind === 'task' || kind === 'message') && !ID.test(target)) return null
