@@ -136,6 +136,19 @@ function Row({ m, chip, marked, replyLabel, onReply, onResolve, onNavigate, busy
   </article>
 }
 
+// Positions let a cancelled cross-project Back/Forward restore the source entry without replacing
+// the destination. A hash typed outside the app has no position and falls back to restoring its URL.
+function historyPosition(): number | null {
+  const value=history.state?.agentBoardPosition
+  return Number.isSafeInteger(value)?value:null
+}
+function pushLocation(target:string) {
+  if(location.hash===target)return
+  const position=historyPosition()??0
+  if(historyPosition()===null)history.replaceState({...history.state,agentBoardPosition:position},'')
+  history.pushState({agentBoardPosition:position+1},'',location.pathname+location.search+target)
+}
+
 function ProjectWorkspace({ token, onLogout }: { token: string; onLogout: () => void }) {
   const api = useMemo(() => createApi(token), [token])
   const [projects, setProjects] = useState<ProjectList | null>(null)
@@ -155,18 +168,20 @@ function ProjectWorkspace({ token, onLogout }: { token: string; onLogout: () => 
       setDirty(false); setProject(newId)
     } catch(e) { setError((e as Error).message); throw e } finally { setBusy(false) }
   }
-  const choose = (next: string) => {
+  const choose = (next: string, fromHistory = false) => {
     if (projects?.projectMode?.project && next && next !== projects.projectMode.project && next !== 'board') {
-      setError('This link names another project. Restore multi-project mode to open it.'); return
+      setError('This link names another project. Restore multi-project mode to open it.'); return false
     }
-    if (next === project) return
-    if (dirty && !confirm('Discard unsaved changes and switch projects?')) return
-    setDirty(false); setProject(next)
+    if (next === project) return true
+    if (dirty && !confirm('Discard unsaved changes and switch projects?')) return false
+    if(!fromHistory)pushLocation(routeHref(parseRoute(location.hash),next,parseTerm(location.hash)))
+    setError(''); setDirty(false); setProject(next)
+    return true
   }
   function openSharedPage(path: string) {
     if (dirty && !confirm('Discard unsaved changes and open the shared setup guide?')) return
     const target = routeHref({kind:'page',target:path}, 'board')
-    if (location.hash !== target) history.pushState(null, '', location.pathname + location.search + target)
+    pushLocation(target)
     setDirty(false); setProject('board')
     // Already in shared scope: the workspace is not remounted, so deliver the route explicitly.
     if (project === 'board') window.dispatchEvent(new HashChangeEvent('hashchange'))
@@ -311,7 +326,7 @@ function fileFrom(data: DataTransfer | null | undefined): File | null {
   return new File([first], 'pasted-image.' + extension, { type: first.type })
 }
 
-function Workspace({ token, project, projects, onProjectUpdated, busy, projectError, onChooseProject, onCreateProject, onOpenSharedPage, onDirty, onLogout }: { token: string; project: string; projects: ProjectList; onProjectUpdated: (project: {id:string;name:string;description:string})=>void; busy: boolean; projectError: string; onChooseProject: (id: string) => void; onCreateProject: (id: string, name: string) => Promise<void>; onOpenSharedPage: (path: string) => void; onDirty: (dirty: boolean) => void; onLogout: () => void }) {
+function Workspace({ token, project, projects, onProjectUpdated, busy, projectError, onChooseProject, onCreateProject, onOpenSharedPage, onDirty, onLogout }: { token: string; project: string; projects: ProjectList; onProjectUpdated: (project: {id:string;name:string;description:string})=>void; busy: boolean; projectError: string; onChooseProject: (id: string, fromHistory?:boolean) => boolean; onCreateProject: (id: string, name: string) => Promise<void>; onOpenSharedPage: (path: string) => void; onDirty: (dirty: boolean) => void; onLogout: () => void }) {
   const api = useMemo(() => createApi(token, project), [token, project])
   // Administrative routes reject project parameters. Content reads through this client still
   // inherit dedicated mode on the server, so the agent view labels its activity scope explicitly.
@@ -631,7 +646,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
    */
   function follow(route: Route, term = '') {
     const target = routeHref(route, project, term.trim())
-    if (target !== location.hash) history.pushState(null, '', location.pathname + location.search + target)
+    pushLocation(target)
     show(route, term)
   }
 
@@ -690,24 +705,34 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   //
   // No dependency list: the comparison against the live hash is the guard, and it also keeps this
   // silent when the change came FROM the address bar, so Back never fights the state it just restored.
+  const restoringHistory=useRef(false)
   useEffect(() => {
-    if (location.hash === here) return
-    history.replaceState(null, '', location.pathname + location.search + here)
+    if (restoringHistory.current || location.hash === here) return
+    history.replaceState(history.state, '', location.pathname + location.search + here)
   })
 
   // The address bar is an input too: a reader edits it, and Back and Forward move between the entries a
   // followed reference pushed. Handlers are read through a ref rather than a dependency list, the same
   // way the wiki's hub effects do it, so this subscribes once and still calls the current render's
   // `onChooseProject` -- which consults the unsaved-work state and would otherwise be a stale closure.
-  const latest = useRef({ show, onChooseProject })
-  useEffect(() => { latest.current = { show, onChooseProject } })
+  const latest = useRef({ show, onChooseProject, here, position:historyPosition() })
+  useEffect(() => { if(!restoringHistory.current)latest.current = { show, onChooseProject, here, position:historyPosition() } })
   useEffect(() => {
     const changed = () => {
+      if(restoringHistory.current){restoringHistory.current=false;return}
+      const scope = parseProject(location.hash)
+      if(scope!==undefined && scope!==project){
+        if(!latest.current.onChooseProject(scope,true)){
+          const source=latest.current.position,target=historyPosition()
+          if(source!==null && target!==null && source!==target){
+            restoringHistory.current=true;history.go(source-target)
+          }else history.replaceState(history.state,'',location.pathname+location.search+latest.current.here)
+        }
+        return
+      }
       const route = parseRoute(location.hash)
       if (route) latest.current.show(route, parseTerm(location.hash))
       setLinkNotice(unopenable(location.hash))
-      const scope = parseProject(location.hash)
-      if (scope !== undefined && scope !== project) latest.current.onChooseProject(scope)
     }
     window.addEventListener('hashchange', changed)
     return () => window.removeEventListener('hashchange', changed)
