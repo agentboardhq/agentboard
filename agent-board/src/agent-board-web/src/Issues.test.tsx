@@ -87,3 +87,47 @@ test('linked issue scope stays explicit across lifecycle filters and clears with
  expect((screen.getByRole('checkbox',{name:/Linked milestone 3/}) as HTMLInputElement).checked).toBe(true)
  console.log('Verified: clearing list context retains draft text without writes; a subsequent explicit save still offers the original selected work links.')
 })
+
+
+test('failed issue list reads never claim that no issues match and refresh can recover',async()=>{
+ let reads=0
+ const api=vi.fn(async()=>{if(++reads===1)throw Error('Issue list unavailable');return page([])})
+ render(<Issues {...props} api={api as Api}/>)
+ await screen.findByText('Issue list unavailable')
+ expect(screen.queryByText('No issues match this view.')).toBeNull()
+ fireEvent.click(screen.getByText('Refresh issues'))
+ await screen.findByText('No issues match this view.')
+ expect(api.mock.calls.every(call=>call.length===0||call.length===1)).toBe(true)
+ console.log('Verified: failed issue retrieval remains distinct from a successful empty result and recovers with a read.')
+})
+
+test.each(['create','edit'] as const)('acknowledged issue %s survives repeated detail read failures without another write',async mode=>{
+ let writes=0,failedReads=0
+ const record={...issue,taskIds:[],milestoneIds:[]}
+ const api=vi.fn(async(path:string,init?:RequestInit)=>{
+  if(init){writes++;return {...record,version:3}}
+  if(path==='/ownership/actors')return []
+  if(path.startsWith('/issues?'))return page([record])
+  if(path==='/issues/7'){
+   if(writes&&++failedReads<=2)throw Error('Issue details unavailable')
+   return {issue:record,events:[]}
+  }
+  return []
+ })
+ render(<Issues {...props} api={api as Api} focus={mode==='edit'?{id:7}:undefined}/>)
+ if(mode==='edit')fireEvent.click(await screen.findByRole('button',{name:'Edit issue'}))
+ else {fireEvent.click(screen.getByRole('button',{name:'Report issue'}));fireEvent.change(screen.getByLabelText('Title'),{target:{value:'New report'}});fireEvent.change(screen.getByLabelText('Description'),{target:{value:'Reproduction evidence'}})}
+ fireEvent.click(screen.getByRole('button',{name:'Save issue'}))
+ await screen.findByText('Issue details unavailable')
+ expect(screen.getByText('Issue saved. The latest details could not be loaded.')).toBeTruthy()
+ fireEvent.click(screen.getByText('Retry issue'))
+ await waitFor(()=>expect(failedReads).toBe(2))
+ await screen.findByText('Issue saved. The latest details could not be loaded.')
+ fireEvent.click(screen.getByText('Retry issue'))
+ await screen.findByRole('heading',{name:record.title})
+ expect(screen.getByText('Issue saved.')).toBeTruthy()
+ expect(writes).toBe(1)
+ fireEvent.click(screen.getByRole('button',{name:'Edit issue'}))
+ expect(screen.queryByText('Issue saved.')).toBeNull()
+ console.log('Verified: acknowledged issue '+mode+' remains visible through detail GET retries and is cleared when starting another edit, without replaying the write.')
+})
