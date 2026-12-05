@@ -1693,3 +1693,18 @@ test('connection drafts survive section navigation and guard private-message ent
  try{location.hash='#private';await waitFor(()=>expect(confirm).toHaveBeenCalled());expect((screen.getByLabelText('Reason') as HTMLInputElement).value).toBe('Retained project owner reason')}finally{confirm.mockRestore()}
  console.log('Verified: flat project settings preserve ownership across sections and report unsaved work to the shell guard.')
  })
+
+
+test('project mode review remains retained but non-modal outside Board settings without an instruction draft',async()=>{
+ await open('#settings?in=agentboard')
+ await screen.findByText('Shared test rules')
+ fireEvent.click(screen.getByRole('button',{name:'Project mode settings'}))
+ const value=(screen.getByRole('combobox',{name:'Dedicated project'}) as HTMLSelectElement).options[1].value
+ fireEvent.change(screen.getByRole('combobox',{name:'Dedicated project'}),{target:{value}})
+ fireEvent.click(within(document.querySelector('.sidebar') as HTMLElement).getByRole('button',{name:'Agents'}))
+ await screen.findByRole('heading',{name:'Agents'})
+ expect(screen.queryByRole('dialog',{name:'Project mode'})).toBeNull()
+ fireEvent.click(within(document.querySelector('.sidebar') as HTMLElement).getByRole('button',{name:'Board settings'}))
+ expect((screen.getByRole('combobox',{name:'Dedicated project'}) as HTMLSelectElement).value).toBe(value)
+ console.log('Verified: the shell retains project mode independently of shared instruction drafts and suspends the hidden modal.')
+})
