@@ -504,3 +504,67 @@ test.each(['message','report','credential'])('sign-out prevents follow-up privat
  expect(screen.queryByLabelText('One-time credential')).toBeNull()
  console.log('Verified: sign-out clears the private view and an already-dispatched write triggers no subsequent private reads or displayed result.')
 })
+
+
+test.each(['message','report','credential'])('acknowledged %s remains saved when refresh fails and recovery never repeats the write',async operation=>{
+ let written=false,recover=false,writes=0
+ vi.stubGlobal('fetch',vi.fn(async(url:string,init?:RequestInit)=>{
+ if(init?.method==='POST'){written=true;writes++;return json({id:1,token:'synthetic-noncredential'},201)}
+ if(written&&!recover)return json({title:'Synthetic refresh failure'},503)
+ if(url.endsWith('/me'))return json({principal:'human:a',isAdmin:true})
+ if(url.endsWith('/people'))return json([{principal:'human:b',name:'Bea'}])
+ if(url.endsWith('/conversations'))return json([{id:'b',peer:'human:b',creator:'human:a',accepted:true,blocked:false,muted:false,unread:0}])
+ if(url.includes('/admin/'))return json([])
+ return json({items:[],hasMore:false})
+ }))
+ render(<PrivateMessages initialToken="ack-read-test"/>)
+ await screen.findByRole('button',{name:'My inbox'})
+ if(operation==='credential'){
+ fireEvent.click(screen.getByRole('button',{name:'Administration'}))
+ fireEvent.change(await screen.findByRole('textbox',{name:'Name'}),{target:{value:'Synthetic name'}})
+ fireEvent.click(screen.getByRole('button',{name:'Create human credential'}))
+ }else{
+ fireEvent.click(await screen.findByRole('button',{name:/^Bea/}))
+ if(operation==='report'){
+ fireEvent.click(screen.getByRole('button',{name:'Report'}))
+ fireEvent.change(screen.getByLabelText('Reason, shared with administrators'),{target:{value:'Synthetic reason'}})
+ fireEvent.click(screen.getByRole('button',{name:'Send report'}))
+ }else{
+ fireEvent.change(await screen.findByLabelText('Private message'),{target:{value:'Synthetic message'}})
+ await waitFor(()=>expect((screen.getByRole('button',{name:'Send'}) as HTMLButtonElement).disabled).toBe(false))
+ fireEvent.click(screen.getByRole('button',{name:'Send'}))
+ }
+ }
+ const alert=await screen.findByRole('alert')
+ expect(alert.textContent).toContain('Change saved, but refresh failed.')
+ const retry=screen.getByRole('button',{name:'Retry refresh'})
+ fireEvent.click(retry)
+ await screen.findByText(/Synthetic refresh failure/)
+ expect(writes).toBe(1)
+ recover=true
+ fireEvent.click(screen.getByRole('button',{name:'Retry refresh'}))
+ await waitFor(()=>expect(screen.queryByRole('alert')).toBeNull())
+ expect(screen.getByRole('status').textContent).toBe('Change saved.')
+ expect(writes).toBe(1)
+ if(operation==='credential')expect((screen.getByLabelText('One-time credential') as HTMLInputElement).value).toBe('synthetic-noncredential')
+ console.log('Verified: acknowledged '+operation+' stays saved through failed refresh; explicit recovery reads only and preserves its receipt.')
+})
+
+
+test('inbox recovery never probes a conversation absent from the participant listing',async()=>{
+ let fail=true
+ const paths:string[]=[]
+ history.replaceState(null,'','/#private/unknown')
+ vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
+ paths.push(url)
+ if(url.endsWith('/me'))return json({principal:'human:a',isAdmin:false})
+ if(url.endsWith('/conversations')&&fail)return json({title:'Directory unavailable'},503)
+ return json([])
+ }))
+ render(<PrivateMessages initialToken="recovery-participant-test"/>)
+ await screen.findByRole('alert');fail=false
+ fireEvent.click(screen.getByRole('button',{name:'Retry refresh'}))
+ await screen.findByRole('heading',{name:'Conversation not available'})
+ expect(paths.some(path=>path.includes('/conversations/unknown'))).toBe(false)
+ console.log('Verified: failed inbox recovery reads the directory without probing an unlisted private conversation.')
+})
