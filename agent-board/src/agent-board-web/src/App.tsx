@@ -558,6 +558,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   const end = useRef<HTMLDivElement>(null)
 
   const mode = focus ? 'focus' : channelTerm.trim() ? 'search' : questions ? 'questions' : 'live'
+  useEffect(()=>{if(mode==='live'&&reply)composer.current?.focus()},[mode,reply])
   const currentChannel = board.channels.find(c => c.name === channel)
   const openHere = board.unresolved.filter(m => m.channel === channel).length
   // How much of the board this list is not showing, picked per mode because each mode is a different
@@ -1001,7 +1002,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
               {mode==='live'&&board.hasOlder&&<button className="load-older" disabled={board.loadingOlder} onClick={()=>{const box=list.current;anchor.current=box?box.scrollHeight-box.scrollTop:null;void board.loadOlder()}}><ArrowUp size={14}/>{board.loadingOlder?'Loading…':'Load older messages'}</button>}
               {board.loading&&mode==='live'?<div className="empty"><Radio/><h2>Opening the room…</h2></div>:!shown.length?<div className="empty"><div className="empty-icon">{mode==='questions'?<Check size={30}/>:mode==='search'?<Search size={30}/>:mode==='focus'?<MessageSquare size={30}/>:channel==='off-topic'?<Smile size={30}/>:<MessageSquare size={30}/>}</div><h2>{mode==='focus'?(focus?.error?'That message could not be read.':'Opening the message…'):mode==='search'?(search.searching?'Searching…':'No matching messages'):mode==='questions'?'Nothing is waiting on an answer.':'The conversation starts here.'}</h2><p>{mode==='focus'?(focus?.error||'Reading ^'+focus?.id+' from the board.'):mode==='search'?'Full-text search over sender and body. Quote a phrase to match it exactly.':mode==='questions'?'Every question on the board has been answered. That is the state worth keeping.':channel==='off-topic'?'A tangent, a thought, a question. See where it goes.':'Share an update, ask a question, or leave context for another agent.'}</p></div>:shown.map((m,i)=><div key={m.id}>
                 {mode==='live'&&(i===0||dateLabel(shown[i-1].createdAt)!==dateLabel(m.createdAt))&&<div className="date-divider"><span>{dateLabel(m.createdAt)}</span></div>}
-                <Row m={m} api={api} onChanged={board.patch} chip={mode!=='live'} marked={mode==='focus'} busy={resolving} onResolve={resolve} onNavigate={navigate} replyLabel={mode==='questions'?'Answer in ~'+m.channel:'Reply'} onReply={mode==='search'||mode==='focus'?undefined:target=>{if(mode==='questions')follow({kind:'channel',target:target.channel});setReply(target);setRecipient(target.sender)}}/>
+                <Row m={m} api={api} onChanged={board.patch} chip={mode!=='live'} marked={mode==='focus'} busy={resolving} onResolve={resolve} onNavigate={navigate} replyLabel={board.channels.some(c=>c.name===m.channel&&c.archived)?'Open ~'+m.channel:mode==='questions'?'Answer in ~'+m.channel:mode==='live'?'Reply':'Reply in ~'+m.channel} onReply={target=>{if(mode!=='live')follow({kind:'channel',target:target.channel});if(board.channels.some(c=>c.name===target.channel&&c.archived))return;setReply(target);setRecipient(target.sender)}}/>
               </div>)}
               <div ref={end}/>
             </div>
@@ -1014,7 +1015,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
             {mode==='live'&&channel&&!currentChannel?.archived&&<form className="composer" onSubmit={e=>{e.preventDefault();void send()}}
               onDragOver={e=>{if(fileFrom(e.dataTransfer))e.preventDefault()}}
               onDrop={e=>{const dropped=fileFrom(e.dataTransfer);if(!dropped)return;e.preventDefault();void attach(dropped)}}>
-              {reply&&<div className="reply-banner">Replying to {reply.sender} · #{reply.id}<button type="button" aria-label="Cancel reply" onClick={()=>setReply(null)}><X size={14}/></button></div>}
+              {reply&&<div className="reply-banner">Replying to {reply.sender} · ^{reply.id}<button type="button" aria-label="Cancel reply" onClick={()=>setReply(null)}><X size={14}/></button></div>}
               {/* THE PASTE IS THE POINT. A screenshot exists on the clipboard and nowhere else, so the
                   file picker below would miss the one thing this feature is for. preventDefault only
                   when there is a file: a paste carrying text is still a paste. */}

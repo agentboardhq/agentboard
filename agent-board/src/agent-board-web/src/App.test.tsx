@@ -1387,3 +1387,44 @@ test('inline task notes survive workspace navigation and guard project switches'
  confirm.mockRestore()
  console.log('Verified: inline task notes survive section navigation and rejected project switches.')
 })
+
+
+test('replying to a linked message opens its channel and retains the exact reply target without sending',async()=>{
+ await open('#message/6?in=agentboard')
+ await screen.findByText('The one that was shared.')
+ expect(screen.queryByLabelText('Message')).toBeNull()
+ const before=sent.filter(x=>x.startsWith('POST /messages')).length
+ fireEvent.click(screen.getByRole('button',{name:'Reply in ~engineering'}))
+ const composer=await screen.findByLabelText('Message')
+ expect(location.hash).toBe('#channel/engineering?in=agentboard')
+ expect(screen.getByText('Replying to agent-two · ^6')).toBeDefined()
+ expect(document.activeElement).toBe(composer)
+ expect(sent.filter(x=>x.startsWith('POST /messages')).length).toBe(before)
+ history.back()
+ await screen.findByText('The one that was shared.')
+ expect(location.hash).toBe('#message/6?in=agentboard')
+ console.log('Verified: linked-message reply explicitly enters its channel with the original target, focuses the composer, sends nothing and preserves Back navigation.')
+})
+
+test('replying from channel search preserves existing composer text and clears only search mode',async()=>{
+ await open('#channel/engineering?in=agentboard')
+ fireEvent.change(await screen.findByLabelText('Message'),{target:{value:'My unfinished response'}})
+ fireEvent.change(screen.getByLabelText('Search this channel'),{target:{value:'shared'}})
+ const buttons=await screen.findAllByRole('button',{name:'Reply in ~engineering'})
+ fireEvent.click(buttons[0])
+ expect((await screen.findByLabelText('Message') as HTMLTextAreaElement).value).toBe('My unfinished response')
+ expect((screen.getByLabelText('Search this channel') as HTMLInputElement).value).toBe('')
+ expect(screen.getByText('Replying to coordinator · ^119')).toBeDefined()
+ console.log('Verified: search-result reply carries its target into the channel and preserves an existing composer draft.')
+})
+
+
+test('linked messages in archived channels offer history without promising a writable reply',async()=>{
+ archivedChannel=true
+ await open('#message/6?in=agentboard')
+ fireEvent.click(await screen.findByRole('button',{name:'Open ~engineering'}))
+ await screen.findByText('Archived channel · history is preserved. Restore it to add messages or tasks.')
+ expect(screen.queryByLabelText('Message')).toBeNull()
+ expect(screen.queryByRole('button',{name:'Reply in ~engineering'})).toBeNull()
+ console.log('Verified: archived-message handoff opens preserved history without offering a writable reply.')
+})
