@@ -1103,3 +1103,21 @@ test.each(['people','uploads'])('non-administrators opening %s directly see no a
  expect(screen.queryByRole('button',{name:'Allow uploads'})).toBeNull()
  console.log('Verified: '+destination+' deep links preserve the administrator boundary.')
 })
+
+
+test('inline task notes survive workspace navigation and guard project switches',async()=>{
+ humanCaller={agentId:'agent-two',isAdmin:false}
+ const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
+ await open('#tasks?in=agentboard')
+ fireEvent.change(await screen.findByLabelText('Note for task 27'),{target:{value:'Unfinished completion evidence'}})
+ fireEvent.click(screen.getByRole('button',{name:'Agents'}))
+ await screen.findByRole('heading',{name:'Agents'})
+ fireEvent.click(within(document.querySelector('aside')!).getByRole('button',{name:/^Tasks/}))
+ expect((await screen.findByLabelText('Note for task 27') as HTMLInputElement).value).toBe('Unfinished completion evidence')
+ fireEvent.click(document.querySelector('.project-trigger')!)
+ fireEvent.click(screen.getByRole('option',{name:'demo-project'}))
+ expect(confirm).toHaveBeenCalled()
+ expect((screen.getByLabelText('Note for task 27') as HTMLInputElement).value).toBe('Unfinished completion evidence')
+ confirm.mockRestore()
+ console.log('Verified: inline task notes survive section navigation and rejected project switches.')
+})
