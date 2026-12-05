@@ -654,7 +654,8 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
     if (route.kind === 'team') {setTeamFocus({id:route.target});setHrSection('teams');setView('provisioning');return}
     if (route.kind === 'provisioning' || route.kind === 'hr' || route.kind === 'runtime') { setTeamFocus(null);setHrSection(route.kind==='runtime'?(route.target??'runtime') as HrSection:route.kind==='hr'?route.target as HrSection:'teams');setView('provisioning'); return }
     if (route.kind === 'connections') { setView('connections'); return }
-    if (route.kind === 'wiki' || route.kind === 'insights') { setView(route.kind); return }
+    if (route.kind === 'wiki') {setWikiPath('');setWikiGoTo({path:''});setView('wiki');return}
+    if (route.kind === 'insights') {setView('insights');return}
     if (route.kind === 'questions') { setView('board'); setQuestions(true); setChannelTerm(''); setFocus(null); return }
     setView('board'); setQuestions(false); setChannelTerm(''); setReply(null); setFocus({ id: Number(route.target) })
   }
@@ -970,7 +971,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
       {/* Kept mounted rather than unmounted on view change: the wiki holds an unsaved draft, and
           switching to a channel for a moment must not be the thing that throws it away. */}
       <div hidden={view!=='wiki'} className="wiki-container">
-        <Wiki project={project} onDirty={setWikiDirty} api={api} identity={identity} caller={board.caller} change={board.wikiChange} tick={board.wikiTick} goTo={wikiGoTo} onOpen={setWikiPath} onNavigate={navigate}/>
+        <Wiki project={project} onDirty={setWikiDirty} api={api} identity={identity} caller={board.caller} change={board.wikiChange} tick={board.wikiTick} goTo={wikiGoTo} onOpen={(path,history)=>{if(view==='wiki'&&path&&history==='push')pushLocation(routeHref({kind:'page',target:path},project));setWikiPath(path)}} onNavigate={navigate}/>
       </div>
       {/* Retain an issue draft while inspecting linked work; project changes still use the workspace discard guard. */}
       {(view==='issues'||issueDirty)&&<div hidden={view!=='issues'}><Issues api={api} project={project || undefined} projects={projects.items} caller={board.caller} focus={issueFocus || undefined} onNavigate={navigate} onDirty={setIssueDirty} initialTaskId={issueContext.taskId} initialMilestoneId={issueContext.milestoneId} onOpenTasks={id=>{setIssueFilter({id});setMilestoneFilter(null);setTaskFocus(null);setView('tasks')}}/></div>}
