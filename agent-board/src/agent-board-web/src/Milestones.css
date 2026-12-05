@@ -26,7 +26,7 @@
 /* Match task cards and typography using the board's light/dark theme tokens. */
 .milestones {width:100%;max-width:none;box-sizing:border-box;padding:24px 32px;background:var(--board-surface);color:var(--board-text)}
 .milestones-header {padding-bottom:24px;border-bottom:1px solid var(--board-border)}
-.milestones-header p,.milestones-content p,.milestones-content dl {color:var(--board-muted);font-size:12px;line-height:1.85}
+.milestones-header p,.milestones-content p,.milestones-content dl {color:var(--board-muted);font-size:14px;line-height:1.85}
 .milestones-layout {grid-template-columns:minmax(240px,340px) minmax(0,1fr)}
 .milestone-card {border:1px solid var(--board-border);border-radius:10px;background:var(--board-surface);color:var(--board-text);padding:15px 17px;gap:8px;white-space:normal;overflow-wrap:anywhere}
 .milestone-card strong {font-size:13px;font-weight:600}
@@ -35,9 +35,21 @@
 .milestones-content {min-width:0;border:1px solid var(--board-border);padding:24px;background:var(--board-surface);border-radius:10px}
 .milestones-content h2 {font-size:20px;margin:0;overflow-wrap:anywhere}
 .milestones-content h3 {font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--board-muted);margin-top:24px}
-.milestone-form {font-size:12px}
-.milestone-actions button,.milestones-content button {font-size:11px}
-.milestones-content details {margin-top:24px;padding-top:16px;border-top:1px solid var(--board-border);font-size:12px}
+.milestone-form {font-size:14px}
+.milestone-actions button,.milestones-content button {font-size:14px}
+.milestones-content details {margin-top:24px;padding-top:16px;border-top:1px solid var(--board-border);font-size:14px}
 @media(max-width:850px){.milestones-layout{grid-template-columns:1fr}.milestones{padding:16px}.milestones-content{padding:16px}}
 
 .milestones-header.channel-header {padding:0 0 24px}
+
+.milestone-form label {min-width:0}
+.milestones-content summary {cursor:pointer;min-height:40px}
+.milestones-content summary:focus-visible {outline:3px solid var(--board-accent);outline-offset:3px}
+.milestones-content :is(li,dd) {overflow-wrap:anywhere}
+.milestone-title{flex-wrap:wrap}
+.milestone-form-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+.milestone-form > button{justify-self:start}
+.milestone-task-picker input[type=checkbox]{width:16px;height:16px;flex:0 0 16px}
+.milestones dl{grid-template-columns:max-content minmax(0,1fr)}
+@media(max-width:800px){.milestone-form-row{grid-template-columns:1fr}}
+@media(max-width:600px){.milestones dl{grid-template-columns:1fr}}
