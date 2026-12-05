@@ -37,47 +37,64 @@ export function UploadPermission({ api, principal, label, caller }: {
   const [policy, setPolicy] = useState<IdentityUploadPolicy | null>(null)
   const [choice, setChoice] = useState<IdentityUploadPolicy['mode']>('inherit')
   const [error, setError] = useState('')
+  const [readError, setReadError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [stale, setStale] = useState(false)
   const [busy, setBusy] = useState(false)
   const path = '/uploads/policy/identities/' + encodeURIComponent(principal)
   const canEdit = caller?.isAdmin === true && !caller.agentId
 
   async function load(keepChoice = false) {
-    const loaded = await api<IdentityUploadPolicy>(path)
-    setPolicy(loaded); if (!keepChoice) setChoice(loaded.mode)
-    return loaded
+    setReadError('')
+    try {
+      const loaded = await api<IdentityUploadPolicy>(path)
+      setPolicy(loaded); setStale(false); if (!keepChoice) setChoice(loaded.mode)
+    } catch (e) {
+      setStale(true); setReadError('Current upload permissions could not be loaded. ' + (e as Error).message)
+    }
   }
-  async function run(action: () => Promise<unknown>) {
-    setBusy(true); setError('')
-    try { await action() } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
+  async function refresh() {
+    if (busy) return
+    setBusy(true)
+    try { await load(!!policy) } finally { setBusy(false) }
   }
-  // A refused save re-reads: after a 409 the stored version moved, and the panel must show what is true now
-  // beside the reason, not the value it failed to replace.
-  const save = () => run(async () => {
+  async function save() {
+    if (busy || stale || !policy) return
+    setBusy(true); setError(''); setNotice('')
+    let acknowledged = false
     try {
       const saved = await api<Omit<IdentityUploadPolicy, 'boardState' | 'uploadsAllowed' | 'reason'>>(path,
-        { method: 'PUT', body: JSON.stringify({ expectedVersion: policy!.version, mode: choice }) })
+        { method: 'PUT', body: JSON.stringify({ expectedVersion: policy.version, mode: choice }) })
       if (saved.mode !== choice) throw new Error('The server stored a different setting than the one chosen.')
-      await load()
-    } catch (e) { await load(true).catch(() => undefined); throw e }
-  })
+      acknowledged = true; setNotice('Upload permission saved.')
+      setPolicy({...policy, ...saved})
+    } catch (e) { setError('Could not confirm the upload permission change. ' + (e as Error).message) }
+    // The PUT receipt and effective-policy read are separate facts. Recovery may read again, never replay the write.
+    setStale(true)
+    try { await load(!acknowledged) } finally { setBusy(false) }
+  }
 
-  return <details className="upload-permission" onToggle={e => { if (e.currentTarget.open && !policy && !busy) void run(() => load()) }}>
-    <summary><Upload size={12}/>Uploads
-      {policy && <> · {policy.uploadsAllowed ? 'allowed' : 'refused'}</>}</summary>
+  const content = <>
+    {notice && <p role="status">{notice}</p>}
     {error && <p role="alert">{error}</p>}
+    {readError && <p role="alert">{readError}</p>}
+    {!policy && busy && <p role="status">Loading upload permissions…</p>}
+    {(policy || readError) && <button type="button" disabled={busy} onClick={() => void refresh()}>{policy ? 'Refresh upload permissions' : 'Retry upload permissions'}</button>}
     {policy && <div className="upload-permission-body">
-      <p className={policy.uploadsAllowed ? 'upload-permission-answer' : 'upload-permission-answer refused'}>{answer(policy, label)}</p>
+      {stale ? <p>Current upload permissions are unavailable. Refresh before making another change.</p> : <><p className={policy.uploadsAllowed ? 'upload-permission-answer' : 'upload-permission-answer refused'}>{answer(policy, label)}</p>
       <p className="upload-permission-mode">Its own setting: <strong>{modes[policy.mode]}</strong>
-        {policy.updatedBy && <small> · set by {policy.updatedBy}{policy.updatedAt && <> · {since(policy.updatedAt)}</>}</small>}</p>
+        {policy.updatedBy && <small> · set by {policy.updatedBy}{policy.updatedAt && <> · {since(policy.updatedAt)}</>}</small>}</p></>}
       {canEdit
         ? <form onSubmit={e => { e.preventDefault(); void save() }}>
-          <label>Change to<select value={choice} disabled={busy} onChange={e => setChoice(e.target.value as IdentityUploadPolicy['mode'])}>
+          <label>Change to<select value={choice} disabled={busy} onChange={e => { setChoice(e.target.value as IdentityUploadPolicy['mode']); setNotice('') }}>
             {(Object.keys(modes) as IdentityUploadPolicy['mode'][]).map(m => <option key={m} value={m}>{modes[m]}</option>)}</select></label>
-          <button type="submit" disabled={busy || choice === policy.mode}>Save</button>
+          <button type="submit" disabled={busy || stale || choice === policy.mode}>Save</button>
         </form>
         : <p className="upload-permission-why">{caller?.agentId
           ? 'An agent token can read this but never change it, its own included. An administrator changes it.'
           : 'An administrator changes this.'}</p>}
     </div>}
-  </details>
+  </>
+  const heading = <>Uploads{policy && <> · {stale ? 'unavailable' : policy.uploadsAllowed ? 'allowed' : 'refused'}</>}</>
+  return <details className="upload-permission" onToggle={e => { if (e.currentTarget.open && !policy && !busy) void refresh() }}><summary><Upload size={12}/>{heading}</summary>{content}</details>
 }
