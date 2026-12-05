@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Api } from './api'
 import { newId } from './api'
+import { useDraftReport } from './useDraftReport'
 import './Connections.css'
 
 type Grant = { agent: string; actions: string[]; resources: string[] }
@@ -16,7 +17,7 @@ const providers = ['slack', 'jira', 'teamwork', 'github', 'figma', 'canva', 'ema
 const actions = ['read', 'create', 'update', 'delete']
 const lines = (s: string) => s.split(/[\n,]/).map(x => x.trim()).filter(Boolean)
 
-export function Connections({ api, isAdmin, dedicatedProject }: { api: Api; isAdmin: boolean; dedicatedProject?: string }) {
+export function Connections({ api, isAdmin, dedicatedProject, onDirty }: { api: Api; isAdmin: boolean; dedicatedProject?: string; onDirty?:(dirty:boolean)=>void }) {
   const [rows, setRows] = useState<Connection[]>([])
   const [draft, setDraft] = useState<Draft>(() => ({...fresh(), project: dedicatedProject ?? ''}))
   const [version, setVersion] = useState(0)
@@ -28,6 +29,15 @@ export function Connections({ api, isAdmin, dedicatedProject }: { api: Api; isAd
   const [loading, setLoading] = useState(true)
   const [cursor, setCursor] = useState<string | null>(null)
   const [resourceText, setResourceText] = useState('')
+  const [baseline, setBaseline] = useState(()=>JSON.stringify({draft,resourceText:''}))
+  const dirty=JSON.stringify({draft,resourceText})!==baseline
+  // Retain pending saves as well as edited fields: a hidden editor still owns its server receipt.
+  useDraftReport(dirty||busy,onDirty)
+  function replaceDraft(next:Draft, resources:string) {
+    setDraft(next);setResourceText(resources);setBaseline(JSON.stringify({draft:next,resourceText:resources}))
+  }
+  function mayReplace(){return !busy&&(!dirty||window.confirm('Discard unsaved connection settings?'))}
+
   async function reload(after?: string) {
     const page = await api<{items: Connection[]; hasMore: boolean; nextCursor: string}>('/connections?limit=100' + (after ? '&afterId=' + encodeURIComponent(after) : ''))
     setRows(previous => after ? [...previous, ...page.items] : page.items)
@@ -37,7 +47,7 @@ export function Connections({ api, isAdmin, dedicatedProject }: { api: Api; isAd
     if (!isAdmin) return
     let current = true
     // A token switch must not leave the previous operator's account settings in view.
-    setRows([]); setDraft({...fresh(), project: dedicatedProject ?? ''}); setVersion(0); setResourceText(''); setLoading(true); setError('')
+    setRows([]); replaceDraft({...fresh(), project: dedicatedProject ?? ''},''); setVersion(0); setLoading(true); setError('')
     Promise.all([
       api<{items: Connection[]; hasMore: boolean; nextCursor: string}>('/connections?limit=100'),
       api<{items: {id: string; name: string}[]}>('/projects'),
@@ -51,11 +61,12 @@ export function Connections({ api, isAdmin, dedicatedProject }: { api: Api; isAd
     return () => { current = false }
   }, [api, isAdmin, dedicatedProject])
   if (!isAdmin) return <section className="connections"><h1>Connections</h1><p>Connection settings require workspace administration. Agents receive only their own explicit permissions.</p></section>
-  function edit(row: Connection) {
-    setDraft({...row, grants: row.grants.map(g => ({...g, actions: [...g.actions], resources: [...g.resources]}))})
-    setVersion(row.version); setResourceText(row.resources.join('\n')); setError(''); setNotice('')
+  function edit(row: Connection, acknowledged=false) {
+    if(!acknowledged&&!mayReplace())return
+    replaceDraft({...row, grants: row.grants.map(g => ({...g, actions: [...g.actions], resources: [...g.resources]}))},row.resources.join('\n'))
+    setVersion(row.version); setError(''); setNotice('')
   }
-  function reset() { setDraft({...fresh(), project: dedicatedProject ?? ''}); setVersion(0); setResourceText(''); setError(''); setNotice('') }
+  function reset() { if(!mayReplace())return; replaceDraft({...fresh(), project: dedicatedProject ?? ''},''); setVersion(0); setError(''); setNotice('') }
   function grant(index: number, change: Partial<Grant>) {
     setDraft(previous => ({...previous, grants: previous.grants.map((g, i) => i === index ? {...g, ...change} : g)}))
   }
@@ -68,7 +79,7 @@ export function Connections({ api, isAdmin, dedicatedProject }: { api: Api; isAd
     try {
       const row = await api<Connection>(version ? '/connections/' + draft.id : '/connections',
         { method: version ? 'PUT' : 'POST', body: JSON.stringify(payload) })
-      edit(row)
+      edit(row,true)
       setNotice('Settings saved. Provider execution is not enabled.')
       try { await reload() } catch { setError('Saved, but the list could not refresh. Reload to retrieve current settings.') }
     } catch (e) { setError(String((e as Error).message || e)) }

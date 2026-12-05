@@ -139,6 +139,7 @@ vi.mock('./api', async importOriginal => {
         scope: { project: 'agentboard', visibility: 'shared', excludedMatches: questions ? excludedQuestions : 0 },
       } satisfies MessagePage
     }
+    if (path.startsWith('/connections')) return {items:[],hasMore:false,nextCursor:null}
     if (path.startsWith('/milestones')) return {items:[],hasMore:false,nextCursor:null}
     if (path.startsWith('/ownership/actors')) return []
     if (path.startsWith('/issues')) {
@@ -1139,4 +1140,29 @@ test('private-message entry reviews board draft loss',async()=>{
  expect(location.hash).toBe('#private')
  confirm.mockRestore()
  console.log('Verified: PM entry protects unsaved board work until explicit discard.')
+})
+
+
+test('connection drafts survive section navigation and guard private-message entry',async()=>{
+ const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
+ try{
+  await open('#connections?in=agentboard')
+  const name=await screen.findByLabelText('Name')
+  await waitFor(()=>expect(name.closest('fieldset')!.disabled).toBe(false))
+  fireEvent.change(name,{target:{value:'Unfinished connection'}})
+  location.hash='#agents?in=agentboard'
+  await screen.findByRole('heading',{name:'Agents'})
+  location.hash='#connections?in=agentboard'
+  expect((await screen.findByLabelText('Name') as HTMLInputElement).value).toBe('Unfinished connection')
+  fireEvent.click(document.querySelector('.project-trigger')!)
+  fireEvent.click(within(screen.getByRole('listbox',{name:'Project'})).getByRole('option',{name:'demo-project'}))
+  expect(confirm).toHaveBeenCalled()
+  expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Unfinished connection')
+  confirm.mockClear()
+  location.hash='#private'
+  await waitFor(()=>expect(confirm).toHaveBeenCalled())
+  expect(location.hash).toBe('#connections?in=agentboard')
+  expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Unfinished connection')
+  console.log('Verified: section navigation retains connection drafts and rejected shell navigation keeps them intact.')
+ }finally{confirm.mockRestore()}
 })
