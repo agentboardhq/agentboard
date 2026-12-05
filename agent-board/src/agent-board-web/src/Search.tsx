@@ -25,7 +25,7 @@
 // arrangement most likely to let them drift apart.
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { BookOpen, Flag, FunnelX, Hash, Info, ListChecks, MessageSquare, Search as SearchIcon, X } from 'lucide-react'
+import { BookOpen, Flag, FunnelX, Info, ListChecks, MessageSquare, Search as SearchIcon, X } from 'lucide-react'
 import { since } from './api'
 import type { Api, BoardReference, SearchGroup, SearchHit, SearchResults } from './api'
 import { Referenced } from './references'
@@ -149,7 +149,7 @@ function Hit({ hit, onNavigate }: { hit: SearchHit; onNavigate?: Navigate }) {
     <p className="hit-snippet"><Snippet text={hit.snippet}/></p>
     {/* A page's context IS its path, which is already the token two lines up. Repeating it would fill
         the row with the same string twice and teach a reader to stop reading this line. */}
-    {hit.context && hit.context !== hit.target && <div className="hit-where"><Hash size={11}/>{hit.context}</div>}
+    {hit.context && hit.context !== hit.target && <div className="hit-where">{hit.kind==='task'||hit.kind==='message'?'~':''}{hit.context}</div>}
   </article>
 }
 

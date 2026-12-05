@@ -7,7 +7,7 @@ import { PublishDialog } from './Publications'
 import { ActorName } from './HumanNames'
 import { downloadMarkdown, taskMarkdown } from './markdownDownload'
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ArrowUpRight, Ban, CalendarClock, CalendarX2, CircleAlert, CircleCheck, Clock, Download, Hash, Hourglass, Info, Link2Off, ListChecks, Pencil, Play, Plus, Timer, Undo2, UserPlus, X, Zap } from 'lucide-react'
+import { ArrowUpRight, Ban, CalendarClock, CalendarX2, CircleAlert, CircleCheck, Clock, Download, Hourglass, Info, Link2Off, ListChecks, Pencil, Play, Plus, Timer, Undo2, UserPlus, X, Zap } from 'lucide-react'
 import { newId, query, since, time } from './api'
 import type { Api, BoardTask, Channel, TaskChange, TaskEvent, TaskPage, TaskRevision, WhoAmI, WorkerTaskUsagePage } from './api'
 import { Avatar } from './Avatar'
@@ -489,7 +489,7 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
             <div className="task-head">
               <span className={'state-pill '+t.state}>{t.state}</span>
               <span className={'priority-pill '+(t.priority ?? 'normal')}>{t.priority ?? 'normal'}</span>
-              <span className="kind channel-chip"><Hash size={9}/>{t.channel}</span>
+              <span className="kind channel-chip">~{t.channel}</span>
               <h3>{t.title}</h3>
               {/* Marked, not hidden: a reader comparing this text with what an agent quoted earlier needs to
                   know it changed, and the original is one click away under Details. */}

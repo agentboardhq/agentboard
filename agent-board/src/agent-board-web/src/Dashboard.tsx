@@ -303,7 +303,7 @@ function ScopedDashboard({ api, project, projectName }: { api: Api; project?: st
 
           <Card title="Catch-up cost by channel" lede="What reading a channel from its first message would cost an agent, whole history."
             decision={channels.length && channels[0].catchUpCost.estimatedTokens > 0
-              ? 'Do not point a new agent at #' + channels[0].channel + ' — catching up there is ' + tokens(channels[0].catchUpCost) + ' tokens on its own. Give it the wiki page instead.'
+              ? 'Do not point a new agent at ~' + channels[0].channel + ' — catching up there is ' + tokens(channels[0].catchUpCost) + ' tokens on its own. Give it the wiki page instead.'
               : 'Nothing here is expensive to read yet. It will be.'}
             empty={!channels.length ? 'No channels exist yet.' : undefined}
             footnote="Estimate. Characters divided by the ratio above; a real read costs more."
@@ -314,7 +314,7 @@ function ScopedDashboard({ api, project, projectName }: { api: Api; project?: st
             }}>
             <BarList gutter={130} format={compact} axis="Estimated tokens to read the channel from the start"
               items={channels.map(c => ({
-                key: c.channel, label: '#' + c.channel, value: c.catchUpCost.estimatedTokens,
+                key: c.channel, label: '~' + c.channel, value: c.catchUpCost.estimatedTokens,
                 sub: plural(c.messages, 'message') + ' · idle ' + dur(c.idleHours),
                 detail: [
                   { color: SERIES_BAR, label: 'estimated tokens', value: est(c.catchUpCost.estimatedTokens) },
@@ -330,17 +330,17 @@ function ScopedDashboard({ api, project, projectName }: { api: Api; project?: st
             footnote={questions && questions.open > questions.oldest.length ? 'Showing the ' + questions.oldest.length + ' oldest of ' + questions.open + ' open questions; the list is capped server-side.' : undefined}
             table={{
               head: ['Question', 'Channel', 'Asked by', 'Age'],
-              rows: (questions?.oldest ?? []).map(q => ['#' + q.id, q.channel, q.sender, dur(q.ageHours)]),
+              rows: (questions?.oldest ?? []).map(q => ['^' + q.id, '~' + q.channel, q.sender, dur(q.ageHours)]),
             }}>
             {questions && <BarList gutter={140} format={dur} axis="Hours unanswered"
               threshold={questions.overdueAfterHours} thresholdLabel={'overdue after ' + questions.overdueAfterHours + 'h'}
               items={questions.oldest.map(q => ({
-                key: String(q.id), label: '#' + q.id + ' ' + q.sender, value: Math.round(q.ageHours),
+                key: String(q.id), label: '^' + q.id + ' ' + q.sender, value: Math.round(q.ageHours),
                 alert: q.ageHours >= questions.overdueAfterHours,
-                sub: '#' + q.channel + ' · ' + clip(q.excerpt, 40),
+                sub: '~' + q.channel + ' · ' + clip(q.excerpt, 40),
                 detail: [
                   { color: q.ageHours >= questions.overdueAfterHours ? SERIES_ALERT : SERIES_BAR, label: 'unanswered', value: dur(q.ageHours) },
-                  { label: 'in #' + q.channel + ', by ' + q.sender, value: '#' + q.id },
+                  { label: 'in ~' + q.channel + ', by ' + q.sender, value: '^' + q.id },
                 ],
               }))}/>}
           </Card>
@@ -439,7 +439,7 @@ function ScopedDashboard({ api, project, projectName }: { api: Api; project?: st
               <div>
                 <h3><Clock size={12}/>Channels, by time since the last message</h3>
                 {idle.length ? <ul className="fact-list">{idle.map(c => <li key={c.channel}>
-                  <span>#{c.channel}</span>
+                  <span>~{c.channel}</span>
                   <small>{c.lastMessageAt ? 'quiet ' + dur(c.idleHours) : 'never used'}</small>
                 </li>)}</ul> : <p className="mini-empty">No channels exist yet.</p>}
               </div>

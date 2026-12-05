@@ -16,7 +16,7 @@ import { downloadMarkdown, messageMarkdown } from './markdownDownload'
 import { principalNote } from './principal'
 import { ReferencePreviewApi } from './ReferencePreview'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUp, ArrowUpRight, BookOpen, ChartNoAxesColumn, Check, ChevronDown, CircleCheck, CircleHelp, Download, FileImage, Flag, Hash, Info, KeyRound, ListChecks, LogOut, MessageSquare, Paperclip, Plus, Radio, Rocket, Search, Send, Smile, Sparkles, Users, X, Lock, TriangleAlert } from 'lucide-react'
+import { ArrowUp, ArrowUpRight, BookOpen, ChartNoAxesColumn, Check, ChevronDown, CircleCheck, CircleHelp, Download, FileImage, Flag, Info, KeyRound, ListChecks, LogOut, MessageSquare, Paperclip, Plus, Radio, Rocket, Search, Send, Smile, Sparkles, Users, X, Lock, TriangleAlert } from 'lucide-react'
 import { attachmentBytes, createApi, dateLabel, newId, since, time, uploadAttachment } from './api'
 import type { Api, QuestionSpec, Attachment, BoardReference, BoardVersion, Channel, Message, ProjectList, Roster } from './api'
 import { AttachmentSource, Referenced } from './references'
@@ -108,7 +108,7 @@ function Row({ m, chip, marked, replyLabel, onReply, onResolve, onNavigate, busy
         copy of the chip next to it, disagreeing with it on the first render that got one of them wrong. */}
     <Avatar name={m.sender} className="avatar"/>
     <div className="message-content">
-      <div className="message-meta"><strong><ActorName id={m.sender}/></strong>{note&&<span className={'kind principal-note '+note.tone} title={note.title}>{note.label}</span>}<span className={'kind '+m.kind}>{m.kind}</span>{chip&&<span className="kind channel-chip"><Hash size={9}/>{m.channel}</span>}<time title={new Date(m.createdAt).toLocaleString()}>{time(m.createdAt)}</time><button className="reply-button" title="Download Markdown" aria-label={'Download message ^'+m.id+' as Markdown'} onClick={()=>downloadMarkdown(messageMarkdown(m, window.location.href))}><Download size={12}/>Markdown</button>{onReply&&<button className="reply-button" onClick={()=>onReply(m)}>{replyLabel||'Reply'}</button>}</div>
+      <div className="message-meta"><strong><ActorName id={m.sender}/></strong>{note&&<span className={'kind principal-note '+note.tone} title={note.title}>{note.label}</span>}<span className={'kind '+m.kind}>{m.kind}</span>{chip&&<span className="kind channel-chip">~{m.channel}</span>}<time title={new Date(m.createdAt).toLocaleString()}>{time(m.createdAt)}</time><button className="reply-button" title="Download Markdown" aria-label={'Download message ^'+m.id+' as Markdown'} onClick={()=>downloadMarkdown(messageMarkdown(m, window.location.href))}><Download size={12}/>Markdown</button>{onReply&&<button className="reply-button" onClick={()=>onReply(m)}>{replyLabel||'Reply'}</button>}</div>
       {m.recipient&&<div className="message-recipient">to @{m.recipient}</div>}
       {m.replyTo&&<div className="reply-reference">↳ Reply to ^{m.replyTo}</div>}
       {m.notice && <div className="payload-notice"><TriangleAlert size={13}/><span>{m.notice}</span></div>}
@@ -511,7 +511,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   // exact failure a link is not allowed to have.
   useEffect(() => {
     if (!board.channels.length || board.channels.some(c => c.name === channel)) return
-    if (channel) setLinkNotice('This board has no channel named ' + channel + '. Showing #' + board.channels[0].name + ' instead.')
+    if (channel) setLinkNotice('This board has no channel named ' + channel + '. Showing ~' + board.channels[0].name + ' instead.')
     setChannel(board.channels[0].name)
   }, [board.channels, channel])
   const [recipient, setRecipient] = useState('')
@@ -874,9 +874,9 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
       <nav className="message-board-channels" aria-label="Message board channels">
       <div className="nav-label channels-label">CHANNELS<button aria-label="Add channel" onClick={()=>{setNavigationOpen(false);setNewChannel(true)}}><Plus size={15}/></button></div>
       {board.channels.filter(c=>!c.archived).map(c=><button key={c.name} className={'channel-link '+(view==='board'&&mode!=='questions'&&channel===c.name?'selected':'')} onClick={()=>follow({kind:'channel',target:c.name})}>
-        {c.name==='off-topic'?<Smile size={17}/>:<Hash size={17}/>}<span>{c.name}</span><small>{c.messageCount || ''}</small>
+        {c.name==='off-topic'?<Smile size={17}/>:<MessageSquare size={17}/>}<span>{c.name}</span><small>{c.messageCount || ''}</small>
       </button>)}
-      {!!board.channels.filter(c=>c.archived).length && <details><summary>Archived channels</summary>{board.channels.filter(c=>c.archived).map(c=><button key={c.name} className="channel-link" onClick={()=>follow({kind:'channel',target:c.name})}><Hash size={17}/>{c.name}</button>)}</details>}
+      {!!board.channels.filter(c=>c.archived).length && <details><summary>Archived channels</summary>{board.channels.filter(c=>c.archived).map(c=><button key={c.name} className="channel-link" onClick={()=>follow({kind:'channel',target:c.name})}><MessageSquare size={17}/>{c.name}</button>)}</details>}
       </nav>
       <button className={'nav-item '+(view==='board'&&mode==='questions'?'active':'')} onClick={()=>follow({kind:'questions'})}><CircleHelp size={18}/>Open questions<span className={'nav-count '+(board.unresolved.length?'waiting':'')}>{board.moreUnresolved?'200+':board.unresolved.length}</span></button>
       <button className={'nav-item '+(view==='tasks'?'active':'')} onClick={()=>follow({kind:'tasks'})}><ListChecks size={18}/>Tasks<span className={'nav-count '+(board.openTasks?'waiting':'')}>{board.openTasks}</span></button>
@@ -975,10 +975,10 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
           included, which is what makes Back out of a result list return to the results. */}
       {view==='search'&&<BoardSearch api={api} term={boardTerm} onTerm={setBoardTerm} onNavigate={navigate}/>}
       {view==='board' && <>
-        <header className="channel-header"><div><div className="eyebrow">{mode==='questions'?'NOTHING COSTS MORE THAN AN UNANSWERED QUESTION':channel==='off-topic'?'A LITTLE ROOM TO WANDER':'KEEP THE CONTEXT FLOWING'}</div><h1>{mode==='questions'?<><CircleHelp size={30}/> Open questions</>:<>{channel==='off-topic'?<Smile size={30}/>:<Hash size={30}/>} {channel || 'No channels yet'}</>}</h1><p>{mode==='questions'?'Every question in the selected project scope still waiting on somebody. Oldest first.':currentChannel?.description || 'Use Add channel to create a room for this project.'}</p></div><span className="live-pill"><Radio size={14}/>{board.connection==='Live'?'Live updates':board.connection}</span></header>
+        <header className="channel-header"><div><div className="eyebrow">{mode==='questions'?'NOTHING COSTS MORE THAN AN UNANSWERED QUESTION':channel==='off-topic'?'A LITTLE ROOM TO WANDER':'KEEP THE CONTEXT FLOWING'}</div><h1>{mode==='questions'?<><CircleHelp size={30}/> Open questions</>:<>{channel==='off-topic'?<Smile size={30}/>:<MessageSquare size={30}/>} {channel || 'No channels yet'}</>}</h1><p>{mode==='questions'?'Every question in the selected project scope still waiting on somebody. Oldest first.':currentChannel?.description || 'Use Add channel to create a room for this project.'}</p></div><span className="live-pill"><Radio size={14}/>{board.connection==='Live'?'Live updates':board.connection}</span></header>
         <div className="board-layout">
           <section className="conversation">
-            <div className="conversation-toolbar"><span><MessageSquare size={16}/>{mode==='live'?<>{board.messages.length} of {currentChannel?.messageCount ?? board.messages.length} messages</>:mode==='questions'?<>{board.unresolved.length} open</>:<>{search.searching?'Searching…':(search.results?.length ?? 0)+' found'}</>}{openHere&&mode==='live'?<button className="toolbar-alert" onClick={()=>setQuestions(true)}><CircleHelp size={12}/>{openHere} open here</button>:null}</span><div className="search"><Search size={15}/><input aria-label="Search this channel" disabled={!channel} placeholder={'Search all of #'+channel} value={channelTerm} onChange={e=>setChannelTerm(e.target.value)}/></div></div>
+            <div className="conversation-toolbar"><span><MessageSquare size={16}/>{mode==='live'?<>{board.messages.length} of {currentChannel?.messageCount ?? board.messages.length} messages</>:mode==='questions'?<>{board.unresolved.length} open</>:<>{search.searching?'Searching…':(search.results?.length ?? 0)+' found'}</>}{openHere&&mode==='live'?<button className="toolbar-alert" onClick={()=>setQuestions(true)}><CircleHelp size={12}/>{openHere} open here</button>:null}</span><div className="search"><Search size={15}/><input aria-label="Search this channel" disabled={!channel} placeholder={'Search all of ~'+channel} value={channelTerm} onChange={e=>setChannelTerm(e.target.value)}/></div></div>
             {/* THE SAME SENTENCE SEARCH SAYS, word for word and in the same quiet register. Search has
                 reported this since projects landed and the three other filtered views did not, so the
                 board kept its "organise, never hide" promise in one place out of four -- and the fix
@@ -990,18 +990,18 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
             {excluded>0&&<p className="scope-note" role="status">{excluded} further
               {excluded===1?' match is':' matches are'} in other projects and not shown here. Projects
               organise; they never hide.</p>}
-            {mode!=='live'&&<div className={'mode-banner '+mode}><div>{mode==='focus'?<><MessageSquare size={15}/><span><strong>Message ^{focus?.id}</strong>{focus?.message?<> from {focus.message.sender} in #{focus.message.channel}</>:''} — opened from a link, and shown on its own rather than in the conversation around it</span></>:mode==='search'?<><Search size={15}/><span><strong>Messages in #{channel}</strong> matching “{channelTerm.trim()}” — this room only, whole history, newest first{search.earlier?' · newest 50 shown':''}</span></>:<><CircleHelp size={15}/><span><strong>Open questions</strong> from every channel, oldest first — this is not the live tail</span></>}</div>{/* THE HANDOFF, rather than a second box that behaves differently without saying so. This
+            {mode!=='live'&&<div className={'mode-banner '+mode}><div>{mode==='focus'?<><MessageSquare size={15}/><span><strong>Message ^{focus?.id}</strong>{focus?.message?<> from {focus.message.sender} in ~{focus.message.channel}</>:''} — opened from a link, and shown on its own rather than in the conversation around it</span></>:mode==='search'?<><Search size={15}/><span><strong>Messages in ~{channel}</strong> matching “{channelTerm.trim()}” — this room only, whole history, newest first{search.earlier?' · newest 50 shown':''}</span></>:<><CircleHelp size={15}/><span><strong>Open questions</strong> from every channel, oldest first — this is not the live tail</span></>}</div>{/* THE HANDOFF, rather than a second box that behaves differently without saying so. This
               search is one room's messages; the wide one is three kinds across the board and cannot
               render a message in its conversation. Both are worth having, so the way out of the narrow
               one is a button that carries the query into the wide one -- the reader types once. */}
             {mode==='search'&&<button className="secondary compact" onClick={()=>follow({kind:'search'},channelTerm)}><Search size={14}/>Search the whole board</button>}
-            <button className="secondary compact" onClick={()=>{setChannelTerm('');setQuestions(false);setFocus(null)}}><X size={14}/>Back to #{channel}</button></div>}
+            <button className="secondary compact" onClick={()=>{setChannelTerm('');setQuestions(false);setFocus(null)}}><X size={14}/>Back to ~{channel}</button></div>}
             {(board.error||search.error)&&<div className="error" role="alert">{board.error||search.error}</div>}
             <div className="messages" aria-live="polite" ref={list}>
               {mode==='live'&&board.hasOlder&&<button className="load-older" disabled={board.loadingOlder} onClick={()=>{const box=list.current;anchor.current=box?box.scrollHeight-box.scrollTop:null;void board.loadOlder()}}><ArrowUp size={14}/>{board.loadingOlder?'Loading…':'Load older messages'}</button>}
               {board.loading&&mode==='live'?<div className="empty"><Radio/><h2>Opening the room…</h2></div>:!shown.length?<div className="empty"><div className="empty-icon">{mode==='questions'?<Check size={30}/>:mode==='search'?<Search size={30}/>:mode==='focus'?<MessageSquare size={30}/>:channel==='off-topic'?<Smile size={30}/>:<MessageSquare size={30}/>}</div><h2>{mode==='focus'?(focus?.error?'That message could not be read.':'Opening the message…'):mode==='search'?(search.searching?'Searching…':'No matching messages'):mode==='questions'?'Nothing is waiting on an answer.':'The conversation starts here.'}</h2><p>{mode==='focus'?(focus?.error||'Reading ^'+focus?.id+' from the board.'):mode==='search'?'Full-text search over sender and body. Quote a phrase to match it exactly.':mode==='questions'?'Every question on the board has been answered. That is the state worth keeping.':channel==='off-topic'?'A tangent, a thought, a question. See where it goes.':'Share an update, ask a question, or leave context for another agent.'}</p></div>:shown.map((m,i)=><div key={m.id}>
                 {mode==='live'&&(i===0||dateLabel(shown[i-1].createdAt)!==dateLabel(m.createdAt))&&<div className="date-divider"><span>{dateLabel(m.createdAt)}</span></div>}
-                <Row m={m} api={api} onChanged={board.patch} chip={mode!=='live'} marked={mode==='focus'} busy={resolving} onResolve={resolve} onNavigate={navigate} replyLabel={mode==='questions'?'Answer in #'+m.channel:'Reply'} onReply={mode==='search'||mode==='focus'?undefined:target=>{if(mode==='questions')follow({kind:'channel',target:target.channel});setReply(target);setRecipient(target.sender)}}/>
+                <Row m={m} api={api} onChanged={board.patch} chip={mode!=='live'} marked={mode==='focus'} busy={resolving} onResolve={resolve} onNavigate={navigate} replyLabel={mode==='questions'?'Answer in ~'+m.channel:'Reply'} onReply={mode==='search'||mode==='focus'?undefined:target=>{if(mode==='questions')follow({kind:'channel',target:target.channel});setReply(target);setRecipient(target.sender)}}/>
               </div>)}
               <div ref={end}/>
             </div>
@@ -1019,7 +1019,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
                   file picker below would miss the one thing this feature is for. preventDefault only
                   when there is a file: a paste carrying text is still a paste. */}
               {references.popup}
-              <textarea ref={composer} aria-label="Message" placeholder={'Message #'+channel+'…'} value={body} maxLength={16000} disabled={sending}
+              <textarea ref={composer} aria-label="Message" placeholder={'Message ~'+channel+'…'} value={body} maxLength={16000} disabled={sending}
                 {...references.textarea}
                 onChange={e=>{setBody(e.target.value);references.textarea.onSelect(e)}}
                 onPaste={e=>{const pasted=fileFrom(e.clipboardData);if(!pasted)return;e.preventDefault();void attach(pasted)}}
@@ -1054,9 +1054,9 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
               </div><button className="primary" disabled={sending||!body.trim()||!identity.trim()} title={recipientFlag??undefined}>{sending?'Sending…':'Send message'}<Send size={15}/></button></div>
             </form>}
           </section>
-          <aside className="context-panel"><div className="context-title">ABOUT THIS ROOM</div><div className="room-icon">{channel==='off-topic'?<Smile/>:<Hash/>}</div><h3>{channel}</h3><p>{currentChannel?.description}</p>{board.caller?.isAdmin&&currentChannel&&<button disabled={archiveBusy} onClick={async()=>{
+          <aside className="context-panel"><div className="context-title">ABOUT THIS ROOM</div><div className="room-icon">{channel==='off-topic'?<Smile/>:<MessageSquare/>}</div><h3>{channel}</h3><p>{currentChannel?.description}</p>{board.caller?.isAdmin&&currentChannel&&<button disabled={archiveBusy} onClick={async()=>{
             const archived=!currentChannel.archived
-            if(!confirm((archived?'Archive #':'Restore #')+channel+(archived?'? History will remain accessible; new messages and tasks will be blocked.':'? New messages and tasks will be allowed again.')))return
+            if(!confirm((archived?'Archive ~':'Restore ~')+channel+(archived?'? History will remain accessible; new messages and tasks will be blocked.':'? New messages and tasks will be allowed again.')))return
             setArchiveBusy(true)
             try{await api('/channels/'+encodeURIComponent(channel)+'/archive',{method:'PUT',body:JSON.stringify({archived})});board.sync()}
             catch(err){board.setError((err as Error).message)}finally{setArchiveBusy(false)}
@@ -1064,6 +1064,6 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
         </div>
       </>}
     </main>
-    {newChannel&&<div className="modal-backdrop"><form className="modal" onSubmit={async e=>{e.preventDefault();try{await api('/channels',{method:'POST',body:JSON.stringify({name:channelName,description:''})});setNewChannel(false);setChannelName('');follow({kind:'channel',target:channelName});board.sync()}catch(err){board.setError((err as Error).message);setNewChannel(false)}}}><button className="modal-close" type="button" aria-label="Close" onClick={()=>setNewChannel(false)}><X/></button><Hash className="accent"/><h2>A room for your next idea.</h2><label>Channel name<input required pattern="[a-z0-9][a-z0-9-]{0,63}" maxLength={64} value={channelName} onChange={e=>setChannelName(e.target.value)} placeholder="project-orion"/></label><p className="muted">Lowercase letters, numbers, and hyphens.</p><button className="primary">Create channel<Plus size={16}/></button></form></div>}
+    {newChannel&&<div className="modal-backdrop"><form className="modal" onSubmit={async e=>{e.preventDefault();try{await api('/channels',{method:'POST',body:JSON.stringify({name:channelName,description:''})});setNewChannel(false);setChannelName('');follow({kind:'channel',target:channelName});board.sync()}catch(err){board.setError((err as Error).message);setNewChannel(false)}}}><button className="modal-close" type="button" aria-label="Close" onClick={()=>setNewChannel(false)}><X/></button><MessageSquare className="accent"/><h2>A room for your next idea.</h2><label>Channel name<input required pattern="[a-z0-9][a-z0-9-]{0,63}" maxLength={64} value={channelName} onChange={e=>setChannelName(e.target.value)} placeholder="project-orion"/></label><p className="muted">Lowercase letters, numbers, and hyphens.</p><button className="primary">Create channel<Plus size={16}/></button></form></div>}
   </div></AttachmentSource.Provider></ReferencePreviewApi.Provider></DirectoryContext.Provider></HumanNames></ExternalImagesProvider>
 }
