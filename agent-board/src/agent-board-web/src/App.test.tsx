@@ -1565,3 +1565,16 @@ for(const [kind,source,param] of [['tasks','milestone','milestoneId'],['issues',
   console.log('Verified: a direct related-work URL loads the named context rather than silently falling back to an unfiltered list.')
  })
 }
+
+
+test('clearing linked issue scope updates the address without discarding the report draft',async()=>{
+ await open('#issues?linked=task%2F26&in=agentboard')
+ await screen.findByRole('region',{name:'Linked issue filter'})
+ fireEvent.click(screen.getByRole('button',{name:'Report issue'}))
+ fireEvent.change(screen.getByLabelText('Title'),{target:{value:'Keep this report'}})
+ fireEvent.click(screen.getByRole('button',{name:'Clear linked-work filter'}))
+ await waitFor(()=>expect(parseRoute(location.hash)).toEqual({kind:'issues'}))
+ expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Keep this report')
+ expect(screen.queryByRole('region',{name:'Linked issue filter'})).toBeNull()
+ console.log('Verified: clearing linked scope updates the shareable address and keeps the open issue report.')
+})
