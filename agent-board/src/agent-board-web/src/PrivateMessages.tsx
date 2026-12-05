@@ -25,23 +25,26 @@ function standing(c:Conversation,me:string){const s:string[]=[]
 export function PrivateMessages({initialToken='',returnHref='#',onDirty}:{initialToken?:string;returnHref?:string;onDirty?:(dirty:boolean)=>void}) {
  const [token,setToken]=useState(initialToken),[entry,setEntry]=useState(''),[error,setError]=useState('')
  const [identity,setIdentity]=useState<Identity|null>(null),[busy,setBusy]=useState(false)
- const [adminView,setAdminView]=useState(false),[checking,setChecking]=useState(!!initialToken)
- const [inboxDirty,setInboxDirty]=useState(false)
- useDraftReport(inboxDirty||!!entry||busy,onDirty)
+ const [adminView,setAdminView]=useState(false),[adminOpened,setAdminOpened]=useState(false),[checking,setChecking]=useState(!!initialToken)
+ const [inboxDirty,setInboxDirty]=useState(false),[adminDirty,setAdminDirty]=useState(false)
+ useDraftReport(inboxDirty||adminDirty||!!entry||busy,onDirty)
  const api=useMemo(()=>createApi(token),[token])
  useEffect(()=>{let live=true;setIdentity(null);setChecking(!!token);setError('');if(token)api<Identity>('/pm/me').then(x=>{if(live)setIdentity(x)}).catch(e=>{if(live)setError(e.message)}).finally(()=>{if(live)setChecking(false)});return()=>{live=false}},[api,token])
  return <main className="pm-shell"><header className="pm-header"><div><a className="pm-back" href={returnHref}><ArrowLeft size={16}/>Back to board</a><h1><LockKeyhole size={25}/>Private messages</h1></div><ThemePicker/></header>
  <p className="pm-intro">One-to-one human conversations and human-approved agent replies. Private messages are separate from public board routing.</p>
  {checking?<p className="pm-empty" role="status">Checking your private-message access…</p>:!identity?<form className="pm-signin" onSubmit={async e=>{e.preventDefault();setBusy(true);setError('');try{const x=await createApi(entry.trim())<Identity>('/pm/me');setToken(entry.trim());setIdentity(x);setEntry('')}catch(e){setError((e as Error).message)}finally{setBusy(false)}}}>
  <h2>Open your private inbox</h2><p>Have an email and password account? <a href="#">Sign in to the board</a>, then open Private messages. Use this form if you were given a separate personal PM token.</p><label>Personal PM token (or operator token for administration)<input type="password" autoComplete="off" required value={entry} onChange={e=>setEntry(e.target.value)}/></label><button disabled={busy}>Sign in</button></form>:
- <><div className="pm-identity"><p>Signed in as {identity.principal??'operator (administration only)'} <button onClick={()=>{setToken('');setIdentity(null);setAdminView(false);setError('')
+ <><div className="pm-identity"><p>Signed in as {identity.principal??'operator (administration only)'} <button onClick={()=>{setToken('');setIdentity(null);setAdminView(false);setAdminOpened(false);setError('')
   // Tidies the CURRENT address only. Conversations opened earlier are still in this tab's history, and nothing
   // here can or should erase browser history. What keeps their content back is authorization: a signed-out page
   // mounts no inbox and fetches nothing, whatever conversation id the address holds. This ends the PM session of
   // this page, not the board sign-in, which a page opened later in this browser picks up again.
   if(conversationFromHash(location.hash))history.replaceState(null,'',location.pathname+location.search+hashForConversation(''))}}>Sign out of PM</button></p></div>
- {identity.isAdmin&&identity.principal&&<nav aria-label="Private messaging view"><button aria-pressed={!adminView} onClick={()=>setAdminView(false)}>My inbox</button><button aria-pressed={adminView} onClick={()=>setAdminView(true)}>Administration</button></nav>}
- {identity.isAdmin&&(adminView||!identity.principal)?<PrivateAdmin api={api} onDirty={setInboxDirty}/>:<Inbox key={identity.principal} api={api} principal={identity.principal!} onDirty={setInboxDirty}/>}</>}
+ {identity.isAdmin&&identity.principal&&<nav aria-label="Private messaging view"><button aria-pressed={!adminView} onClick={()=>setAdminView(false)}>My inbox</button><button aria-pressed={adminView} onClick={()=>{setAdminOpened(true);setAdminView(true)}}>Administration</button></nav>}
+ {/* Keep visited views mounted so switching tabs cannot discard drafts or detach an in-flight acknowledgement.
+     Separate dirty reports prevent a clean visible view from masking work retained in the other one. */}
+ {identity.principal&&<div hidden={adminView}><Inbox key={identity.principal} api={api} principal={identity.principal} onDirty={setInboxDirty}/></div>}
+ {identity.isAdmin&&(!identity.principal||adminOpened)&&<div hidden={!!identity.principal&&!adminView}><PrivateAdmin key={identity.principal??'operator'} api={api} onDirty={setAdminDirty}/></div>}</>}
  {error&&<p role="alert">{error}</p>}
  <footer>No end-to-end encryption. Server/database operators can access stored data. A separate PM token is kept only in this view’s memory. Board sign-in follows your browser sign-in preference. No attachments, forwarding, public previews or automatic worker dispatch.</footer></main>
 }
