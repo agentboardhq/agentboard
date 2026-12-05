@@ -29,13 +29,14 @@ test('preview sends exactly the named items and shows every file and what was le
     return []
   }) as unknown as Parameters<typeof PublishDialog>[0]['api']
   render(<PublishDialog api={api} channel="engineering" channels={[]} onClose={() => {}}/>)
+  expect(screen.getByText('Download a ZIP of Markdown files to your device. This does not write to a repository or publish anything online.')).toBeTruthy()
   expect(screen.queryByRole('button', { name: /Download/ })).toBeNull()
-  fireEvent.change(screen.getByLabelText('Items to publish'), { target: { value: '#42 #43 ^7' } })
+  fireEvent.change(screen.getByLabelText('Items to export'), { target: { value: '#42 #43 ^7' } })
   fireEvent.click(screen.getByLabelText('Include replies'))
   fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
-  await waitFor(() => expect(screen.getByRole('list', { name: 'Files in this publication' })).toBeTruthy())
+  await waitFor(() => expect(screen.getByRole('list', { name: 'Files in this export' })).toBeTruthy())
   expect(sent).toEqual([{ tasks: [42, 43], messages: [7], pages: [], threads: true }])
-  expect(screen.getByRole('list', { name: 'Files in this publication' }).textContent).toContain('tasks/task-42.md')
+  expect(screen.getByRole('list', { name: 'Files in this export' }).textContent).toContain('tasks/task-42.md')
   expect(screen.getByRole('list', { name: 'Not included' }).textContent).toContain('task 43: no such task')
   fireEvent.click(screen.getByRole('button', { name: 'tasks/task-42.md' }))
   expect(screen.getByLabelText('Contents of tasks/task-42.md').textContent).toContain('board_kind: task')
@@ -72,13 +73,13 @@ test('a preview that answers after the selection changed is dropped, so the down
     ? new Promise<Collection>(resolve => { pending.push(resolve) })
     : Promise.resolve([])) as unknown as Parameters<typeof PublishDialog>[0]['api']
   render(<PublishDialog api={api} channel="engineering" channels={[]} onClose={() => {}}/>)
-  fireEvent.change(screen.getByLabelText('Items to publish'), { target: { value: '#42' } })
+  fireEvent.change(screen.getByLabelText('Items to export'), { target: { value: '#42' } })
   fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
   await waitFor(() => expect(pending).toHaveLength(1))
-  fireEvent.change(screen.getByLabelText('Items to publish'), { target: { value: '#43' } })
+  fireEvent.change(screen.getByLabelText('Items to export'), { target: { value: '#43' } })
   pending[0](collection)
   await new Promise(resolve => setTimeout(resolve, 0))
-  expect(screen.queryByRole('list', { name: 'Files in this publication' })).toBeNull()
+  expect(screen.queryByRole('list', { name: 'Files in this export' })).toBeNull()
   expect(screen.queryByRole('button', { name: /Download/ })).toBeNull()
   // The reader is not stuck behind the dropped request: a preview of the new selection works at once.
   fireEvent.click(screen.getByRole('button', { name: 'Preview' }))
@@ -94,11 +95,11 @@ test('publication review uses the modal top layer, supports Escape and restores 
   const close = vi.fn()
   const api = vi.fn().mockResolvedValue([]) as unknown as Parameters<typeof PublishDialog>[0]['api']
   const view = render(<PublishDialog api={api} channel="engineering" channels={[]} onClose={close}/>)
-  const dialog = screen.getByRole('dialog', {name:'Publish to a repository'}) as HTMLDialogElement
+  const dialog = screen.getByRole('dialog', {name:'Export for a repository'}) as HTMLDialogElement
   expect(dialog.tagName).toBe('DIALOG'); expect(dialog.open).toBe(true)
   fireEvent(dialog, new Event('cancel', {cancelable:true}))
   expect(close).toHaveBeenCalledTimes(1)
-  screen.getByRole('button', {name:'Close publishing'}).focus()
+  screen.getByRole('button', {name:'Close export'}).focus()
   view.unmount()
   expect(document.activeElement).toBe(opener)
   opener.remove()

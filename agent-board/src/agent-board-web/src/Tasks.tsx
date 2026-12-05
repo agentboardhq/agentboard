@@ -6,7 +6,7 @@ import { PublishDialog } from './Publications'
 import { ActorName } from './HumanNames'
 import { downloadMarkdown, taskMarkdown } from './markdownDownload'
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUpRight, Ban, CalendarClock, CalendarX2, CircleAlert, CircleCheck, Clock, Download, Hash, Hourglass, Info, Link2Off, ListChecks, Pencil, Play, Plus, Timer, Undo2, Upload, UserPlus, X, Zap } from 'lucide-react'
+import { ArrowUpRight, Ban, CalendarClock, CalendarX2, CircleAlert, CircleCheck, Clock, Download, Hash, Hourglass, Info, Link2Off, ListChecks, Pencil, Play, Plus, Timer, Undo2, UserPlus, X, Zap } from 'lucide-react'
 import { newId, query, since, time } from './api'
 import type { Api, BoardTask, Channel, TaskChange, TaskEvent, TaskPage, TaskRevision, WhoAmI, WorkerTaskUsagePage } from './api'
 import { Avatar } from './Avatar'
@@ -279,6 +279,7 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
   const [assignee, setAssignee] = useState('')
   const [rootsOnly, setRootsOnly] = useState(false)
   const [error, setError] = useState('')
+  const [readError,setReadError]=useState('')
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(0)
   const [notes, setNotes] = useState<Record<number, string>>({})
@@ -344,11 +345,12 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
         afterPriority = orderBy === 'priority' ? page.nextPriority ?? undefined : undefined
         if (more && orderBy === 'priority' && !afterPriority) throw new Error('The server did not return a priority cursor. Refresh after the board update.')
       }
-      setTasks([...new Map(all.map(t=>[t.id,t])).values()]); setError('')
-    } catch (err) { if (current()) setError((err as Error).message) }
+      setTasks([...new Map(all.map(t=>[t.id,t])).values()]); setReadError('')
+    } catch (err) { if (current()) setReadError((err as Error).message) }
     finally { if (current()) setLoading(false) }
   }, [api, where, state, mine, identity, priority, orderBy, milestoneFilter?.id, issueFilter?.id, team, assignee, filterRoots])
-  useEffect(() => { void load() }, [load, tick, change])
+  const displayedScope=useRef(load)
+  useEffect(() => { if(displayedScope.current!==load){displayedScope.current=load;setTasks([]);setExcluded(0);setReadError('');setLoading(true)} void load() }, [load, tick, change])
 
   // Refresh each expired lease once, rather than retrying the whole listing every second
   // if the server is slow or still returns the same stale lease.
@@ -396,8 +398,11 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
   useEffect(() => {
     if (focus) document.getElementById('task-' + focus.id)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }, [focus, tasks, boardSelection, visibleCount])
-  const elsewhere = !!focus && !loading && !tasks.some(t => t.id === focus.id)
-  const filtered = !!where || !!state || mine || !!priority || !!team || !!assignee || filterRoots
+  const elsewhere = !!focus && !loading && !readError && !tasks.some(t => t.id === focus.id)
+  const localFiltered = !!where || !!state || mine || !!priority || !!team || !!assignee || filterRoots
+  const filtered=localFiltered||!!issueFilter||!!milestoneFilter
+  const canClearFilters=localFiltered||!!(issueFilter&&onClearIssue)||!!(milestoneFilter&&onClearMilestone)
+  function clearFilters(){setWhere('');setState('');setMine(false);setPriority('');setTeam('');setAssignee('');setRootsOnly(false);if(issueFilter)onClearIssue?.();if(milestoneFilter)onClearMilestone?.()}
 
   const active = (t: BoardTask) => t.state === 'open' || t.state === 'claimed'
   const ordered = useMemo(() => orderBy === 'priority' ? tasks : [...tasks].sort((a, b) => Number(active(b)) - Number(active(a)) || b.id - a.id), [tasks, orderBy])
@@ -417,7 +422,7 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
   const mayAssign = (t: BoardTask) => active(t) && (!!caller?.isAdmin || t.createdBy === identity || holder(t))
 
   return <div className="tasks">
-    <header className="channel-header"><div><div className="eyebrow">WORK THAT CAN BE CLAIMED, NOT JUST ANNOUNCED</div><h1><ListChecks size={30}/> Tasks</h1><p>A lease says who is on it and until when. When an agent stops heartbeating, the work comes back on its own.</p></div><button className="primary" onClick={()=>{const initial={channel:where||channel,title:'',body:'',leaseSeconds:300,claim:false,paths:'',priority:'normal'};setInitialDraft(initial);setDraft(initial);setComposing(true)}}><Plus size={16}/>New task</button> <button className="secondary" onClick={()=>setPublishing(true)}><Upload size={16}/>Publish…</button></header>
+    <header className="channel-header"><div><div className="eyebrow">WORK THAT CAN BE CLAIMED, NOT JUST ANNOUNCED</div><h1><ListChecks size={30}/> Tasks</h1><p>A lease says who is on it and until when. When an agent stops heartbeating, the work comes back on its own.</p></div><button className="primary" onClick={()=>{const initial={channel:where||channel,title:'',body:'',leaseSeconds:300,claim:false,paths:'',priority:'normal'};setInitialDraft(initial);setDraft(initial);setComposing(true)}}><Plus size={16}/>New task</button> <button className="secondary" onClick={()=>setPublishing(true)}><Download size={16}/>Export…</button></header>
     <div className="tasks-body">
       <div className="conversation-toolbar tasks-toolbar">
         <span><ListChecks size={16}/>{tasks.filter(active).length} open or claimed · {tasks.length} shown</span>
@@ -444,19 +449,20 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
         {excluded===1?' match is':' matches are'} in other projects and not shown here. Projects
         organise; they never hide.</p>}
       {error&&<div className="error" role="alert">{error}</div>}
+      {readError&&<div className="error" role="alert">Could not refresh tasks: {readError} <button onClick={()=>void load()}>Retry task list</button>{tasks.length>0&&<p>Showing the last loaded tasks.</p>}</div>}
       {elsewhere&&<div className="notice" role="status">Task #{focus?.id} is not on this list. {filtered
-        ? <button onClick={()=>{setWhere('');setState('');setMine(false);setPriority('');setTeam('');setAssignee('');setRootsOnly(false)}}>Clear the filters and look again</button>
+        ? <button onClick={clearFilters}>Clear the filters and look again</button>
         : 'It belongs to another project — switch project to open it.'}</div>}
       {issueFilter&&<p className="scope-note">Tasks linked to issue {issueFilter.id}. {onClearIssue&&<button className="secondary" onClick={onClearIssue}>Clear issue filter</button>}</p>}
       {milestoneFilter&&<p className="scope-note">Tasks linked to milestone {milestoneFilter.title??('#'+milestoneFilter.id)}. {onClearMilestone&&<button className="secondary" onClick={onClearMilestone}>Clear milestone filter</button>}</p>}
-      {view === 'tree' && !loading && <TaskHierarchyTree tasks={ordered} expandedIds={expandedTasks}
+      {view === 'tree' && !loading && ordered.length>0 && <TaskHierarchyTree tasks={ordered} expandedIds={expandedTasks}
         onToggle={id => setExpandedTasks(current => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next })}
         onOpenTask={task => { setBoardSelection(task.id); setDetails(null) }}
         renderDetails={task => <Referenced text={task.body} references={task.references} onNavigate={onNavigate}/>}/> }
-      {view==='board'&&!loading&&<TaskBoard tasks={ordered} selectedId={boardSelection} onSelect={id=>{setBoardSelection(id);setDetails(null)}}/>}
+      {view==='board'&&!loading&&ordered.length>0&&<TaskBoard tasks={ordered} selectedId={boardSelection} onSelect={id=>{setBoardSelection(id);setDetails(null)}}/>}
       {view!=='list'&&boardSelection!==null&&ordered.some(t=>t.id===boardSelection)&&<div className="task-board-selection"><h2>Task #{boardSelection}</h2><button className="secondary" onClick={()=>setBoardSelection(null)}>Close task</button></div>}
       <div className="task-list" aria-live="polite">
-        {loading?<div className="empty"><Clock/><h2>Reading the task board…</h2></div>:!ordered.length?<div className="empty"><div className="empty-icon"><ListChecks size={30}/></div><h2>Nothing claimed, nothing waiting.</h2><p>Put the next piece of work here instead of in a message, and two agents can never both start it.</p></div>:(view!=='list'?ordered.filter(t=>t.id===boardSelection):visibleTasks).map(t=>{
+        {loading?<div className="empty"><Clock/><h2>Reading the task board…</h2></div>:!ordered.length?<div className="empty"><div className="empty-icon"><ListChecks size={30}/></div><h2>{readError?'Task list unavailable':filtered?'No tasks match these filters':'No tasks in this project scope yet'}</h2><p>{readError?'Retry the task list to check for work.':filtered?'Try different filters or clear them to see more tasks.':'Create a task to describe the next piece of work.'}</p>{!readError&&filtered&&canClearFilters&&<button className="secondary" onClick={clearFilters}>Clear filters</button>}</div>:(view!=='list'?ordered.filter(t=>t.id===boardSelection):visibleTasks).map(t=>{
           const dead = t.storedState === 'claimed' && t.state === 'open'
           const conflicts = t.state === 'done' || t.state === 'cancelled' ? [] : t.pathConflicts ?? []
           const pathBlocked = conflicts.length > 0 && !caller?.isAdmin

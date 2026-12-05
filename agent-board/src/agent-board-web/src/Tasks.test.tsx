@@ -928,3 +928,34 @@ test('assignment lease changes still require discard after clearing the recipien
  confirm.mockRestore()
  console.log('Verified: a lease-only assignment edit cannot be silently discarded.')
 })
+
+test('task empty states distinguish no work from filtered results and failed reads',async()=>{
+ let fail=false
+ const read=vi.fn(async()=>{if(fail)throw new Error('Offline');return {items:[],hasMore:false,nextCursor:0}}) as Parameters<typeof Tasks>[0]['api']
+ render(<Tasks api={read} identity={ME} caller={{agentId:ME,isAdmin:false}} channels={channels} channel="engineering" change={null} tick={0}/>)
+ await screen.findByRole('heading',{name:'No tasks in this project scope yet'})
+ expect(screen.queryByRole('button',{name:'Clear filters'})).toBeNull()
+ fireEvent.change(screen.getByLabelText('Filter by state'),{target:{value:'done'}})
+ await screen.findByRole('heading',{name:'No tasks match these filters'})
+ fireEvent.click(screen.getByRole('button',{name:'Clear filters'}))
+ await screen.findByRole('heading',{name:'No tasks in this project scope yet'})
+ expect((screen.getByLabelText('Filter by state') as HTMLSelectElement).value).toBe('')
+ fail=true
+ fireEvent.change(screen.getByLabelText('Filter by priority'),{target:{value:'high'}})
+ await screen.findByRole('heading',{name:'Task list unavailable'})
+ expect(screen.queryByRole('heading',{name:'No tasks match these filters'})).toBeNull()
+ fail=false
+ fireEvent.click(screen.getByRole('button',{name:'Retry task list'}))
+ await screen.findByRole('heading',{name:'No tasks match these filters'})
+ expect(screen.queryByRole('alert')).toBeNull()
+ console.log('Verified: empty scope, filtered zero and failed reads have different messages; clear and read-only retry recover correctly.')
+})
+test.each(['issue','milestone'])('empty %s task membership clears the context filter explicitly',async kind=>{
+ tasks=[]
+ const clear=vi.fn(),context=kind==='issue'?{issueFilter:{id:7},onClearIssue:clear}:{milestoneFilter:{id:8},onClearMilestone:clear}
+ render(<Tasks api={api} identity={ME} caller={{agentId:ME,isAdmin:false}} channels={channels} channel="engineering" change={null} tick={0} {...context}/>)
+ await screen.findByRole('heading',{name:'No tasks match these filters'})
+ fireEvent.click(screen.getByRole('button',{name:'Clear filters'}))
+ expect(clear).toHaveBeenCalledOnce()
+ console.log('Verified: an empty '+kind+' selection is a filter, not an empty-board claim.')
+})
