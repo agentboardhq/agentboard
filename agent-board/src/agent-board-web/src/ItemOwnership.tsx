@@ -9,10 +9,11 @@ import { useDraftReport } from './useDraftReport'
 type Actor = {id:string;name:string;kind:string}
 type Ownership = {ownerId:string|null;version:number;canTransfer:boolean;notice:string;historyTruncated:boolean;events:{version:number;previousOwner:string|null;ownerId:string;actor:string;reason:string;occurredAt:string}[]}
 type EditorState = {dirty:boolean;busy:boolean}
-export function ItemOwnership({api,kind,id,popup=false,activeView=true,onDirty}:{api:Api;kind:'task'|'wiki'|'project';id:string;popup?:boolean;activeView?:boolean;onDirty?:(dirty:boolean)=>void}) {
+export function ItemOwnership({api,kind,id,popup=false,activeView=true,onDirty,onOpenChange}:{api:Api;kind:'task'|'wiki'|'project';id:string;popup?:boolean;activeView?:boolean;onDirty?:(dirty:boolean)=>void;onOpenChange?:(open:boolean)=>void}) {
   const [open,setOpen]=useState(false)
   const [state,setState]=useState<EditorState>({dirty:false,busy:false})
   useDraftReport(state.dirty||state.busy,onDirty)
+  useDraftReport(open,onOpenChange)
   function mayClose(){return !state.busy&&(!state.dirty||window.confirm('Discard the proposed owner and reason?'))}
   function close(){if(mayClose())setOpen(false)}
   const editor=<OwnershipEditor key={kind+':'+id} api={api} kind={kind} id={id} onState={setState}/>

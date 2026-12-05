@@ -414,8 +414,9 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   const [archiveBusy, setArchiveBusy] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
   const [projectSettingsOpen, setProjectSettingsOpen] = useState(false)
+  const [projectOwnershipDirty,setProjectOwnershipDirty]=useState(false)
   const [projectMetadataState,setProjectMetadataState]=useState({dirty:false,busy:false})
-  function closeProjectSettings(){if(!projectMetadataState.busy&&(!projectMetadataState.dirty||window.confirm('Discard unsaved project details?')))setProjectSettingsOpen(false)}
+  function closeProjectSettings(){if(!projectOwnershipDirty&&!projectMetadataState.busy&&(!projectMetadataState.dirty||window.confirm('Discard unsaved project details?')))setProjectSettingsOpen(false)}
   /**
    * WHO AN UPLOAD WOULD BE FILED UNDER, which is the one question the composer cannot answer out of its
    * own state.
@@ -496,8 +497,8 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   // An uploaded file counts as unsaved work in its own right, not only through the token it put in the
   // body: a reader who deleted that text still has a row on the board that only this composer offers to
   // take back.
-  useLayoutEffect(() => onDirty(agentInstructionDirty || connectionDirty || peopleDirty || projectMetadataState.dirty || projectMetadataState.busy || wikiDirty || taskDirty || issueDirty || milestoneDirty || settingsDirty || body.length > 0 || drafted.length > 0),
-    [agentInstructionDirty, connectionDirty, peopleDirty, projectMetadataState.dirty, projectMetadataState.busy, wikiDirty, taskDirty, issueDirty, milestoneDirty, settingsDirty, body, drafted, onDirty])
+  useLayoutEffect(() => onDirty(projectOwnershipDirty || agentInstructionDirty || connectionDirty || peopleDirty || projectMetadataState.dirty || projectMetadataState.busy || wikiDirty || taskDirty || issueDirty || milestoneDirty || settingsDirty || body.length > 0 || drafted.length > 0),
+    [projectOwnershipDirty, agentInstructionDirty, connectionDirty, peopleDirty, projectMetadataState.dirty, projectMetadataState.busy, wikiDirty, taskDirty, issueDirty, milestoneDirty, settingsDirty, body, drafted, onDirty])
   // Falling back to the first room now WAITS for the channel list, and says so when it fires. Both
   // changes are the shared link's doing: the list is empty on the first render, so the unguarded
   // version cleared a channel a link had just asked for before anybody saw it -- and then dropped the
@@ -897,10 +898,11 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
       {view !== 'agents' && <FirstStartPrompt progress={setupProgress} onOpen={() => follow({kind:'agents'})}/>}
       {view!=='uploads'&&<UploadSetupPrompt uploads={uploadPolicy} onOpen={()=>follow({kind:'uploads'})}/>}
       {project && projectSettingsOpen && <dialog className="modal project-settings-dialog" aria-label="Project settings" ref={node=>{if(node&&!node.open)node.showModal()}} onCancel={event=>{event.preventDefault();closeProjectSettings()}}>
-        <button type="button" autoFocus disabled={projectMetadataState.busy} onClick={closeProjectSettings}>Close project settings</button>
+        <button type="button" autoFocus disabled={projectMetadataState.busy||projectOwnershipDirty} onClick={closeProjectSettings}>Close project settings</button>
         <h2>Project settings</h2>
+        {projectOwnershipDirty&&<p>Save or close the ownership editor before closing project settings.</p>}
         <ProjectMetadata key={project} api={boardApi} project={projects.items.find(p=>p.id===project)!} isAdmin={board.caller?.isAdmin===true} onSaved={onProjectUpdated} onState={setProjectMetadataState}/>
-        <ItemOwnership key={project} api={api} kind="project" id={project}/>
+        <ItemOwnership key={"ownership:"+project} onDirty={setProjectOwnershipDirty} api={api} kind="project" id={project}/>
         <ProjectResponsibilities api={boardApi} project={project} caller={board.caller}/>
         <ProjectTeams api={boardApi} project={project} isAdmin={board.caller?.isAdmin===true}/>
       </dialog>}
@@ -908,7 +910,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
       {/* Kept mounted rather than unmounted on view change: the wiki holds an unsaved draft, and
           switching to a channel for a moment must not be the thing that throws it away. */}
       <div hidden={view!=='wiki'} className="wiki-container">
-        <Wiki project={project} onDirty={setWikiDirty} api={api} identity={identity} caller={board.caller} change={board.wikiChange} tick={board.wikiTick} goTo={wikiGoTo} onOpen={setWikiPath} onNavigate={navigate}/>
+        <Wiki activeView={view==='wiki'} project={project} onDirty={setWikiDirty} api={api} identity={identity} caller={board.caller} change={board.wikiChange} tick={board.wikiTick} goTo={wikiGoTo} onOpen={setWikiPath} onNavigate={navigate}/>
       </div>
       {/* Retain an issue draft while inspecting linked work; project changes still use the workspace discard guard. */}
       {(view==='issues'||issueDirty)&&<div hidden={view!=='issues'}><Issues api={api} project={project || undefined} projects={projects.items} caller={board.caller} focus={issueFocus || undefined} onNavigate={navigate} onDirty={setIssueDirty} initialTaskId={issueContext.taskId} initialMilestoneId={issueContext.milestoneId} onOpenTasks={id=>{setIssueFilter({id});setMilestoneFilter(null);setTaskFocus(null);setView('tasks')}}/></div>}

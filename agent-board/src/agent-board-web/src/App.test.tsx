@@ -30,6 +30,7 @@ vi.mock('@microsoft/signalr', () => {
 })
 
 /** Every request the app makes, in order, so a test can assert what was read rather than only what was shown. */
+let ownershipWrite: Promise<unknown> | null = null
 let instructionListing = false
 let secondInstructionAgent = false
 let archivedChannel = false
@@ -145,11 +146,14 @@ vi.mock('./api', async importOriginal => {
     }
     if (path.startsWith('/connections')) return {items:[],hasMore:false,nextCursor:null}
     if (path.startsWith('/milestones')) return {items:[],hasMore:false,nextCursor:null}
-    if (path.startsWith('/ownership/actors')) return []
+    if (path.startsWith('/ownership/actors')) return [{id:'human:owner',name:'Owner',kind:'human'}]
+    if (path.startsWith('/ownership/')) return {ownerId:null,version:0,canTransfer:true,notice:'Ownership fixture',events:[],historyTruncated:false}
     if (path.startsWith('/issues')) {
       const issue={id:7,project:'agentboard',title:'Export failure',description:'Report retained independently of task execution',status:'reported',severity:'high',version:1,canEdit:false,taskIds:[26],milestoneIds:[]}
       return path.startsWith('/issues/7')?{issue,events:[],historyLimit:100}:{items:[issue],hasMore:false,nextCursor:7}
     }
+    if (/^\/tasks\/\d+\/(events|revisions)/.test(path)) return []
+    if (/^\/tasks\/\d+\/worker-usage/.test(path)) return {items:[],hasMore:false}
     if (path.startsWith('/tasks')) return { items: [task(26), task(27, { assignee: 'agent-two', state: 'claimed', storedState: 'claimed',
       leaseExpiresAt: '2099-01-01T00:00:00.000Z' })], nextCursor: 0, hasMore: false } satisfies TaskPage
     // The board is 0.6.0 throughout, so a test says what this browser last saw and nothing else.
@@ -204,6 +208,7 @@ vi.mock('./api', async importOriginal => {
     asked.push(path)
     sent.push((init?.method ?? 'GET') + ' ' + path)
     if (project) scoped.push(path)
+    if(init?.method==='PUT'&&path.startsWith('/ownership/')&&ownershipWrite)return ownershipWrite
     return new Promise((resolve, reject) => {
       try { resolve(answer(path) as never) } catch (err) { reject(err) }
     })
@@ -215,6 +220,7 @@ const token = 'f'.repeat(64)
 beforeEach(() => {
   HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')}; HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')}
 
+  ownershipWrite = null
   secondInstructionAgent = false
   instructionListing = false
   archivedChannel = false
@@ -1216,3 +1222,66 @@ test('a focused agent URL still allows another visible agent to open its own ins
  expect(asked.some(path=>path.includes('/instructions/effective?agentId=agent-other'))).toBe(true)
  console.log('Verified: focused URLs highlight one card without disabling instruction editors on other visible cards.')
 })
+
+ test('wiki ownership drafts hide their modal across sections and remain protected by the shell',async()=>{
+ await open('#page/onboarding?in=agentboard')
+ fireEvent.click(await screen.findByRole('button',{name:'Item ownership'}))
+ await screen.findByLabelText('Reason')
+ fireEvent.change(screen.getByLabelText('Reason'),{target:{value:'Retained wiki ownership reason'}})
+ location.hash='#tasks?in=agentboard'
+ await screen.findByRole('heading',{name:'Tasks'})
+ await waitFor(()=>expect(screen.queryByRole('dialog',{name:'Item ownership'})).toBeNull())
+ location.hash='#page/onboarding?in=agentboard'
+ await screen.findByRole('dialog',{name:'Item ownership'})
+ expect((screen.getByLabelText('Reason') as HTMLInputElement).value).toBe('Retained wiki ownership reason')
+ location.hash='#page/releases/0-6-0?in=agentboard'
+ await screen.findByText('Save or close the ownership editor before changing this page.')
+ expect((screen.getByLabelText('Reason') as HTMLInputElement).value).toBe('Retained wiki ownership reason')
+ expect((screen.getByRole('button',{name:'Edit page'}) as HTMLButtonElement).disabled).toBe(true)
+ const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
+ try{location.hash='#private';await waitFor(()=>expect(confirm).toHaveBeenCalled());expect((screen.getByLabelText('Reason') as HTMLInputElement).value).toBe('Retained wiki ownership reason')}finally{confirm.mockRestore()}
+ console.log('Verified: wiki ownership reports dirty state to the shell, suppresses hidden native dialogs and restores reason-only edits.')
+ })
+ test('project settings cannot dismiss an unfinished ownership proposal',async()=>{
+ await open('#tasks?in=agentboard')
+ fireEvent.click(await screen.findByRole('button',{name:'Project settings'}))
+ const details=screen.getByText('Project ownership').closest('details')!;details.open=true;fireEvent(details,new Event('toggle'))
+ await screen.findByLabelText('Reason')
+ fireEvent.change(screen.getByLabelText('Reason'),{target:{value:'Project accountability'}})
+ expect((screen.getByRole('button',{name:'Close project settings'}) as HTMLButtonElement).disabled).toBe(true)
+ fireEvent(screen.getByRole('dialog',{name:'Project settings'}),new Event('cancel',{cancelable:true}))
+ expect((screen.getByLabelText('Reason') as HTMLInputElement).value).toBe('Project accountability')
+ console.log('Verified: project parent dismissal stays unavailable until ownership work is resolved.')
+ })
+
+ test('a wiki ownership save acknowledges while its parent section is hidden without replaying the write',async()=>{
+ let finish!:(value:unknown)=>void;ownershipWrite=new Promise(resolve=>{finish=resolve})
+ await open('#page/onboarding?in=agentboard')
+ fireEvent.click(await screen.findByRole('button',{name:'Item ownership'}))
+ await screen.findByLabelText('Reason')
+ fireEvent.change(screen.getByLabelText('New owner'),{target:{value:'human:owner'}})
+ fireEvent.change(screen.getByLabelText('Reason'),{target:{value:'Transfer while inspecting work'}})
+ fireEvent.click(screen.getByRole('button',{name:'Assign first owner'}))
+ location.hash='#tasks?in=agentboard';await screen.findByRole('heading',{name:'Tasks'})
+ await waitFor(()=>expect(screen.queryByRole('dialog',{name:'Item ownership'})).toBeNull())
+ finish({ownerId:'human:owner',version:1,canTransfer:false,notice:'Transfer acknowledged',events:[],historyTruncated:false})
+ await waitFor(()=>expect(document.body.textContent).toContain('Transfer acknowledged'))
+ location.hash='#page/onboarding?in=agentboard'
+ await screen.findByRole('dialog',{name:'Item ownership'})
+ expect(screen.getByText('Transfer acknowledged')).toBeTruthy()
+ expect(sent.filter(path=>path.startsWith('PUT /ownership/')).length).toBe(1)
+ fireEvent.click(screen.getByRole('button',{name:'Close'}))
+ expect(screen.queryByRole('dialog',{name:'Item ownership'})).toBeNull()
+ console.log('Verified: parent section navigation retains a pending ownership write and its eventual acknowledgement without replay.')
+ })
+ test('task ownership drafts survive workspace navigation',async()=>{
+ await open('#tasks?in=agentboard')
+ const row=await waitFor(()=>{const row=document.getElementById('task-26');expect(row).not.toBeNull();return row!})
+ fireEvent.click(within(row).getByRole('button',{name:'Details'}))
+ const details=await waitFor(()=>{const d=row.querySelector('details.item-ownership');expect(d).not.toBeNull();return d as HTMLDetailsElement});details.open=true;fireEvent(details,new Event('toggle'))
+ await screen.findByLabelText('Reason');fireEvent.change(screen.getByLabelText('Reason'),{target:{value:'Task ownership survives'}})
+ location.hash='#agents?in=agentboard';await screen.findByRole('heading',{name:'Agents'})
+ location.hash='#tasks?in=agentboard';await screen.findByRole('heading',{name:'Tasks'})
+ expect((screen.getByLabelText('Reason') as HTMLInputElement).value).toBe('Task ownership survives')
+ console.log('Verified: ownership pending state retains the Tasks parent while another workspace section is visited.')
+ })

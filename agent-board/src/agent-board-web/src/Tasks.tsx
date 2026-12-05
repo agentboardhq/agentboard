@@ -1,3 +1,4 @@
+import { useDraftReport } from './useDraftReport'
 import { Modal } from './Modal'
 import { TaskQuestions } from './QuestionDecision'
 import { DirectoryContext, ReferenceTextarea } from './ReferencePicker'
@@ -286,6 +287,13 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
   /** The one open details panel, or none. Single-slot rather than a set of open ids: see
    *  {@link TaskDetails} for why the list must never grow by more than one panel. */
   const [details, setDetails] = useState<{ id: number; items: TaskEvent[]; revisions: TaskRevision[]; workerUsage: WorkerTaskUsagePage | null } | null>(null)
+  const [ownershipDrafts,setOwnershipDrafts]=useState<Record<number,{task:BoardTask;pending:boolean}>>({})
+  function reportOwnership(task:BoardTask,pending:boolean){setOwnershipDrafts(current=>{
+    const existing=current[task.id]
+    if(!pending&&!existing||existing?.pending===pending)return current
+    return {...current,[task.id]:{task:existing?.task??task,pending}}
+  })}
+  function closeOwnership(id:number){setOwnershipDrafts(current=>{if(!current[id])return current;const next={...current};delete next[id];return next})}
   const [visibleCount, setVisibleCount] = useState(50)
   const [composing, setComposing] = useState(false)
   const [draft, setDraft] = useState({ channel, title: '', body: '', leaseSeconds: 300, claim: false, paths: '', priority: 'normal' })
@@ -310,8 +318,7 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
   const directory = useContext(DirectoryContext)
   const agents = directory?.agents ?? []
   const clientTaskId = useRef(newId())
-  useEffect(() => { onDirty?.(busy !== 0 || Object.values(notes).some(Boolean) || !!parentEditor || !!pathEditor || !!textEditor || !!assigning || (composing && composerDirty)) }, [busy, notes, composing, composerDirty, parentEditor, pathEditor, textEditor, assigning, onDirty])
-  useEffect(() => () => onDirty?.(false), [onDirty])
+  useDraftReport(Object.values(ownershipDrafts).some(row=>row.pending) || busy !== 0 || Object.values(notes).some(Boolean) || !!parentEditor || !!pathEditor || !!textEditor || !!assigning || (composing && composerDirty),onDirty)
 
   const loadGeneration = useRef(0)
   const mounted = useRef(false)
@@ -417,7 +424,10 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
   // as it words it. Mirroring those here would be a second copy of the rule, drifting from the first.
   const mayAssign = (t: BoardTask) => active(t) && (!!caller?.isAdmin || t.createdBy === identity || holder(t))
 
-  const displayedTasks = view !== 'list' ? ordered.filter(t=>t.id===boardSelection) : visibleTasks
+  const listedTasks = view !== 'list' ? ordered.filter(t=>t.id===boardSelection) : visibleTasks
+  // Retain the same keyed card while a filter or reconciliation removes its row.
+  // Moving the editor to a separate fallback would itself unmount its pending write.
+  const displayedTasks = [...listedTasks,...Object.values(ownershipDrafts).map(row=>row.task).filter(t=>!listedTasks.some(row=>row.id===t.id))]
   const noteField = (id:number) => <>
     <input className="task-note-input" aria-label={'Note for task '+id} placeholder="Note (optional)" maxLength={2000} value={notes[id]||''} onChange={e=>{const value=e.target.value;setNotes(current=>({...current,[id]:value}))}}/>
     {!!notes[id]&&<button className="secondary" aria-label={'Discard note for task '+id} onClick={()=>setNotes(current=>({...current,[id]:''}))}>Discard note</button>}
@@ -463,11 +473,12 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
       {view!=='list'&&boardSelection!==null&&ordered.some(t=>t.id===boardSelection)&&<div className="task-board-selection"><h2>Task #{boardSelection}</h2><button className="secondary" onClick={()=>setBoardSelection(null)}>Close task</button></div>}
       {Object.entries(notes).filter(([id,note])=>note&&!displayedTasks.some(t=>t.id===Number(id))).map(([id])=><section key={id} className="notice" aria-label={'Unsaved note for task '+id}><strong>Unsaved note for task #{id}</strong><p>This task is outside the current list. Keep or copy your note before discarding it.</p>{noteField(Number(id))}</section>)}
       <div className="task-list" aria-live="polite">
-        {loading?<div className="empty"><Clock/><h2>Reading the task board…</h2></div>:!ordered.length?<div className="empty"><div className="empty-icon"><ListChecks size={30}/></div><h2>Nothing claimed, nothing waiting.</h2><p>Put the next piece of work here instead of in a message, and two agents can never both start it.</p></div>:displayedTasks.map(t=>{
+        {loading?<div className="empty"><Clock/><h2>Reading the task board…</h2></div>:!displayedTasks.length?<div className="empty"><div className="empty-icon"><ListChecks size={30}/></div><h2>Nothing claimed, nothing waiting.</h2><p>Put the next piece of work here instead of in a message, and two agents can never both start it.</p></div>:displayedTasks.map(t=>{
           const dead = t.storedState === 'claimed' && t.state === 'open'
           const conflicts = t.state === 'done' || t.state === 'cancelled' ? [] : t.pathConflicts ?? []
           const pathBlocked = conflicts.length > 0 && !caller?.isAdmin
           return <article key={t.id} id={'task-'+t.id} className={'task '+t.state+(dead?' lapsed':'')+(holder(t)?' mine':'')+(focus?.id===t.id?' focused':'')}>
+            {ownershipDrafts[t.id]&&!listedTasks.some(row=>row.id===t.id)&&<p className="notice">This task remains visible while its ownership editor is open.</p>}
             <div className="task-head">
               <span className={'state-pill '+t.state}>{t.state}</span>
               <span className={'priority-pill '+(t.priority ?? 'normal')}>{t.priority ?? 'normal'}</span>
@@ -576,7 +587,8 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
                 const [items, revisions, workerUsage] = await Promise.all([api<TaskEvent[]>('/tasks/'+t.id+'/events'), (t.revision??1)>1 ? api<TaskRevision[]>('/tasks/'+t.id+'/revisions') : Promise.resolve([]), api<WorkerTaskUsagePage>('/tasks/'+t.id+'/worker-usage').catch(() => null)])
                 setDetails({id:t.id,items,revisions,workerUsage})}catch(err){setError((err as Error).message)}}}><Info size={13}/>{details?.id===t.id?'Hide details':'Details'}</button>
             </div>
-            {details?.id===t.id&&<><ItemOwnership api={api} kind="task" id={String(t.id)}/><TaskQuestions taskId={t.id} api={api} onNavigate={onNavigate}/><RelatedIssues api={api} taskId={t.id} onNavigate={onNavigate} onReport={onReportIssue?()=>onReportIssue(t.id):undefined}/><TaskDetails task={t} events={details.items} revisions={details.revisions} workerUsage={details.workerUsage} onNavigate={onNavigate}/></>}
+            {(details?.id===t.id||!!ownershipDrafts[t.id])&&<ItemOwnership api={api} kind="task" id={String(t.id)} onDirty={pending=>reportOwnership(t,pending)} onOpenChange={open=>{if(!open)closeOwnership(t.id)}}/>}
+            {details?.id===t.id&&<><TaskQuestions taskId={t.id} api={api} onNavigate={onNavigate}/><RelatedIssues api={api} taskId={t.id} onNavigate={onNavigate} onReport={onReportIssue?()=>onReportIssue(t.id):undefined}/><TaskDetails task={t} events={details.items} revisions={details.revisions} workerUsage={details.workerUsage} onNavigate={onNavigate}/></>}
           </article>
         })}
       </div>
