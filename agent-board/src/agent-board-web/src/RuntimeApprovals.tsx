@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import type {Api} from './api'
 
 type Revision={id:string;agentId:string;reason:string;state:string;manifestSha256:string;expectedPreviousId:string|null;legacyUnknownProvenance:boolean;acknowledgement:null|{attemptsAfter:number;lifetimeLimitAfter:number};manifest:{effectiveLimits:{lifetimeTurns:number;turnTimeoutSeconds:number};sourceManifestSha256:string}}
@@ -6,15 +6,50 @@ export function RuntimeApprovals({api,isAdmin,agentId}:{api:Api;isAdmin:boolean;
  const [selected,setSelected]=useState(agentId??''),[agents,setAgents]=useState<{id:string}[]>([]),[rows,setRows]=useState<Revision[]>([])
  const [error,setError]=useState(''),[busy,setBusy]=useState(false),[draft,setDraft]=useState('')
  const [events,setEvents]=useState<Record<string,{actor:string;kind:string;occurredAt:string}[]>>({})
- async function load(id=selected){setRows(id?await api<Revision[]>('/provisioning/runtime-approvals/history?agentId='+encodeURIComponent(id)):[])}
- useEffect(()=>{setRows([]);if(selected)void load().catch(e=>setError(e.message))},[api,selected])
- useEffect(()=>{if(isAdmin)void api<{agents:{id:string}[]}>('/roster').then(x=>setAgents(x.agents)).catch(e=>setError(e.message))},[api,isAdmin])
- async function decide(row:Revision,decision:string){setBusy(true);setError('');try{await api('/provisioning/runtime-approvals/'+row.id+'/decision',{method:'POST',body:JSON.stringify({decision})});await load()}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
+ const [loading,setLoading]=useState(!!selected),[readError,setReadError]=useState(''),[receipt,setReceipt]=useState(''),[refresh,setRefresh]=useState(0)
+ const historyRequest=useRef(0)
+ // A decision is acknowledged independently of its follow-up read. Retrying recovery must never
+ // repeat a write, and a response for an old selection must not become the new identity's history.
+ useEffect(()=>{
+  const request=++historyRequest.current
+  setRows([]);setReadError('');setLoading(!!selected)
+  if(selected)void api<Revision[]>('/provisioning/runtime-approvals/history?agentId='+encodeURIComponent(selected))
+   .then(value=>{if(request===historyRequest.current)setRows(value)})
+   .catch(e=>{if(request===historyRequest.current)setReadError(e.message)})
+   .finally(()=>{if(request===historyRequest.current)setLoading(false)})
+  return ()=>{++historyRequest.current}
+ },[api,selected,refresh])
+ useEffect(()=>{let active=true;if(isAdmin)void api<{agents:{id:string}[]}>('/roster').then(x=>{if(active)setAgents(x.agents)}).catch(e=>{if(active)setError(e.message)});return ()=>{active=false}},[api,isAdmin])
+ async function decide(row:Revision,decision:string){
+  if(busy)return
+  setBusy(true);setError('');setReceipt('')
+  try{
+   await api('/provisioning/runtime-approvals/'+row.id+'/decision',{method:'POST',body:JSON.stringify({decision})})
+   setReceipt(`Decision saved for ${row.agentId}: ${decision}.`)
+   setRows([]);setLoading(true);setRefresh(value=>value+1)
+  }catch(e){setError((e as Error).message)}finally{setBusy(false)}
+ }
+ async function submit(){
+  if(busy)return
+  setBusy(true);setError('');setReceipt('')
+  const submitted=draft
+  try{
+   const value=JSON.parse(submitted)
+   const result=await api<Revision>('/provisioning/runtime-approvals',{method:'POST',body:JSON.stringify(value)})
+   setReceipt(`Proposal submitted for ${result.agentId}. Submission does not approve it.`)
+   setDraft(current=>current===submitted?'':current)
+   setSelected(result.agentId);setRows([]);setLoading(true);setRefresh(value=>value+1)
+  }catch(e){setError((e as Error).message)}finally{setBusy(false)}
+ }
  return <section><h2>Runtime approvals</h2><p>Review runtime upgrades for existing agents. Approval preserves their execution allowance and does not start a worker. Stop old hosts before the first upgrade.</p>
+ {receipt&&<p role="status">{receipt}</p>}
  {error&&<p role="alert">{error}</p>}
- {isAdmin&&<label>Agent runtime history<select value={selected} onChange={e=>{setSelected(e.target.value);setError('')}}><option value="">Choose agent</option>{agents.map(a=><option key={a.id}>{a.id}</option>)}</select></label>}
- {isAdmin&&<details><summary>Submit a reviewed upgrade</summary><p>Paste the proposal exported by the host review tool. It contains hashes and limits, never credentials. Submission alone does not approve it.</p><form onSubmit={e=>{e.preventDefault();setBusy(true);setError('');void(async()=>{try{const value=JSON.parse(draft);const result=await api<Revision>('/provisioning/runtime-approvals',{method:'POST',body:JSON.stringify(value)});setSelected(result.agentId);setDraft('');await load(result.agentId)}catch(e){setError((e as Error).message)}finally{setBusy(false)}})()}}><label>Reviewed proposal JSON<textarea required value={draft} onChange={e=>setDraft(e.target.value)} rows={8}/></label><button disabled={busy} type="submit">Submit for review</button></form></details>}
- {selected&&!rows.length&&<p>No runtime revisions recorded.</p>}
+ {readError&&<p role="alert">Could not refresh runtime history: {readError}. Any saved decision or submission remains saved.</p>}
+ {selected&&<button type="button" disabled={busy||loading} onClick={()=>setRefresh(value=>value+1)}>Refresh runtime history</button>}
+ {isAdmin&&<label>Agent runtime history<select disabled={busy} value={selected} onChange={e=>{++historyRequest.current;setRows([]);setLoading(!!e.target.value);setSelected(e.target.value);setError('');setReadError('');setReceipt('')}}><option value="">Choose agent</option>{agents.map(a=><option key={a.id}>{a.id}</option>)}</select></label>}
+ {isAdmin&&<details><summary>Submit a reviewed upgrade</summary><p>Paste the proposal exported by the host review tool. It contains hashes and limits, never credentials. Submission alone does not approve it.</p><form onSubmit={e=>{e.preventDefault();void submit()}}><label>Reviewed proposal JSON<textarea disabled={busy} required value={draft} onChange={e=>setDraft(e.target.value)} rows={8}/></label><button disabled={busy} type="submit">Submit for review</button></form></details>}
+ {loading&&<p role="status">Loading runtime history…</p>}
+ {selected&&!loading&&!readError&&!rows.length&&<p>No runtime revisions recorded.</p>}
  {rows.map(r=><article className="connection-card" key={r.id}><h3>{r.agentId} · {r.state}</h3><p>{r.reason}</p>
  <p>{r.manifest.effectiveLimits.lifetimeTurns} lifetime turns · {r.manifest.effectiveLimits.turnTimeoutSeconds}s per turn</p>
  {r.legacyUnknownProvenance&&<p>Legacy baseline: the previous per-file source record is unavailable. Review the current source independently.</p>}
