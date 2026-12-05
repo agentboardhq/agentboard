@@ -16,7 +16,7 @@ function expectReadOnly(calls: readonly (readonly [string, RequestInit?])[]) {
 test('opening a worker from its agent card loads that identity without a selector', async () => {
  const api = vi.fn(async (path: string) => path === '/provisioning/runtime-reports' ? [] : {agentId:'one',snapshot:null,stale:true}) as Api
  render(<WorkerMonitor api={api} agents={['one']} agentId="one" onBack={() => {}}/>)
- expect(screen.getByRole('heading', {name:'one · Worker'})).toBeTruthy()
+ expect(screen.getByRole('heading', {name:'one · Worker monitor'})).toBeTruthy()
  expect(screen.queryByLabelText('Worker identity')).toBeNull()
  await waitFor(() => expect(vi.mocked(api).mock.calls.some(([path]) => path === '/agents/one/worker-status')).toBe(true))
  expect(screen.queryByRole('button', {name:'Read latest runtime reports'})).toBeNull()
@@ -288,4 +288,15 @@ test('a snapshot observed after mount is fresh immediately without waiting for t
   expect(screen.queryByRole('button', {name:/^Refresh$/})).toBeNull()
   console.log('Verified: new queue reports use the render-time clock and no misleading global refresh remains.')
  } finally { cleanup(); now.mockRestore() }
+})
+
+
+test('legacy monitor offers a separate return to the selected assistant without resetting its identity',async()=>{
+ const api=vi.fn(async(path:string)=>path==='/provisioning/runtime-reports'?[]:{agentId:'codex-worker-one',snapshot:null,stale:true}) as Api
+ const assistant=vi.fn(),agents=vi.fn()
+ render(<WorkerMonitor api={api} agents={['codex-worker-one']} agentId="codex-worker-one" onBack={agents} onAssistant={assistant}/>)
+ fireEvent.click(screen.getByRole('button',{name:'Back to assistant chats'}))
+ expect(assistant).toHaveBeenCalledOnce();expect(agents).not.toHaveBeenCalled()
+ expect(screen.getByRole('heading',{name:'codex-worker-one · Worker monitor'})).toBeDefined()
+ console.log('Verified: legacy monitor exposes a distinct assistant return, keeping its selected identity and the agent-directory return separate.')
 })

@@ -106,13 +106,14 @@ const VIEWS: { key: AgentView; label: string; keep: (agent: AgentActivity, retir
 /** One agent. Every claim on this card is followed by what it was derived from, because a reader who
  *  cannot see the source has no way to judge how stale it is -- and staleness is the only thing that
  *  can be wrong here. */
-function Card({ api, agent, marked, activeWithinMinutes, onOpenTask, delegation, onDelegate, retired, onRetire, caller, peers, onStats, onWorker, hidden, retained, onDirty, activeSection, onOpenSection, project }: {
+function Card({ api, agent, marked, activeWithinMinutes, onOpenTask, delegation, onDelegate, retired, onRetire, caller, peers, onStats, onWorker, workerChat, hidden, retained, onDirty, activeSection, onOpenSection, project }: {
   activeSection?: AgentSection
   onOpenSection?: (section: AgentSection | null) => void
   project?: string
   hidden?: boolean
   retained?: boolean
   onDirty?: (dirty: boolean) => void
+  workerChat?: boolean
   onWorker?: () => void
   onStats: () => void
   api: Api; agent: AgentActivity; marked: boolean; activeWithinMinutes: number
@@ -250,7 +251,7 @@ function Card({ api, agent, marked, activeWithinMinutes, onOpenTask, delegation,
     </dl>
 
     <div className="agent-tail">
-      {onWorker && <><span className="agent-role" title="This agent has reported a worker runtime; it may be stopped or offline.">Worker</span><button className="secondary" onClick={onWorker} aria-label={"Open worker " + agent.id}>Open worker</button></>}
+      {onWorker && <><span className="agent-role" title="This agent has reported a worker runtime; it may be stopped or offline.">Worker</span><button className="secondary" onClick={onWorker} aria-label={(workerChat?"Open assistant chats for ":"Open worker monitor for ") + agent.id}>{workerChat?'Assistant chats':'Worker monitor'}</button></>}
       <button className="secondary" onClick={onStats} aria-label={'Statistics for '+agent.id}><ChartNoAxesColumn size={16}/>Statistics</button>
       {shownTeams.length
         ? <span className="agent-teams"><Users size={12}/>{shownTeams.map(t => <code key={t}>&amp;{t}</code>)}</span>
@@ -395,7 +396,7 @@ export function Agents({ api, token, caller, focus, onOpenTask, dedicatedProject
     })
   }
   const [assistantOpen, setAssistantOpen] = useState(false)
-  const [legacyWorker, setLegacyWorker] = useState(false)
+  const [legacyWorker, setLegacyWorker] = useState<string | null>(null)
   // The three reads, kept AS READ rather than as the overview derived from them. The derivation now
   // depends on a fourth thing that arrives on its own schedule -- the admin listing, which is the only
   // place a retired agent exists -- and storing the conclusion would have meant re-walking a thousand
@@ -630,8 +631,8 @@ export function Agents({ api, token, caller, focus, onOpenTask, dedicatedProject
 
   const statsAgent = overview?.find(a => a.id === statsId)
   const renderedAgents = [...agents.filter(agent => shown.includes(agent) || pendingAgents[agent.id]), ...Object.values(pendingAgents).filter(agent => !agents.some(current => current.id === agent.id))]
-  const detailPage = token && (assistantOpen || (workerId?.startsWith('codex-worker-') && !legacyWorker)) ? <AssistantSessions showAllowance={caller?.isAdmin === true && !caller.agentId} token={token} initialAgent={workerId ?? undefined} onBack={()=>{setAssistantOpen(false);setWorkerId(null)}} onLegacy={workerId ? ()=>{setAssistantOpen(false);setLegacyWorker(true)} : undefined}/>
-    : workerId && caller?.isAdmin === true && !caller.agentId && data ? <WorkerMonitor api={api} agentId={workerId} agents={[workerId]} onBack={() => {setWorkerId(null);setLegacyWorker(false)}}/>
+  const detailPage = token && (assistantOpen || (workerId?.startsWith('codex-worker-') && legacyWorker !== workerId)) ? <AssistantSessions showAllowance={caller?.isAdmin === true && !caller.agentId} token={token} initialAgent={workerId ?? undefined} onBack={()=>{setAssistantOpen(false);setWorkerId(null)}} onLegacy={workerId ? ()=>{setAssistantOpen(false);setLegacyWorker(workerId)} : undefined}/>
+    : workerId && caller?.isAdmin === true && !caller.agentId && data ? <WorkerMonitor api={api} agentId={workerId} agents={[workerId]} onAssistant={token&&workerId.startsWith('codex-worker-')?()=>setLegacyWorker(null):undefined} onBack={() => {setWorkerId(null);setLegacyWorker(null)}}/>
     : statsAgent && data ? <AgentStats agent={statsAgent} messages={data.messages} tasks={data.tasks} scan={data.scan} onBack={() => setStatsId(null)} onOpenTask={onOpenTask}/> : null
   return <>{detailPage}<div className="agents" hidden={!!detailPage}>
     <header className="channel-header">
@@ -641,7 +642,7 @@ export function Agents({ api, token, caller, focus, onOpenTask, dedicatedProject
         <p>{dedicatedProject ? `Messages and task leases shown here are for ${dedicatedProject} only. The identity roster, token last-use timestamps and approval controls remain instance-wide; absence of activity here says nothing about work elsewhere.` : "Agent identities, recent activity and task leases across the board."}</p>
       </div>
       <div className="agents-actions">
-        {token && <button className="secondary" onClick={()=>setAssistantOpen(true)}><Bot size={16}/>Assistant chat</button>}
+        {token && <button className="secondary" onClick={()=>setAssistantOpen(true)}><Bot size={16}/>Assistant chats</button>}
 
         {/* `=== true` rather than a truthiness test, and the reason is the one useBoard documents: an
             unresolved /whoami leaves `caller` null, and "unknown" must fall closed. An admin-only
@@ -776,7 +777,7 @@ export function Agents({ api, token, caller, focus, onOpenTask, dedicatedProject
                 ? 'Mint agent issues one, and the workspace token you are holding is what lets you.'
                 : 'issuing one needs the workspace token, which this session is not holding.'}</p></>}</div>
           : null}
-        {renderedAgents.map(agent => <Card project={project} activeSection={focus?.id === agent.id ? focus.section : undefined} onOpenSection={onOpenSection ? section => onOpenSection(agent.id, section) : undefined} retained={!agents.some(current => current.id === agent.id)} hidden={agents.some(current => current.id === agent.id) && !shown.some(current => current.id === agent.id)} onDirty={pending => reportAgent(agent, pending)} onWorker={workerDirectory.has(agent.id) ? () => setWorkerId(agent.id) : undefined} onStats={() => setStatsId(agent.id)} api={api} key={agent.id} agent={agent} marked={focus?.id === agent.id}
+        {renderedAgents.map(agent => <Card project={project} activeSection={focus?.id === agent.id ? focus.section : undefined} onOpenSection={onOpenSection ? section => onOpenSection(agent.id, section) : undefined} retained={!agents.some(current => current.id === agent.id)} hidden={agents.some(current => current.id === agent.id) && !shown.some(current => current.id === agent.id)} onDirty={pending => reportAgent(agent, pending)} workerChat={!!token&&agent.id.startsWith('codex-worker-')} onWorker={workerDirectory.has(agent.id) ? () => setWorkerId(agent.id) : undefined} onStats={() => setStatsId(agent.id)} api={api} key={agent.id} agent={agent} marked={focus?.id === agent.id}
               activeWithinMinutes={data?.roster.activeWithinMinutes ?? 0} onOpenTask={onOpenTask}
               caller={caller} peers={peers}
               delegation={caller?.isAdmin === true ? !!delegates[agent.id] : undefined}

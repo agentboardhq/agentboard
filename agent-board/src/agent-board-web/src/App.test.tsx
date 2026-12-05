@@ -1067,7 +1067,7 @@ test('header shortcut opens assistant chats instead of the obsolete worker statu
     await open('#agents?in=agentboard')
     await screen.findByRole('heading', {name:'Agents'})
     expect(screen.queryByLabelText('Worker agents')).toBeNull()
-    fireEvent.click(screen.getByRole('button',{name:'Assistant chats'}))
+    fireEvent.click(within(document.querySelector('.topbar') as HTMLElement).getByRole('button',{name:'Assistant chats'}))
     await screen.findByRole('region',{name:'Assistant workspace'})
     expect(parseRoute(location.hash)?.kind).toBe('assistants')
     console.log('Verified: the header opens a shareable assistant-chat route without legacy host-status reports.')
