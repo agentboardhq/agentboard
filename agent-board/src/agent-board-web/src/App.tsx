@@ -491,12 +491,13 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   const [settingsDirty,setSettingsDirty] = useState(false)
   const [peopleDirty,setPeopleDirty]=useState(false)
   const [connectionDirty,setConnectionDirty]=useState(false)
+  const [agentInstructionDirty,setAgentInstructionDirty]=useState(false)
   const [milestoneDirty, setMilestoneDirty] = useState(false)
   // An uploaded file counts as unsaved work in its own right, not only through the token it put in the
   // body: a reader who deleted that text still has a row on the board that only this composer offers to
   // take back.
-  useLayoutEffect(() => onDirty(connectionDirty || peopleDirty || projectMetadataState.dirty || projectMetadataState.busy || wikiDirty || taskDirty || issueDirty || milestoneDirty || settingsDirty || body.length > 0 || drafted.length > 0),
-    [connectionDirty, peopleDirty, projectMetadataState.dirty, projectMetadataState.busy, wikiDirty, taskDirty, issueDirty, milestoneDirty, settingsDirty, body, drafted, onDirty])
+  useLayoutEffect(() => onDirty(agentInstructionDirty || connectionDirty || peopleDirty || projectMetadataState.dirty || projectMetadataState.busy || wikiDirty || taskDirty || issueDirty || milestoneDirty || settingsDirty || body.length > 0 || drafted.length > 0),
+    [agentInstructionDirty, connectionDirty, peopleDirty, projectMetadataState.dirty, projectMetadataState.busy, wikiDirty, taskDirty, issueDirty, milestoneDirty, settingsDirty, body, drafted, onDirty])
   // Falling back to the first room now WAITS for the channel list, and says so when it fires. Both
   // changes are the shared link's doing: the list is empty on the first render, so the unguarded
   // version cleared a channel a link had just asked for before anybody saw it -- and then dropped the
@@ -925,9 +926,9 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
       {view==='provisioning'&&<Provisioning onOpenAgents={() => { setView('agents'); setFocus(null) }} key={board.caller?.agentId ?? 'operator'} api={boardApi} isAdmin={board.caller?.isAdmin === true} agentId={board.caller?.agentId ?? null} dedicatedProject={projects.projectMode?.project ?? undefined}/>}
       {(view==='connections'||connectionDirty)&&<div hidden={view!=='connections'}><Connections api={boardApi} isAdmin={board.caller?.isAdmin === true} dedicatedProject={projects.projectMode?.project ?? undefined} onDirty={setConnectionDirty}/></div>}
       {view==='assistants'&&<AssistantSessions token={token} showAllowance={board.caller?.isAdmin === true && !board.caller.agentId} onBack={()=>follow({kind:'agents'})}/>}
-        {view==='agents'&&<WorkerHubSource.Provider value={api}><Agents token={token} setupProgress={setupProgress} api={boardApi} caller={board.caller} focus={agentFocus} dedicatedProject={projects.projectMode?.project ?? undefined}
+        {(view==='agents'||agentInstructionDirty)&&<div hidden={view!=='agents'}><WorkerHubSource.Provider value={api}><Agents activeView={view==='agents'} onDirty={setAgentInstructionDirty} token={token} setupProgress={setupProgress} api={boardApi} caller={board.caller} focus={agentFocus} dedicatedProject={projects.projectMode?.project ?? undefined}
         workerId={workerId} onOpenWorker={id=>follow(id ? {kind:'worker',target:id} : {kind:'agents'})}
-        onOpenTask={id=>follow({ kind: 'task', target: String(id) })} onOpenPage={onOpenSharedPage}/></WorkerHubSource.Provider>}
+        onOpenTask={id=>follow({ kind: 'task', target: String(id) })} onOpenPage={onOpenSharedPage}/></WorkerHubSource.Provider></div>}
       {/* Unmounted when hidden, like the three above. It holds no draft, and its listing is a read a
           reader asked for by opening the view rather than one worth keeping warm. Leaving the view for
           a page goes through `follow`, so Back out of a release note returns to the notes -- the same

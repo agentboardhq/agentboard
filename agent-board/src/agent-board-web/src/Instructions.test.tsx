@@ -1,5 +1,5 @@
 import {afterEach,expect,test,vi} from 'vitest'
-import {cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react'
+import {act,cleanup,fireEvent,render,screen,waitFor} from '@testing-library/react'
 import {Instructions,instructionDiff} from './Instructions'
 import type {Api} from './api'
 afterEach(cleanup)
@@ -109,4 +109,39 @@ test('acknowledged instruction save has read-only recovery after readback failur
  expect(api.mock.calls.filter(([,options])=>options)).toHaveLength(1)
  expect(screen.queryByText(/Readback unavailable/)).toBeNull()
  console.log('Verified: acknowledged instruction saves retain a success receipt and retry only the failed read, never the mutation.')
+})
+
+
+test('inactive instruction portals disappear without resetting the editor or rereading its bundle',async()=>{
+ const api=vi.fn().mockResolvedValue({...bundle,needsReview:false});const props={api:api as Api,agentId:'a',isAdmin:true}
+ const view=render(<Instructions {...props}/>)
+ fireEvent.click(screen.getByText('Agent instructions'));fireEvent.click(await screen.findByText('Edit agent additions'))
+ fireEvent.change(screen.getByLabelText('Markdown'),{target:{value:'Retained while hidden'}})
+ view.rerender(<Instructions {...props} activeView={false}/>)
+ expect(screen.queryByRole('dialog')).toBeNull()
+ view.rerender(<Instructions {...props} activeView/>)
+ expect((screen.getByLabelText('Markdown') as HTMLTextAreaElement).value).toBe('Retained while hidden')
+ expect(document.activeElement).toBe(screen.getByRole('button',{name:'Close instructions'}))
+ expect(api).toHaveBeenCalledTimes(1)
+ console.log('Verified: inactive portals are removed, returning restores draft and focus without another read.')
+})
+
+
+test('instruction acknowledgement settles while its portal is hidden without replaying the save',async()=>{
+ let finish!:(value:unknown)=>void,saved=false;const dirty=vi.fn()
+ const api=vi.fn((_path:string,options?:RequestInit)=>options?new Promise(resolve=>{finish=resolve;saved=true}):Promise.resolve({...bundle,needsReview:false,agent:{...agent,markdown:saved?'Submitted while visible':agent.markdown,version:saved?2:1}}))
+ const props={api:api as Api,agentId:'a',isAdmin:true,onDirty:dirty}
+ const view=render(<Instructions {...props}/>)
+ fireEvent.click(screen.getByText('Agent instructions'));fireEvent.click(await screen.findByText('Edit agent additions'))
+ fireEvent.change(screen.getByLabelText('Markdown'),{target:{value:'Submitted while visible'}})
+ fireEvent.click(screen.getByText('Save new version'))
+ view.rerender(<Instructions {...props} activeView={false}/>)
+ expect(dirty).toHaveBeenLastCalledWith(true)
+ expect(screen.queryByRole('dialog')).toBeNull()
+ await act(async()=>finish({}))
+ await waitFor(()=>expect(dirty).toHaveBeenLastCalledWith(false))
+ view.rerender(<Instructions {...props} activeView/>)
+ expect(screen.getByText('Instructions saved.')).toBeTruthy()
+ expect(api.mock.calls.filter(([,options])=>options)).toHaveLength(1)
+ console.log('Verified: hidden instruction editors retain pending-save ownership and settle their acknowledgement without replay.')
 })

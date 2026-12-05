@@ -17,7 +17,7 @@ export function instructionDiff(before:string,after:string) {
   return [...a.slice(0,start).map(s=>'  '+s),...a.slice(start,a.length-end).map(s=>'- '+s),...b.slice(start,b.length-end).map(s=>'+ '+s),...a.slice(a.length-end).map(s=>'  '+s)].join('\n')
 }
 
-export function Instructions({api, agentId, isAdmin, embedded=false, onDirty}: {api:Api;agentId?:string;isAdmin:boolean;embedded?:boolean;onDirty?:(dirty:boolean)=>void}) {
+export function Instructions({api, agentId, isAdmin, embedded=false, activeView=true, onDirty}: {api:Api;agentId?:string;isAdmin:boolean;embedded?:boolean;activeView?:boolean;onDirty?:(dirty:boolean)=>void}) {
   const [open,setOpen]=useState(embedded), [bundle,setBundle]=useState<Bundle|null>(null), [error,setError]=useState('')
   const [tab,setTab]=useState('preview'), [draft,setDraft]=useState(''), [note,setNote]=useState(''), [reviewed,setReviewed]=useState(false)
   const [busy,setBusy]=useState(false), [history,setHistory]=useState<History|null>(null), [selected,setSelected]=useState<Doc|null>(null)
@@ -37,6 +37,7 @@ export function Instructions({api, agentId, isAdmin, embedded=false, onDirty}: {
   // Reset the editor when its authenticated API or target changes; never save a stale agent's draft.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[open,api,suffix])
+  useEffect(()=>{if(open&&activeView&&!embedded)close.current?.focus()},[open,activeView,embedded])
   const dirty=!!current&&(draft!==current.markdown||note.length>0||reviewed)
   useDraftReport(dirty||busy||refreshPending,onDirty)
   function dismiss(){if(busy||(dirty&&!window.confirm(refreshPending?'Instructions were saved. Close before refreshing their effective version?':'Discard unsaved instruction edits?')))return;setOpen(false);trigger.current?.focus()}
@@ -91,5 +92,5 @@ export function Instructions({api, agentId, isAdmin, embedded=false, onDirty}: {
       </section>
   )
   if(embedded)return panel
-  return <><button ref={trigger} onClick={()=>setOpen(true)}>{agentId?'Agent instructions':'Shared agent instructions'}</button>{open&&createPortal(<div className="instructions-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)dismiss()}}>{panel}</div>,document.body)}</>
+  return <><button ref={trigger} onClick={()=>setOpen(true)}>{agentId?'Agent instructions':'Shared agent instructions'}</button>{open&&activeView&&createPortal(<div className="instructions-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)dismiss()}}>{panel}</div>,document.body)}</>
 }

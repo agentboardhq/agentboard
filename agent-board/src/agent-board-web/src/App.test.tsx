@@ -30,6 +30,7 @@ vi.mock('@microsoft/signalr', () => {
 })
 
 /** Every request the app makes, in order, so a test can assert what was read rather than only what was shown. */
+let instructionListing = false
 let archivedChannel = false
 let humanCaller: WhoAmI | null = null
 let dedicatedProject: string | null = null
@@ -100,7 +101,7 @@ vi.mock('./api', async importOriginal => {
     if (path==='/roles') return {roles:[]}
     if (path.startsWith('/projects')) return { items: [{ id: 'agentboard', name: 'AgentBoard', description: '' },
       { id: 'demo-project', name: 'demo-project', description: '' }], visibility: 'all', notice: '', projectMode: {mode: dedicatedProject ? 'single' : 'multi', project: dedicatedProject, version:0, notice:''} } satisfies ProjectList
-    if (path.startsWith('/instructions/effective')) return {shared:{scope:'board',version:2,markdown:'Shared test rules'},agent:null,markdown:'Shared test rules',notice:'Behavior, not permission',reviewNotice:'Review explicitly',needsReview:false,adoptions:[]}
+    if (path.startsWith('/instructions/effective')) return {shared:{scope:'board',version:2,markdown:'Shared test rules'},agent:path.includes('agentId=')?{scope:'agent:agent-two',version:1,markdown:'Original additions'}:null,markdown:'Shared test rules',notice:'Behavior, not permission',reviewNotice:'Review explicitly',needsReview:false,adoptions:[]}
     if (path.startsWith('/provisioning/')) return []
     if (path.startsWith('/teams')) return []
     if (path.startsWith('/insights')) return null
@@ -108,6 +109,7 @@ vi.mock('./api', async importOriginal => {
     if (path.startsWith('/auth/login')) return { token: 'human-session-test' }
     if (path.startsWith('/humans')) return []
     if (path.startsWith('/whoami')) return humanCaller ?? { agentId: null, isAdmin: true } satisfies WhoAmI
+    if (instructionListing&&path==='/agents') return [{id:'agent-two',description:'Agent',disabledAt:null,mayDelegate:false}]
     if (path.startsWith('/roster')) return { agents: [
       { id: 'agent-two', description: 'Working agent on the AgentBoard project', teams: ['demo-project'],
         roles: [], lastSeenAt: '2026-09-12T23:30:00.000Z', active: false },
@@ -211,6 +213,7 @@ const token = 'f'.repeat(64)
 beforeEach(() => {
   HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')}; HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')}
 
+  instructionListing = false
   archivedChannel = false
   humanCaller = null
   dedicatedProject = null
@@ -1165,4 +1168,34 @@ test('connection drafts survive section navigation and guard private-message ent
   expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Unfinished connection')
   console.log('Verified: section navigation retains connection drafts and rejected shell navigation keeps them intact.')
  }finally{confirm.mockRestore()}
+})
+
+
+test('agent instruction drafts survive Back and Forward without leaking the hidden dialog',async()=>{
+ instructionListing=true
+ // Start with two settled entries; an initial hash change can race unrelated boot-time URL mirroring.
+ history.pushState(null,'','/#tasks?in=agentboard')
+ history.pushState(null,'','/#agent/agent-two?in=agentboard')
+ await open('#agent/agent-two?in=agentboard')
+ await screen.findByRole('heading',{name:'Agents'})
+ fireEvent.click(await screen.findByRole('button',{name:'Details / edit'}))
+ fireEvent.click(screen.getByRole('button',{name:'Agent instructions'}))
+ fireEvent.click(await screen.findByRole('button',{name:'Edit agent additions'}))
+ fireEvent.change(screen.getByLabelText('Markdown'),{target:{value:'Retained agent instructions'}})
+ await act(async()=>{history.back();await new Promise(resolve=>setTimeout(resolve,80))})
+ expect(parseRoute(location.hash)?.kind).toBe('tasks')
+ expect(screen.queryByRole('dialog',{name:'Instructions for agent-two'})).toBeNull()
+ await act(async()=>{history.forward();await new Promise(resolve=>setTimeout(resolve,80))})
+ expect((await screen.findByLabelText('Markdown') as HTMLTextAreaElement).value).toBe('Retained agent instructions')
+ expect((screen.getByRole('button',{name:'Close details'}) as HTMLButtonElement).disabled).toBe(true)
+ fireEvent.click(screen.getByRole('button',{name:/^Retired /}))
+ expect((screen.getByLabelText('Markdown') as HTMLTextAreaElement).value).toBe('Retained agent instructions')
+ location.hash='#worker/agent-two?in=agentboard'
+ await screen.findByRole('region',{name:'Worker monitor agent-two'})
+ expect(screen.queryByRole('dialog',{name:'Instructions for agent-two'})).toBeNull()
+ location.hash='#agent/agent-two?in=agentboard'
+ expect((await screen.findByLabelText('Markdown') as HTMLTextAreaElement).value).toBe('Retained agent instructions')
+ const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
+ try{location.hash='#private';await waitFor(()=>expect(confirm).toHaveBeenCalled());expect((screen.getByLabelText('Markdown') as HTMLTextAreaElement).value).toBe('Retained agent instructions')}finally{confirm.mockRestore()}
+ console.log('Verified: Back/Forward, filtered cards and monitor navigation retain instruction drafts, hide inactive portals and report dirty state to the shell guard.')
 })

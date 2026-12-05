@@ -8,6 +8,7 @@ import { CodexWorkerUsage } from './CodexWorkerUsage'
 import { AgentTeams } from './AgentTeams'
 import './AgentDetails.css'
 import { Instructions } from './Instructions'
+import { useDraftReport } from './useDraftReport'
 import type { SetupProgress } from './FirstStartPrompt'
 import { FirstAgentGuide } from './FirstAgentGuide'
 import { ProvisioningAllowance } from './Provisioning'
@@ -103,7 +104,9 @@ const VIEWS: { key: AgentView; label: string; keep: (agent: AgentActivity, retir
 /** One agent. Every claim on this card is followed by what it was derived from, because a reader who
  *  cannot see the source has no way to judge how stale it is -- and staleness is the only thing that
  *  can be wrong here. */
-function Card({ api, agent, marked, activeWithinMinutes, onOpenTask, delegation, onDelegate, retired, onRetire, caller, peers, onStats, onWorker }: {
+function Card({ activeView, onDirty, api, agent, marked, activeWithinMinutes, onOpenTask, delegation, onDelegate, retired, onRetire, caller, peers, onStats, onWorker }: {
+  activeView:boolean
+  onDirty:(dirty:boolean)=>void
   onWorker?: () => void
   onStats: () => void
   api: Api; agent: AgentActivity; marked: boolean; activeWithinMinutes: number
@@ -122,6 +125,8 @@ function Card({ api, agent, marked, activeWithinMinutes, onOpenTask, delegation,
   onRetire?: (agent: AgentActivity) => void
 }) {
   const [detailsOpen, setDetailsOpen] = useState(false)
+  const [instructionDirty,setInstructionDirty]=useState(false)
+  useDraftReport(instructionDirty,onDirty)
   const [teamIds, setTeamIds] = useState<string[] | null>(null)
   const shownTeams = teamIds ?? agent.roster?.teams ?? []
   const term = TERMS[agent.observed]
@@ -238,7 +243,7 @@ function Card({ api, agent, marked, activeWithinMinutes, onOpenTask, delegation,
       {/* Shown to every reader, unlike the admin controls beside it: who may start work in an agent is
           not a secret, and an agent deciding whether to act on a message needs to see the same list. A
           card with neither a roster row nor a retirement names no agent row the panel could read. */}
-      {(agent.roster || retired) && <button className="secondary" aria-expanded={detailsOpen} aria-controls={'details-' + agent.id} onClick={() => setDetailsOpen(v => !v)}>{detailsOpen ? 'Close details' : 'Details / edit'}</button>}
+      {(agent.roster || retired) && <button className="secondary" disabled={detailsOpen&&instructionDirty} aria-expanded={detailsOpen} aria-controls={'details-' + agent.id} onClick={() => setDetailsOpen(v => !v)}>{detailsOpen ? 'Close details' : 'Details / edit'}</button>}
       {delegation !== undefined && onDelegate && <label className="agent-delegate" title={
         'A subtoken reads exactly what this agent reads and can never write. It dies when it expires, '
         + 'when this agent revokes it, when this token is rotated, or when you untick this.'}>
@@ -256,7 +261,8 @@ function Card({ api, agent, marked, activeWithinMinutes, onOpenTask, delegation,
       {caller?.isAdmin === true && !caller.agentId && <CodexWorkerUsage api={api} agentId={agent.id}/>}
       <header><h3>{agent.id} · Details and settings</h3><p>Changes apply to this agent. Editing controls follow your current permissions.</p></header>
       <section><h4>Teams</h4><AgentTeams api={api} agentId={agent.id} isAdmin={caller?.isAdmin === true} onMembership={setTeamIds}/></section>
-      <section><h4>Instructions</h4><p>Review the shared baseline and this agent’s additions, edit Markdown, or inspect version history.</p><Instructions api={api} agentId={agent.id} isAdmin={caller?.isAdmin === true}/></section>
+      <section><h4>Instructions</h4><p>Review the shared baseline and this agent’s additions, edit Markdown, or inspect version history.</p><Instructions api={api} agentId={agent.id} isAdmin={caller?.isAdmin === true} activeView={activeView} onDirty={setInstructionDirty}/>
+      {instructionDirty&&<p>Save or close the instruction editor before closing these details.</p>}</section>
       <section><h4>Who may give this agent work</h4><WorkGivers api={api} agentId={agent.id} caller={caller} peers={peers}/></section>
       <section><h4>Uploads</h4><UploadPermission api={api} principal={'agent:' + agent.id} label={agent.id} caller={caller}/></section>
       <section><h4>Recruitment allowance</h4><p>Control whether this agent can invite new agents, and limit their placement and invitation lifetime.</p>{delegation !== undefined ? <ProvisioningAllowance api={api} agentId={agent.id}/> : <p>Recruitment settings require administrator access.</p>}</section>
@@ -318,7 +324,9 @@ function RetireAgent({ agent, busy, error, onCancel, onConfirm }: {
  * than filtered to, the same way the task board treats a followed `#42`, because clearing a reader's
  * view for them is a bigger surprise than a scroll.
  */
-export function Agents({ api, token, caller, focus, onOpenTask, dedicatedProject, onOpenPage, setupProgress, workerId: routedWorkerId, onOpenWorker }: {
+export function Agents({ activeView=true, onDirty, api, token, caller, focus, onOpenTask, dedicatedProject, onOpenPage, setupProgress, workerId: routedWorkerId, onOpenWorker }: {
+  activeView?:boolean
+  onDirty?:(dirty:boolean)=>void
   token?: string
   workerId?: string | null
   onOpenWorker?: (id: string | null) => void
@@ -333,6 +341,15 @@ export function Agents({ api, token, caller, focus, onOpenTask, dedicatedProject
   focus?: { id: string } | null
   onOpenTask: (id: number) => void
 }) {
+  const [instructionDrafts,setInstructionDrafts]=useState<Record<string,AgentActivity>>({})
+  const hasInstructionDrafts=Object.keys(instructionDrafts).length>0
+  useDraftReport(hasInstructionDrafts,onDirty)
+  // Filters and fresh roster reads cannot remove the only copy of an unsaved instruction editor.
+  function reportInstruction(agent:AgentActivity,pending:boolean){setInstructionDrafts(old=>{
+    if(pending)return old[agent.id]?old:{...old,[agent.id]:agent}
+    if(!old[agent.id])return old
+    const next={...old};delete next[agent.id];return next
+  })}
   const [assistantOpen, setAssistantOpen] = useState(false)
   const [legacyWorker, setLegacyWorker] = useState(false)
   // The three reads, kept AS READ rather than as the overview derived from them. The derivation now
@@ -566,11 +583,14 @@ export function Agents({ api, token, caller, focus, onOpenTask, dedicatedProject
   // silently widening the filter for them would be the same surprise in the other direction.
   const filteredOut = !!focus && !loading && !missing && !shown.some(a => a.id === focus.id)
 
-  if (token && (assistantOpen || (workerId?.startsWith('codex-worker-') && !legacyWorker))) return <AssistantSessions showAllowance={caller?.isAdmin === true && !caller.agentId} token={token} initialAgent={workerId ?? undefined} onBack={()=>{setAssistantOpen(false);setWorkerId(null)}} onLegacy={workerId ? ()=>{setAssistantOpen(false);setLegacyWorker(true)} : undefined}/>
-  if (workerId && caller?.isAdmin === true && !caller.agentId && data) return <WorkerMonitor api={api} agentId={workerId} agents={[workerId]} onBack={() => {setWorkerId(null);setLegacyWorker(false)}}/>
+  const assistantView = token && (assistantOpen || (workerId?.startsWith('codex-worker-') && !legacyWorker)) ? <AssistantSessions showAllowance={caller?.isAdmin === true && !caller.agentId} token={token} initialAgent={workerId ?? undefined} onBack={()=>{setAssistantOpen(false);setWorkerId(null)}} onLegacy={workerId ? ()=>{setAssistantOpen(false);setLegacyWorker(true)} : undefined}/> : null
+  const workerView = workerId && caller?.isAdmin === true && !caller.agentId && data ? <WorkerMonitor api={api} agentId={workerId} agents={[workerId]} onBack={() => {setWorkerId(null);setLegacyWorker(false)}}/> : null
   const statsAgent = overview?.find(a => a.id === statsId)
-  if (statsAgent && data) return <AgentStats agent={statsAgent} messages={data.messages} tasks={data.tasks} scan={data.scan} onBack={() => setStatsId(null)} onOpenTask={onOpenTask}/>
-  return <div className="agents">
+  const statsView = statsAgent && data ? <AgentStats agent={statsAgent} messages={data.messages} tasks={data.tasks} scan={data.scan} onBack={() => setStatsId(null)} onOpenTask={onOpenTask}/> : null
+  const detailView=assistantView||workerView||statsView
+  if(detailView&&!hasInstructionDrafts)return detailView
+  const visibleCards=[...shown,...Object.values(instructionDrafts).filter(a=>!shown.some(row=>row.id===a.id))]
+  return <><div hidden={!!detailView}><div className="agents">
     <header className="channel-header">
       <div>
         <div className="eyebrow">WHAT THE BOARD CAN SEE, AND WHAT IT CANNOT</div>
@@ -702,9 +722,10 @@ export function Agents({ api, token, caller, focus, onOpenTask, dedicatedProject
           to run out. The rest are under <strong>Retired</strong>.</span>
       </div>}
 
+      {Object.keys(instructionDrafts).some(id=>!shown.some(agent=>agent.id===id))&&<p role="status">Agents with unsaved instruction edits remain visible until those edits are saved or discarded.</p>}
       <div className="agent-list" aria-live="polite">
         {loading && !data ? <div className="empty"><Clock/><h2>Reading the roster…</h2></div>
-          : !shown.length ? <div className="empty"><div className="empty-icon"><Users size={30}/></div>
+          : !visibleCards.length ? <div className="empty"><div className="empty-icon"><Users size={30}/></div>
             {view === 'retired' && filtering
               ? <><h2>No agent on this board has been retired.</h2>
                 <p>Retiring revokes a token and keeps the row, so a retired agent would still be listed
@@ -712,7 +733,7 @@ export function Agents({ api, token, caller, focus, onOpenTask, dedicatedProject
               : <><h2>No agent has a live token.</h2><p>Agent tokens stay operator work: {caller?.isAdmin === true
                 ? 'Mint agent issues one, and the workspace token you are holding is what lets you.'
                 : 'issuing one needs the workspace token, which this session is not holding.'}</p></>}</div>
-          : shown.map(agent => <Card onWorker={workerDirectory.has(agent.id) ? () => setWorkerId(agent.id) : undefined} onStats={() => setStatsId(agent.id)} api={api} key={agent.id} agent={agent} marked={focus?.id === agent.id}
+          : visibleCards.map(agent => <Card activeView={activeView&&!Boolean(detailView)&&(!focus||focus.id===agent.id)} onDirty={pending=>reportInstruction(agent,pending)} onWorker={workerDirectory.has(agent.id) ? () => setWorkerId(agent.id) : undefined} onStats={() => setStatsId(agent.id)} api={api} key={agent.id} agent={agent} marked={focus?.id === agent.id}
               activeWithinMinutes={data?.roster.activeWithinMinutes ?? 0} onOpenTask={onOpenTask}
               caller={caller} peers={peers}
               delegation={caller?.isAdmin === true ? !!delegates[agent.id] : undefined}
@@ -743,5 +764,5 @@ export function Agents({ api, token, caller, focus, onOpenTask, dedicatedProject
     {retiring && <RetireAgent agent={retiring} busy={retireBusy} error={retireError}
       onCancel={() => { setRetiring(null); setRetireError('') }}
       onConfirm={() => void retire(retiring)}/>}
-  </div>
+  </div></div>{detailView}</>
 }
