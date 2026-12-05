@@ -1,6 +1,9 @@
-# Alpha candidate â€” 26 November 2026
+# Alpha candidate — 26 November 2026
 
 Current release decisions and remaining gates: [alpha gate summary](alpha-gates.md). Older dated sections below are historical evidence.
+
+The [5 December readiness checkpoint](readiness-20261205.md) records the bounded
+task-parenting, UI and packaging follow-up, its verification and remaining host gates.
 
 This is a private integration candidate, not a published release or a claim of general production readiness. On 5 December the owner reopened targeted features that complete advertised workflows, prevent data loss or improve first-use clarity. Unrelated roadmap expansion remains deferred. Changes still require appropriate regression, security and recovery checks; publication is a separate decision.
 

@@ -1,0 +1,83 @@
+# Private alpha readiness — 5 December 2026
+
+This checkpoint covers the bounded readiness changes after `e934b120`. It is not
+a published release, live-deployment approval or a claim of general production
+readiness. Later UI roadmap work is outside this candidate.
+
+## Changes
+
+- Audited task reparenting now implements the existing UI and MCP operation.
+  Source/destination authority, current credentials, claims, cycles, subtree depth,
+  terminal parents and concurrent completion/cancellation are checked atomically.
+  Task identity, execution facts, dependency edges and earlier history survive.
+- Task and milestone drafts survive section navigation. Editors protect unsaved
+  changes and in-flight saves; native dialogs release their modal layer while
+  hidden by navigation and restore retained drafts on return. Cancellation states
+  its descendant impact before submission. Private-message drafts and uncertain
+  send receipts remain separate for each conversation and end at sign-out.
+- Both themes define the shared color tokens. People and Uploads have dedicated
+  Board settings pages; My account contains personal controls. Message labels use
+  the message sigil rather than task numbers.
+- Source-ZIP instructions describe the actual image builds and network needs.
+  The changelog explains its historical development-board references.
+
+Backend implementation: `38abc38`. The bounded UI integration ends at `9185daa`.
+
+## Verification
+
+| Check | Observed result and scope |
+| --- | --- |
+| Full isolated API regression | 446 primary tests and 13 fresh-board tests passed, zero failures. The separately configured write-rate test was intentionally skipped in this run. |
+| Final parenting regression | 10 tests passed on the final backend source, including additional non-null creation-parent retry and dependency/revision/history preservation assertions. The full run above contained the original nine cases. |
+| Migration backfill | The actual migration SQL preserved root and nested original parents in a populated transaction-local temporary-table check. Fresh startup and runtime-role checks also passed in the container runs. |
+| Separate write-rate fixture | Passed with a five-write window: 429 plus Retry-After, separate read budget and independent credential partitions. |
+| Final frontend regression | 84 files / 926 tests passed with four workers; production build and dependency-notice generation passed. |
+| MCP | 44 tests passed, including explicit parent clearing, errors, no mutation replay and HTTP transport boundaries. |
+| Plugin packaging/native installer | 27 tests passed with Codex CLI `0.173.0-alpha.4.1` in a disposable profile, including install/update/rollback and preserved identity binding. Board responses and Docker builds in that native test are test doubles. |
+
+An earlier combined frontend run had one unchanged AssistantSessions test exceed
+its five-second limit: 916 passed, one timed out. The unchanged file then passed
+all 149 tests in isolation, and the complete suite passed with bounded concurrency.
+No assertion or timeout was weakened. The production build still reports a large
+JavaScript chunk warning, retained as a performance follow-up.
+
+The first final parenting attempt stopped before fixture creation at the runner's
+10 GiB free-space guard. Only this worktree's reproducible frontend dependency
+cache was removed; the subsequent run passed. Test runners removed their own
+containers, volumes, images and networks. Live data and rollback were preserved.
+
+UI browser evidence uses local synthetic fixtures with actual components. It
+covers keyboard wrapping, Escape, focus restoration, Back/Forward draft retention,
+light/dark presentation and a narrow viewport. It is not a full screen-reader,
+all-device or deployed acceptance pass.
+
+## Migration and remaining gates
+
+Migration 013 adds the original creation parent used for idempotent retries after
+hierarchy changes. Use the separate migration-owner process and a verified paired
+backup; an older API may refuse the newer ledger. See the
+[task hierarchy contract](../task-hierarchy.md) and
+[database permission guide](../database-permissions.md). No live task was moved
+and no live application/database deployment was performed for this checkpoint.
+
+Managed-plugin activation in a fresh desktop chat remains unverified. A cached
+installation or a fresh adapter subprocess is not proof that the desktop loaded
+that package. The existing central connection is preserved; see
+[managed-plugin acceptance](../plugin-distribution.md).
+
+Installed Claude central-MCP and second-machine acceptance remain explicitly
+pending; protocol tests do not establish host compatibility. The local stdio
+fallback remains available. See [central MCP scope](../central-mcp.md).
+
+Exact archive hashes, source/history scan results and their commit pin belong in
+the generated release evidence. Starter documentation retains the previously
+reviewed bundle; this checkpoint does not renew live-wiki publication approval.
+No fresh dependency-advisory scan is claimed by these functional checks.
+
+The named public-alpha risk decision, dated artifact/security evidence,
+independent reviewer enrollment, trusted CI checks and verified GitHub protection
+remain in the [release gates](alpha-gates.md) and
+[enforcement checklist](../../../.github/REVIEW_ENFORCEMENT.md). The temporary
+owner review exception does not waive validation or authorize publication.
+No visibility change, release/tag, automatic-CI activation or live deployment
+is included here.
