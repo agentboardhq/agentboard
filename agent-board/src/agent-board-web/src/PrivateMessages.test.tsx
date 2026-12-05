@@ -462,3 +462,45 @@ test.each([true,false])('a pending report settles in its retained inbox while ad
  expect(sent).toHaveLength(1)
  console.log('Verified: hidden inbox consumes its pending report result exactly once, clearing acknowledged submission and retaining rejected reason/evidence.')
 })
+
+
+test.each(['message','report','credential'])('sign-out prevents follow-up private reads after a pending %s operation',async operation=>{
+ let finish!:(response:Response)=>void
+ const requests:{url:string;method:string}[]=[]
+ vi.stubGlobal('fetch',vi.fn(async(url:string,init?:RequestInit)=>{
+ requests.push({url,method:init?.method??'GET'})
+ if(init?.method==='POST')return new Promise<Response>(resolve=>{finish=resolve})
+ if(url.endsWith('/me'))return json({principal:'human:a',isAdmin:true})
+ if(url.endsWith('/people'))return json([{principal:'human:b',name:'Bea'}])
+ if(url.endsWith('/conversations'))return json([{id:'b',peer:'human:b',creator:'human:a',accepted:true,blocked:false,muted:false,unread:0}])
+ if(url.includes('/admin/'))return json([])
+ return json({items:[],hasMore:false})
+ }))
+ render(<PrivateMessages initialToken="pending-signout-test"/>)
+ await screen.findByRole('button',{name:'My inbox'})
+ if(operation==='credential'){
+ fireEvent.click(screen.getByRole('button',{name:'Administration'}))
+ fireEvent.change(await screen.findByRole('textbox',{name:'Name'}),{target:{value:'Synthetic name'}})
+ fireEvent.click(screen.getByRole('button',{name:'Create human credential'}))
+ }else{
+ fireEvent.click(await screen.findByRole('button',{name:/^Bea/}))
+ if(operation==='report'){
+ fireEvent.click(screen.getByRole('button',{name:'Report'}))
+ fireEvent.change(screen.getByLabelText('Reason, shared with administrators'),{target:{value:'Synthetic reason'}})
+ fireEvent.click(screen.getByRole('button',{name:'Send report'}))
+ }else{
+ fireEvent.change(await screen.findByLabelText('Private message'),{target:{value:'Synthetic message'}})
+ await waitFor(()=>expect((screen.getByRole('button',{name:'Send'}) as HTMLButtonElement).disabled).toBe(false))
+ fireEvent.click(screen.getByRole('button',{name:'Send'}))
+ }
+ }
+ await waitFor(()=>expect(requests.filter(r=>r.method==='POST')).toHaveLength(1))
+ fireEvent.click(screen.getByRole('button',{name:'Sign out of PM'}))
+ await screen.findByLabelText(/Personal PM token/)
+ const signedOut=requests.length
+ await act(async()=>finish(json({id:1,token:'synthetic-noncredential'},201)))
+ expect(requests.slice(signedOut)).toEqual([])
+ expect(screen.queryByLabelText('Private message')).toBeNull()
+ expect(screen.queryByLabelText('One-time credential')).toBeNull()
+ console.log('Verified: sign-out clears the private view and an already-dispatched write triggers no subsequent private reads or displayed result.')
+})

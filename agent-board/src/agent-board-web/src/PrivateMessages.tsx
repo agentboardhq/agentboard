@@ -49,11 +49,14 @@ export function PrivateMessages({initialToken='',returnHref='#',onDirty}:{initia
  <footer>No end-to-end encryption. Server/database operators can access stored data. A separate PM token is kept only in this view’s memory. Board sign-in follows your browser sign-in preference. No attachments, forwarding, public previews or automatic worker dispatch.</footer></main>
 }
 function PrivateAdmin({api,onDirty}:{api:Api;onDirty?:(dirty:boolean)=>void}) {
+ const live=useRef(true)
+ // A dispatched write may still finish after sign-out; it must not start a fresh private read from the removed view.
+ useEffect(()=>{live.current=true;return()=>{live.current=false}},[])
  const [humans,setHumans]=useState<{id:string;name:string;enabled:boolean}[]>([]),[agents,setAgents]=useState<{id:string;enabled:boolean}[]>([])
  const [reports,setReports]=useState<Report[]>([]),[name,setName]=useState(''),[secret,setSecret]=useState(''),[error,setError]=useState('')
  useDraftReport(!!name||!!secret,onDirty)
  async function refresh(){const [h,a,r]=await Promise.all([api<typeof humans>('/pm/admin/humans'),api<typeof agents>('/pm/admin/agents'),api<typeof reports>('/pm/admin/reports')]);setHumans(h);setAgents(a);setReports(r)}
- async function act(fn:()=>Promise<void>){setError('');try{await fn();await refresh()}catch(e){setError((e as Error).message)}}
+ async function act(fn:()=>Promise<void>){setError('');try{await fn();if(live.current)await refresh()}catch(e){setError((e as Error).message)}}
  useEffect(()=>{void act(async()=>{})},[api])
  return <section><h2>PM access</h2><p>Issue each human a separate credential and transfer it privately. This is a distinct PM identity; the shared operator credential cannot read inboxes.</p>
  <form onSubmit={e=>{e.preventDefault();void act(async()=>{const x=await api<{token:string}>('/pm/admin/humans',{method:'POST',body:JSON.stringify({name})});setSecret(x.token);setName('')})}}><label>Name<input required maxLength={120} value={name} onChange={e=>setName(e.target.value)}/></label><button>Create human credential</button></form>
@@ -66,6 +69,9 @@ function PrivateAdmin({api,onDirty}:{api:Api;onDirty?:(dirty:boolean)=>void}) {
  <ul aria-label={'Evidence for report '+r.id}>{r.evidence.map(e=><li key={e.message_id}><strong>{e.sender}</strong> <time>{new Date(e.sent_at).toLocaleString()}</time><p className="pm-body">{e.body}</p></li>)}</ul></>}</div>)}{error&&<p role="alert">{error}</p>}</section>
 }
 function Inbox({api,principal,onDirty}:{api:Api;principal:string;onDirty?:(dirty:boolean)=>void}) {
+ const live=useRef(true)
+ // Retained tabs remain live, but sign-out must end follow-up reads even when an earlier write finishes later.
+ useEffect(()=>{live.current=true;return()=>{live.current=false}},[])
  const [conversations,setConversations]=useState<Conversation[]>([]),[people,setPeople]=useState<Person[]>([]),[recipient,setRecipient]=useState('')
  // The open conversation lives in the address bar (#657), so a reload, Back/Forward and a copied link all land on it.
  // Assigning location.hash pushes a history entry and fires hashchange, which is what keeps this state in step.
@@ -98,7 +104,7 @@ function Inbox({api,principal,onDirty}:{api:Api;principal:string;onDirty?:(dirty
  // newest 200 -- indistinguishable. The server's own participant check is unchanged and still applies.
  const listed=conversations.some(c=>c.id===selected)
  useEffect(()=>{const n=++generation.current;setMessages([]);setMore(false);setMessageLoading(listed);if(!listed)return;api<{items:Message[];hasMore:boolean}>('/pm/conversations/'+selected+'/messages').then(x=>{if(n===generation.current){setMessages(x.items);setMore(x.hasMore)}}).catch(e=>{if(n===generation.current)setError(e.message)}).finally(()=>{if(n===generation.current)setMessageLoading(false)});return()=>{generation.current++}},[api,selected,listed])
- async function act(fn:()=>Promise<void>){setBusy(true);setError('');try{await fn();await refresh()}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
+ async function act(fn:()=>Promise<void>){setBusy(true);setError('');try{await fn();if(live.current)await refresh()}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
  async function loadNext(n=generation.current){if(n!==generation.current)return;const x=await api<{items:Message[];hasMore:boolean}>('/pm/conversations/'+selected+'/messages?after='+(messages.at(-1)?.id??0));if(n===generation.current){setMessages(old=>[...old,...x.items.filter(m=>!old.some(o=>o.id===m.id))]);setMore(x.hasMore)}}
  async function preference(change:Partial<Conversation>,readThrough=0){if(!current)return;await api('/pm/conversations/'+selected+'/preferences',{method:'PUT',body:JSON.stringify({blocked:current.blocked,muted:current.muted,readThrough,...change})})}
  return <section className="pm-inbox"><p className="pm-help">Inbox shows the newest 200 conversations. Notifications are in-app counts only; muted conversations have no unread badge.</p>
