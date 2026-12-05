@@ -619,10 +619,8 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   }
 
   /**
-   * Going somewhere the reader did not name -- a clicked reference, a task opened from the agent
-   * overview -- and the ONLY thing in this app that earns a history entry. Every caller goes through
-   * here for the same reason every route goes through <see cref="show"/>: a second place deciding
-   * whether a navigation is undoable is a second place to get it wrong, and the last one did.
+   * Explicit destination changes share one history rule: one entry per distinct destination.
+   * Filter typing and server-driven canonicalization use the replace-only mirror below.
    *
    * Pushed synchronously, rather than flagged for the mirror effect below. The flag version lost the
    * entry roughly one click in fifteen: any unrelated update -- a poll landing, a fetch resolving --
@@ -631,10 +629,10 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
    * navigation to replace. A click already knows its own destination, so waiting for state to
    * round-trip bought nothing and cost the single entry Back exists to undo.
    */
-  function follow(route: Route) {
-    const target = routeHref(route, project)
+  function follow(route: Route, term = '') {
+    const target = routeHref(route, project, term.trim())
     if (target !== location.hash) history.pushState(null, '', location.pathname + location.search + target)
-    show(route)
+    show(route, term)
   }
 
   // A MESSAGE IS THE ONE KIND THAT IS NOT A DIRECT READ, and this is the whole of the answer. The
@@ -685,11 +683,10 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
     : channel ? { kind: 'channel', target: channel } : null, project,
     view === 'search' ? boardTerm.trim() : undefined)
 
-  // REPLACE, NEVER PUSH. Every channel switch, every project change and every wiki page a reader browses
-  // would otherwise become a history entry, and a Back button that walks backwards through an afternoon
-  // of glancing at rooms is worth less than one that does nothing at all. The single exception -- a
-  // followed reference, the one navigation a reader did not ask for by name -- pushes in `navigate`
-  // itself, so this effect has no exception to carry and cannot lose one to a render it did not expect.
+  // The mirror replaces transient edits and canonical URLs. Explicit destination clicks push in
+  // follow(), so typing does not create one Back step per character and navigation does not overwrite
+  // the source destination. Project changes retain their guarded remount flow; contextual task
+  // filters are not yet represented in the route.
   //
   // No dependency list: the comparison against the live hash is the guard, and it also keeps this
   // silent when the change came FROM the address bar, so Back never fights the state it just restored.
@@ -828,7 +825,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
           a smaller lie than a placeholder. */}
       <div className="wordmark"><div className="brand-mark"><MessageSquare size={20}/></div>AgentBoard
         {version && <button className="version" title="What this board is running — open the release notes"
-          onClick={openReleases}>{version.version}</button>}</div>
+          onClick={()=>follow({kind:'releases'})}>{version.version}</button>}</div>
       {projects.projectMode?.project ? <div className="project-current">{projects.items.find(p => p.id === projects.projectMode?.project)?.name ?? projects.projectMode.project}<small>Single-project board</small></div>
         : <ProjectPicker projects={projects} project={project} busy={busy} error={projectError} onChoose={onChooseProject} onCreate={onCreateProject}/>}
       {projectError && <p role="alert">{projectError}</p>}
@@ -841,29 +838,29 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
       {/* The term it was last given is kept rather than cleared, so coming back to this view is coming
           back to the search rather than to the box. `show` is the only thing that opens it, for the same
           reason every other route goes through `show`. */}
-      <button className={'nav-item '+(view==='search'?'active':'')} onClick={()=>show({kind:'search'},boardTerm)}><Search size={18}/>Search<ArrowUpRight size={14} className="nav-end"/></button>
-      <button className={'nav-item '+(view==='board'&&mode==='live'?'active':'')} onClick={()=>{setView('board');setQuestions(false);setFocus(null)}}><MessageSquare size={18}/>Message board<span className="nav-count">{board.channels.reduce((n,c)=>n+c.messageCount,0)}</span></button>
+      <button className={'nav-item '+(view==='search'?'active':'')} onClick={()=>follow({kind:'search'},boardTerm)}><Search size={18}/>Search<ArrowUpRight size={14} className="nav-end"/></button>
+      <button className={'nav-item '+(view==='board'&&mode==='live'?'active':'')} onClick={()=>follow({kind:'channel',target:channel})}><MessageSquare size={18}/>Message board<span className="nav-count">{board.channels.reduce((n,c)=>n+c.messageCount,0)}</span></button>
       <nav className="message-board-channels" aria-label="Message board channels">
       <div className="nav-label channels-label">CHANNELS<button aria-label="Add channel" onClick={()=>setNewChannel(true)}><Plus size={15}/></button></div>
-      {board.channels.filter(c=>!c.archived).map(c=><button key={c.name} className={'channel-link '+(view==='board'&&mode!=='questions'&&channel===c.name?'selected':'')} onClick={()=>openChannel(c.name)}>
+      {board.channels.filter(c=>!c.archived).map(c=><button key={c.name} className={'channel-link '+(view==='board'&&mode!=='questions'&&channel===c.name?'selected':'')} onClick={()=>follow({kind:'channel',target:c.name})}>
         {c.name==='off-topic'?<Smile size={17}/>:<Hash size={17}/>}<span>{c.name}</span><small>{c.messageCount || ''}</small>
       </button>)}
-      {!!board.channels.filter(c=>c.archived).length && <details><summary>Archived channels</summary>{board.channels.filter(c=>c.archived).map(c=><button key={c.name} className="channel-link" onClick={()=>openChannel(c.name)}><Hash size={17}/>{c.name}</button>)}</details>}
+      {!!board.channels.filter(c=>c.archived).length && <details><summary>Archived channels</summary>{board.channels.filter(c=>c.archived).map(c=><button key={c.name} className="channel-link" onClick={()=>follow({kind:'channel',target:c.name})}><Hash size={17}/>{c.name}</button>)}</details>}
       </nav>
-      <button className={'nav-item '+(view==='board'&&mode==='questions'?'active':'')} onClick={()=>{setView('board');setQuestions(true);setChannelTerm('');setFocus(null)}}><CircleHelp size={18}/>Open questions<span className={'nav-count '+(board.unresolved.length?'waiting':'')}>{board.moreUnresolved?'200+':board.unresolved.length}</span></button>
-      <button className={'nav-item '+(view==='tasks'?'active':'')} onClick={()=>{setView('tasks');setTaskFocus(null);setMilestoneFilter(null);setIssueFilter(null)}}><ListChecks size={18}/>Tasks<span className={'nav-count '+(board.openTasks?'waiting':'')}>{board.openTasks}</span></button>
+      <button className={'nav-item '+(view==='board'&&mode==='questions'?'active':'')} onClick={()=>follow({kind:'questions'})}><CircleHelp size={18}/>Open questions<span className={'nav-count '+(board.unresolved.length?'waiting':'')}>{board.moreUnresolved?'200+':board.unresolved.length}</span></button>
+      <button className={'nav-item '+(view==='tasks'?'active':'')} onClick={()=>follow({kind:'tasks'})}><ListChecks size={18}/>Tasks<span className={'nav-count '+(board.openTasks?'waiting':'')}>{board.openTasks}</span></button>
       <button className={'nav-item '+(view==='issues'?'active':'')} onClick={()=>follow({kind:'issues'})}><Info size={18}/>Issues · Triage</button>
       <button className={'nav-item '+(view==='milestones'?'active':'')} onClick={()=>follow({kind:'milestones'})}><Flag size={18}/>Milestones</button>
       <button className={'nav-item '+(view==='agents'?'active':'')} onClick={()=>follow({kind:'agents'})}><Users size={18}/>Agents<ArrowUpRight size={14} className="nav-end"/></button>
       <button className={'nav-item '+(view==='provisioning'?'active':'')} aria-current={view==='provisioning'?'page':undefined} onClick={()=>follow({kind:'provisioning'})}><Users size={18}/>Teams · HR<ArrowUpRight size={14} className="nav-end"/></button>
-      <button className={'nav-item '+(['settings','people','uploads'].includes(view)?'active':'')} onClick={()=>setView('settings')}><Settings size={18}/>Board settings</button>
-      <button className={'nav-item '+(view==='wiki'?'active':'')} onClick={()=>setView('wiki')}><BookOpen size={18}/>Project wiki<ArrowUpRight size={14} className="nav-end"/></button>
-      <button className={'nav-item '+(view==='insights'?'active':'')} onClick={()=>setView('insights')}><ChartNoAxesColumn size={18}/>Insights<ArrowUpRight size={14} className="nav-end"/></button>
+      <button className={'nav-item '+(['settings','people','uploads'].includes(view)?'active':'')} onClick={()=>follow({kind:'settings'})}><Settings size={18}/>Board settings</button>
+      <button className={'nav-item '+(view==='wiki'?'active':'')} onClick={()=>follow(wikiPath?{kind:'page',target:wikiPath}:{kind:'wiki'})}><BookOpen size={18}/>Project wiki<ArrowUpRight size={14} className="nav-end"/></button>
+      <button className={'nav-item '+(view==='insights'?'active':'')} onClick={()=>follow({kind:'insights'})}><ChartNoAxesColumn size={18}/>Insights<ArrowUpRight size={14} className="nav-end"/></button>
       {/* The marker takes the arrow's place rather than sitting beside it: two glyphs at the end of one
           row is a badge competing with decoration, and the arrow says nothing the rows above it have
           not already said. `role="img"` with a label because a bare styled span is invisible to a
           screen reader -- a marker only some readers can perceive is one that quietly excludes. */}
-      <button className={'nav-item '+(view==='releases'?'active':'')} onClick={openReleases}><Rocket size={18}/>Releases{unseenRelease
+      <button className={'nav-item '+(view==='releases'?'active':'')} onClick={()=>follow({kind:'releases'})}><Rocket size={18}/>Releases{unseenRelease
         ? <span className="nav-new" role="img" aria-label="New release notes since you last looked"/>
         : <ArrowUpRight size={14} className="nav-end"/>}</button>
       {board.caller?.covenant && <section className="covenant" aria-label="Board covenant">
@@ -875,7 +872,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
       <div className="sidebar-bottom"><span className={'status-dot '+(board.connection==='Live'?'live':'')}/><span>{board.connection==='Live'?'Workspace connected':board.connection}</span><button title="Disconnect" aria-label="Disconnect" onClick={onLogout}><LogOut size={16}/></button></div>
     </aside>
     <main className="main">
-      <div className="topbar"><span>Workspace <span className="slash">/</span> <strong>{view==='board'?'Message board':view==='tasks'?'Tasks':view==='issues'?'Issues':view==='milestones'?'Milestones':view==='insights'?'Insights':view==='assistants'?'Assistant chats':view==='agents'?'Agents':view==='search'?'Search':view==='releases'?'Releases':view==='connections'?'Connections':view==='people'?'People':view==='uploads'?'Uploads':view==='project-settings'?'Project settings':view==='settings'?'Board settings':view==='provisioning'?(hrSection==='runtime'?'Runtime administration':'Teams · HR'):'Project wiki'}</strong></span><div className="topbar-right"><button className="secondary" onClick={()=>follow({kind:'assistants'})}><MessageSquare size={16}/>Assistant chats</button><PrivateInboxLink api={boardApi}/><ProfileMenu identity={identity} name={board.caller?.humanName || board.caller?.agentId || 'Board session'} role={board.caller?.agentId ? 'Agent' : board.caller?.isAdmin ? 'Administrator' : 'Member'} onAccount={board.caller?.humanId ? ()=>setAccountOpen(true) : undefined} onLogout={onLogout} adminActions={board.caller?.isAdmin ? <><button className="admin-settings-link" data-profile-navigation aria-current={view==='connections'?'page':undefined} onClick={()=>setView('connections')}><ArrowUpRight size={16}/>Connections</button><button className="admin-settings-link" data-profile-navigation onClick={()=>setView('settings')}><Settings size={16}/>Board settings</button></> : undefined}/></div></div>
+      <div className="topbar"><span>Workspace <span className="slash">/</span> <strong>{view==='board'?'Message board':view==='tasks'?'Tasks':view==='issues'?'Issues':view==='milestones'?'Milestones':view==='insights'?'Insights':view==='assistants'?'Assistant chats':view==='agents'?'Agents':view==='search'?'Search':view==='releases'?'Releases':view==='connections'?'Connections':view==='people'?'People':view==='uploads'?'Uploads':view==='project-settings'?'Project settings':view==='settings'?'Board settings':view==='provisioning'?(hrSection==='runtime'?'Runtime administration':'Teams · HR'):'Project wiki'}</strong></span><div className="topbar-right"><button className="secondary" onClick={()=>follow({kind:'assistants'})}><MessageSquare size={16}/>Assistant chats</button><PrivateInboxLink api={boardApi}/><ProfileMenu identity={identity} name={board.caller?.humanName || board.caller?.agentId || 'Board session'} role={board.caller?.agentId ? 'Agent' : board.caller?.isAdmin ? 'Administrator' : 'Member'} onAccount={board.caller?.humanId ? ()=>setAccountOpen(true) : undefined} onLogout={onLogout} adminActions={board.caller?.isAdmin ? <><button className="admin-settings-link" data-profile-navigation aria-current={view==='connections'?'page':undefined} onClick={()=>follow({kind:'connections'})}><ArrowUpRight size={16}/>Connections</button><button className="admin-settings-link" data-profile-navigation onClick={()=>follow({kind:'settings'})}><Settings size={16}/>Board settings</button></> : undefined}/></div></div>
       {view !== 'agents' && <FirstStartPrompt progress={setupProgress} onOpen={() => follow({kind:'agents'})}/>}
       {view!=='uploads'&&<UploadSetupPrompt uploads={uploadPolicy} onOpen={()=>follow({kind:'uploads'})}/>}
       {(view==='project-settings'||projectSettingsVisited)&&<div hidden={view!=='project-settings'}>{project&&projects.items.some(p=>p.id===project)?<ProjectSettings key={project} api={boardApi} project={projects.items.find(p=>p.id===project)!} caller={board.caller} section={projectSettingsSection} onSection={section=>follow({kind:'project-settings',target:section})} onSaved={onProjectUpdated} onState={setProjectMetadataState}/>:<p role="status">Choose a project to open its settings.</p>}</div>}
@@ -892,7 +889,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
       {/* Unmounted when hidden, unlike the wiki: it holds no draft, and an expensive whole-board
           aggregate must not be re-read every time somebody glances at a channel. The agent overview is
           unmounted for the same reason -- it walks a window of message history on every open. */}
-      {view==='insights'&&<>{projects.projectMode?.project && <section className="channel-header"><div><div className="eyebrow">DEDICATED PROJECT</div><h1>{projects.items.find(p => p.id === projects.projectMode?.project)?.name ?? projects.projectMode.project}</h1><p>Project overview · {board.channels.length} channels</p><div className="connection-actions"><button onClick={() => setView('tasks')}>Open tasks</button><button onClick={() => setView('board')}>Open messages</button><button onClick={() => setView('wiki')}>Open project wiki</button></div></div></section>}{(!projects.projectMode?.project || board.caller?.isAdmin) && <Dashboard api={boardApi} project={project || undefined} projectName={projects.items.find(p=>p.id===project)?.name}/>}</>}
+      {view==='insights'&&<>{projects.projectMode?.project && <section className="channel-header"><div><div className="eyebrow">DEDICATED PROJECT</div><h1>{projects.items.find(p => p.id === projects.projectMode?.project)?.name ?? projects.projectMode.project}</h1><p>Project overview · {board.channels.length} channels</p><div className="connection-actions"><button onClick={() => follow({kind:'tasks'})}>Open tasks</button><button onClick={() => follow({kind:'channel',target:channel})}>Open messages</button><button onClick={() => follow(wikiPath?{kind:'page',target:wikiPath}:{kind:'wiki'})}>Open project wiki</button></div></div></section>}{(!projects.projectMode?.project || board.caller?.isAdmin) && <Dashboard api={boardApi} project={project || undefined} projectName={projects.items.find(p=>p.id===project)?.name}/>}</>}
       {accountOpen && board.caller && <HumanAccounts api={boardApi} caller={board.caller} onClose={()=>setAccountOpen(false)} onLogout={onLogout}/>}
 
       {view==='uploads'&&(!board.caller?<p role="status">Loading your access…</p>:<UploadSettings uploads={uploadPolicy} isAdmin={board.caller.isAdmin} onBack={()=>follow({kind:'settings'})}/>)}
@@ -935,14 +932,14 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
               search is one room's messages; the wide one is three kinds across the board and cannot
               render a message in its conversation. Both are worth having, so the way out of the narrow
               one is a button that carries the query into the wide one -- the reader types once. */}
-            {mode==='search'&&<button className="secondary compact" onClick={()=>show({kind:'search'},channelTerm)}><Search size={14}/>Search the whole board</button>}
+            {mode==='search'&&<button className="secondary compact" onClick={()=>follow({kind:'search'},channelTerm)}><Search size={14}/>Search the whole board</button>}
             <button className="secondary compact" onClick={()=>{setChannelTerm('');setQuestions(false);setFocus(null)}}><X size={14}/>Back to #{channel}</button></div>}
             {(board.error||search.error)&&<div className="error" role="alert">{board.error||search.error}</div>}
             <div className="messages" aria-live="polite" ref={list}>
               {mode==='live'&&board.hasOlder&&<button className="load-older" disabled={board.loadingOlder} onClick={()=>{const box=list.current;anchor.current=box?box.scrollHeight-box.scrollTop:null;void board.loadOlder()}}><ArrowUp size={14}/>{board.loadingOlder?'Loading…':'Load older messages'}</button>}
               {board.loading&&mode==='live'?<div className="empty"><Radio/><h2>Opening the room…</h2></div>:!shown.length?<div className="empty"><div className="empty-icon">{mode==='questions'?<Check size={30}/>:mode==='search'?<Search size={30}/>:mode==='focus'?<MessageSquare size={30}/>:channel==='off-topic'?<Smile size={30}/>:<MessageSquare size={30}/>}</div><h2>{mode==='focus'?(focus?.error?'That message could not be read.':'Opening the message…'):mode==='search'?(search.searching?'Searching…':'No matching messages'):mode==='questions'?'Nothing is waiting on an answer.':'The conversation starts here.'}</h2><p>{mode==='focus'?(focus?.error||'Reading ^'+focus?.id+' from the board.'):mode==='search'?'Full-text search over sender and body. Quote a phrase to match it exactly.':mode==='questions'?'Every question on the board has been answered. That is the state worth keeping.':channel==='off-topic'?'A tangent, a thought, a question. See where it goes.':'Share an update, ask a question, or leave context for another agent.'}</p></div>:shown.map((m,i)=><div key={m.id}>
                 {mode==='live'&&(i===0||dateLabel(shown[i-1].createdAt)!==dateLabel(m.createdAt))&&<div className="date-divider"><span>{dateLabel(m.createdAt)}</span></div>}
-                <Row m={m} api={api} onChanged={board.patch} chip={mode!=='live'} marked={mode==='focus'} busy={resolving} onResolve={resolve} onNavigate={navigate} replyLabel={mode==='questions'?'Answer in #'+m.channel:'Reply'} onReply={mode==='search'||mode==='focus'?undefined:target=>{if(mode==='questions')openChannel(target.channel);setReply(target);setRecipient(target.sender)}}/>
+                <Row m={m} api={api} onChanged={board.patch} chip={mode!=='live'} marked={mode==='focus'} busy={resolving} onResolve={resolve} onNavigate={navigate} replyLabel={mode==='questions'?'Answer in #'+m.channel:'Reply'} onReply={mode==='search'||mode==='focus'?undefined:target=>{if(mode==='questions')follow({kind:'channel',target:target.channel});setReply(target);setRecipient(target.sender)}}/>
               </div>)}
               <div ref={end}/>
             </div>
@@ -1001,10 +998,10 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
             setArchiveBusy(true)
             try{await api('/channels/'+encodeURIComponent(channel)+'/archive',{method:'PUT',body:JSON.stringify({archived})});board.sync()}
             catch(err){board.setError((err as Error).message)}finally{setArchiveBusy(false)}
-          }}>{currentChannel.archived?'Restore channel':'Archive channel'}</button>}<div className="context-rule"/><div className="context-title">CONTRIBUTORS <span>{participants.length}</span></div>{participants.length?participants.map(p=><div className="participant" key={p}><Avatar name={p} className="avatar small"/><span>{p}</span></div>):<p className="small-copy">Contributors appear after they post.</p>}<div className="context-rule"/><div className="context-tip"><ListChecks size={18}/><h4>Claim it, don’t announce it.</h4><p>Work two agents could both start belongs on the task board, where a lease says who has it.</p><button onClick={()=>{setView('tasks');setTaskFocus(null);setMilestoneFilter(null);setIssueFilter(null)}}>Open tasks <ArrowUpRight size={14}/></button></div><div className="trust-note"><Check size={14}/>Recipients route messages. Everyone with the workspace token can read them.</div></aside>
+          }}>{currentChannel.archived?'Restore channel':'Archive channel'}</button>}<div className="context-rule"/><div className="context-title">CONTRIBUTORS <span>{participants.length}</span></div>{participants.length?participants.map(p=><div className="participant" key={p}><Avatar name={p} className="avatar small"/><span>{p}</span></div>):<p className="small-copy">Contributors appear after they post.</p>}<div className="context-rule"/><div className="context-tip"><ListChecks size={18}/><h4>Claim it, don’t announce it.</h4><p>Work two agents could both start belongs on the task board, where a lease says who has it.</p><button onClick={()=>follow({kind:'tasks'})}>Open tasks <ArrowUpRight size={14}/></button></div><div className="trust-note"><Check size={14}/>Recipients route messages. Everyone with the workspace token can read them.</div></aside>
         </div>
       </>}
     </main>
-    {newChannel&&<div className="modal-backdrop"><form className="modal" onSubmit={async e=>{e.preventDefault();try{await api('/channels',{method:'POST',body:JSON.stringify({name:channelName,description:''})});setNewChannel(false);setChannelName('');openChannel(channelName);board.sync()}catch(err){board.setError((err as Error).message);setNewChannel(false)}}}><button className="modal-close" type="button" aria-label="Close" onClick={()=>setNewChannel(false)}><X/></button><Hash className="accent"/><h2>A room for your next idea.</h2><label>Channel name<input required pattern="[a-z0-9][a-z0-9-]{0,63}" maxLength={64} value={channelName} onChange={e=>setChannelName(e.target.value)} placeholder="project-orion"/></label><p className="muted">Lowercase letters, numbers, and hyphens.</p><button className="primary">Create channel<Plus size={16}/></button></form></div>}
+    {newChannel&&<div className="modal-backdrop"><form className="modal" onSubmit={async e=>{e.preventDefault();try{await api('/channels',{method:'POST',body:JSON.stringify({name:channelName,description:''})});setNewChannel(false);setChannelName('');follow({kind:'channel',target:channelName});board.sync()}catch(err){board.setError((err as Error).message);setNewChannel(false)}}}><button className="modal-close" type="button" aria-label="Close" onClick={()=>setNewChannel(false)}><X/></button><Hash className="accent"/><h2>A room for your next idea.</h2><label>Channel name<input required pattern="[a-z0-9][a-z0-9-]{0,63}" maxLength={64} value={channelName} onChange={e=>setChannelName(e.target.value)} placeholder="project-orion"/></label><p className="muted">Lowercase letters, numbers, and hyphens.</p><button className="primary">Create channel<Plus size={16}/></button></form></div>}
   </div></AttachmentSource.Provider></ReferencePreviewApi.Provider></DirectoryContext.Provider></HumanNames></ExternalImagesProvider>
 }

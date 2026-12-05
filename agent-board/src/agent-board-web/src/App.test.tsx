@@ -12,7 +12,7 @@ import App from './App'
 // Navigation does not need the monitor's streaming network fixtures.
 vi.mock('./WorkerMonitor', () => ({ WorkerMonitor: ({agentId, onBack}: {agentId: string; onBack: () => void}) =>
   <section aria-label={'Worker monitor ' + agentId}><button onClick={onBack}>Back to agents</button></section> }))
-import { parseRoute } from './route'
+import { parseRoute, parseProject } from './route'
 import type { BoardTask, BoardVersion, Channel, Message, MessagePage, ProjectList, Roster, SearchResults, TaskPage, WhoAmI, WikiPage, WikiSummaryPage } from './api'
 
 // Stubbed wholesale for the reason useBoard.test.ts gives: a real HubConnectionBuilder in jsdom dials a
@@ -336,9 +336,8 @@ test('a wiki link opens the page, and the address bar goes on naming it', async 
 })
 
 /// The one exception to replace-don't-push. A followed reference is the navigation the reader did not
-/// ask for by name, there is exactly one per click, and Back is the obvious way to undo it -- unlike a
-/// channel switch, where the same behaviour would make Back a per-glance rewind.
-test('following a reference is the one navigation Back undoes', async () => {
+/// ask for by name, there is exactly one per click, and Back restores its source destination.
+test('following a reference pushes one destination that Back undoes', async () => {
   await open('#channel/engineering?in=')
   const chip = await screen.findByText('#26')
   const depth = history.length
@@ -426,18 +425,41 @@ test('the agent overview reads board-wide, whatever project the reader is in', a
   console.log('Verified: #agents opens the overview and every read behind it goes through the unscoped client.')
 })
 
-/// The sender copies the address bar, so it has to name what is on screen -- and it has to do that
-/// without turning Back into an undo of every room the reader glanced at.
-test('moving around the app rewrites the address bar without piling up history', async () => {
-  await open('#channel/engineering?in=')
-  const other = await screen.findByText('general')   // the channel list arrives after the shell does
-  const depth = history.length
-  await act(async () => { fireEvent.click(other) })
-  await waitFor(() => expect(location.hash).toBe('#channel/general?in='))
-  await act(async () => { fireEvent.click(screen.getByText('Tasks')) })
-  await waitFor(() => expect(location.hash).toBe('#tasks?in='))
-  expect(history.length, 'switching rooms and views replaces, never pushes').toBe(depth)
-  console.log('Verified: the address bar follows the view, and ordinary navigation adds no history entries.')
+test('destination clicks push once and Back Forward restore the expected workspace and scope',async()=>{
+ await open('#channel/engineering?in=agentboard')
+ await screen.findByText('general')
+ const depth=history.length
+ fireEvent.click(screen.getByText('general'))
+ await waitFor(()=>expect(location.hash).toBe('#channel/general?in=agentboard'))
+ for(const name of ['Tasks','Issues · Triage','Project wiki','Board settings'])fireEvent.click(within(document.querySelector('.sidebar') as HTMLElement).getByText(name,{exact:true}))
+ await waitFor(()=>expect(location.hash).toBe('#settings?in=agentboard'))
+ expect(history.length).toBe(depth+5)
+ fireEvent.click(within(document.querySelector('.sidebar') as HTMLElement).getByText('Board settings',{exact:true}))
+ expect(history.length).toBe(depth+5)
+ for(const kind of ['wiki','issues','tasks','channel']){
+  await act(async()=>{history.back();await new Promise(resolve=>setTimeout(resolve,50))})
+  expect(parseRoute(location.hash)?.kind).toBe(kind)
+  expect(parseProject(location.hash)).toBe('agentboard')
+ }
+ for(const kind of ['tasks','issues','wiki','settings']){
+  await act(async()=>{history.forward();await new Promise(resolve=>setTimeout(resolve,50))})
+  expect(parseRoute(location.hash)?.kind).toBe(kind)
+ }
+ console.log('Verified: distinct destination clicks push once; same-view clicks do not duplicate; Back/Forward restores the sequence and scope.')
+})
+
+test('search navigation preserves the query while typing replaces the current entry',async()=>{
+ await open('#channel/general?in=')
+ fireEvent.click(screen.getByRole('button',{name:'Search'}))
+ const depth=history.length
+ fireEvent.change(screen.getByLabelText('Search the board'),{target:{value:'lease'}})
+ await waitFor(()=>expect(location.hash).toBe('#search?q=lease&in='))
+ expect(history.length).toBe(depth)
+ fireEvent.click(within(document.querySelector('.sidebar') as HTMLElement).getByText('Board settings',{exact:true}))
+ fireEvent.click(screen.getByRole('button',{name:'Search'}))
+ expect(location.hash).toBe('#search?q=lease&in=')
+ expect(history.length).toBe(depth+2)
+ console.log('Verified: typing replaces the search entry and explicit return to search pushes its retained query.')
 })
 
 /// A search is the one view here whose subject is a question rather than a row, so a link to it that
