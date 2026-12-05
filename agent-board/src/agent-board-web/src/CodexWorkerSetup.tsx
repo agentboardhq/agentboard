@@ -1,3 +1,4 @@
+import { useDraftReport } from './useDraftReport'
 import { useState } from 'react'
 import './CodexWorkerSetup.css'
 
@@ -92,13 +93,15 @@ Write-Host 'State and login are private. Inspect saved results and actual change
 `
 }
 
-export function CodexWorkerSetup({ agents, project, expanded }: { agents: readonly string[]; project?: string; expanded?: boolean }) {
+export function CodexWorkerSetup({ agents, project, expanded, onDirty }: { agents: readonly string[]; project?: string; expanded?: boolean; onDirty?: (dirty: boolean) => void }) {
   const [localOpen, setOpen] = useState(false)
   const open = expanded ?? localOpen
   const [loginNow, setLoginNow] = useState(false)
   const [plan, setPlan] = useState<Plan>({ agent: '', project: project || '', channel: '', sender: '', task: '', cursor: '', authorization: '', mode: 'review' })
+  const [baseline] = useState(() => JSON.stringify(plan))
   const [reviewed, setReviewed] = useState(false)
   const [downloaded, setDownloaded] = useState(false)
+  useDraftReport(JSON.stringify(plan) !== baseline || reviewed || loginNow, onDirty)
   const change = (key: keyof Plan, value: string) => { setPlan(p => ({ ...p, [key]: value })); setReviewed(false); setDownloaded(false) }
   const error = setupError(plan)
   const download = () => {

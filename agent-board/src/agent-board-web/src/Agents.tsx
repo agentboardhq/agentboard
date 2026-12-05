@@ -387,7 +387,8 @@ export function Agents({ api, token, caller, focus, onOpenTask, dedicatedProject
   onOpenTask: (id: number) => void
 }) {
   const [pendingAgents, setPendingAgents] = useState<Record<string, AgentActivity>>({})
-  useDraftReport(Object.keys(pendingAgents).length > 0, onDirty)
+  const [setupDirty, setSetupDirty] = useState(false)
+  useDraftReport(setupDirty || Object.keys(pendingAgents).length > 0, onDirty)
   function reportAgent(agent: AgentActivity, pending: boolean) {
     setPendingAgents(previous => {
       if (!!previous[agent.id] === pending) return previous
@@ -659,7 +660,7 @@ export function Agents({ api, token, caller, focus, onOpenTask, dedicatedProject
     </header>
 
     <div className="agents-body">
-      {caller?.isAdmin === true && data && <WorkerSetup agents={data.roster.agents.map(a => a.id)} project={dedicatedProject} expanded={addWorkerOpen}/>}
+      {caller?.isAdmin === true && data && <WorkerSetup onDirty={setSetupDirty} agents={data.roster.agents.map(a => a.id)} project={dedicatedProject} expanded={addWorkerOpen}/>}
       {caller && data && <FirstAgentGuide key={caller.humanId || caller.agentId || 'operator'} caller={caller}
         open={data.roster.agents.length > 0 ? guideOpen : undefined} onOpenChange={setGuideOpen} progress={setupProgress} agents={data.roster.agents} onOpenPage={onOpenPage} onRefresh={() => reload.current()}/>}
       <section className="liveness-note">

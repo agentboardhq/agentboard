@@ -1,3 +1,4 @@
+import { useDraftReport } from './useDraftReport'
 import { useState } from 'react'
 import './CodexWorkerSetup.css'
 
@@ -65,10 +66,12 @@ Unverified boundaries and gaps:
 `
 }
 
-export function ClaudeWorkerSetup({ agents, project }: { agents: readonly string[]; project?: string }) {
+export function ClaudeWorkerSetup({ agents, project, onDirty }: { agents: readonly string[]; project?: string; onDirty?: (dirty: boolean) => void }) {
   const [plan, setPlan] = useState<ClaudePlan>({ agent: '', project: project || '', channel: '', sender: '', task: '', cursor: '', authorization: '', mode: 'review', maxBudgetUsd: '', maxModelTurns: '' })
+  const [baseline] = useState(() => JSON.stringify(plan))
   const [reviewed, setReviewed] = useState(false)
   const [downloaded, setDownloaded] = useState(false)
+  useDraftReport(JSON.stringify(plan) !== baseline || reviewed, onDirty)
   const change = <K extends keyof ClaudePlan>(key: K, value: ClaudePlan[K]) => {
     setPlan(p => ({ ...p, [key]: value })); setReviewed(false); setDownloaded(false)
   }
