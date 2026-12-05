@@ -18,7 +18,9 @@ import { Tasks } from './Tasks'
 import { DirectoryContext, type Directory } from './ReferencePicker'
 import type { BoardTask, Channel, TaskEvent, TaskPage, TaskRevision } from './api'
 
-beforeEach(() => { Element.prototype.scrollIntoView = () => {}; excluded = 0; workerReports = [] })
+beforeEach(() => {
+  HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')}; HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')}
+ Element.prototype.scrollIntoView = () => {}; excluded = 0; workerReports = [] })
 afterEach(cleanup)
 
 const ME = 'agent-one'
@@ -855,4 +857,36 @@ test('tree disclosure fetches descendants without discarding the flat-view roots
   await waitFor(() => expect(screen.queryByText(child.title)).toBeNull())
   expect((screen.getByRole('checkbox', { name: 'Root tasks only' }) as HTMLInputElement).checked).toBe(true)
   console.log('Verified: tree expansion fetches children and preserves the flat-view roots preference.')
+})
+
+test('cancelling a task requires explicit review of descendant impact',async()=>{
+ tasks=[task(901,{createdBy:ME,openChildren:2})]
+ const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
+ vi.mocked(api).mockClear()
+ render(list())
+ fireEvent.click(await screen.findByRole('button',{name:'Cancel'}))
+ expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Active descendant tasks will also be cancelled'))
+ expect(vi.mocked(api).mock.calls.some(([path])=>path==='/tasks/901/cancel')).toBe(false)
+ confirm.mockReturnValue(true)
+ fireEvent.click(screen.getByRole('button',{name:'Cancel'}))
+ await waitFor(()=>expect(vi.mocked(api).mock.calls.some(([path])=>path==='/tasks/901/cancel')).toBe(true))
+ confirm.mockRestore()
+ console.log('Verified: declining cancellation performs no mutation; confirming reviews its descendant impact first.')
+})
+
+test('task dialog Escape and Close retain edits until discard is confirmed',async()=>{
+ tasks=[]
+ const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
+ render(list())
+ fireEvent.click(screen.getByRole('button',{name:'New task'}))
+ fireEvent.change(screen.getByLabelText('Task title'),{target:{value:'Do not discard silently'}})
+ fireEvent(screen.getByRole('dialog',{name:'New task'}),new Event('cancel',{cancelable:true}))
+ expect((screen.getByLabelText('Task title') as HTMLInputElement).value).toBe('Do not discard silently')
+ fireEvent.click(screen.getByRole('button',{name:'Close'}))
+ expect(confirm).toHaveBeenCalledTimes(2)
+ confirm.mockReturnValue(true)
+ fireEvent.click(screen.getByRole('button',{name:'Close'}))
+ expect(screen.queryByRole('dialog',{name:'New task'})).toBeNull()
+ confirm.mockRestore()
+ console.log('Verified: Escape and Close never silently discard task input.')
 })

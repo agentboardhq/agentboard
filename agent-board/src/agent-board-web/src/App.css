@@ -216,3 +216,8 @@
   .sidebar { min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; }
   .sidebar > * { flex-shrink: 0; }
 }
+
+/* Native dialogs stay scrollable on short viewports instead of putting the save action below the screen. */
+dialog.editor-dialog{color:var(--board-text);border:1px solid var(--board-border);max-height:calc(100dvh - 40px);max-width:calc(100vw - 40px);overflow:auto;margin:auto}
+dialog.editor-dialog::backdrop{background:#131a32aa;backdrop-filter:blur(4px)}
+dialog.editor-dialog>fieldset{border:0;padding:0;margin:0;min-width:0}
