@@ -21,7 +21,7 @@ import { useDraftReport } from './useDraftReport'
 // Loaded when opened, not with the card: the Agents view renders every agent at once, and a request per
 // card for a panel most readers never open is the cost of a closed <details> paid in full.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ShieldCheck } from 'lucide-react'
 import { since } from './api'
 import type { Api, WhoAmI, WorkGiverEntry, WorkGiverPolicy } from './api'
@@ -46,6 +46,9 @@ export function WorkGivers({ api, agentId, caller, peers, embedded = false, onDi
   const [policy, setPolicy] = useState<WorkGiverPolicy | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [stale, setStale] = useState(false)
+  const [notice, setNotice] = useState('')
+  const generation = useRef(0)
   const [principal, setPrincipal] = useState('')
   const [allowed, setAllowed] = useState(true)
   useDraftReport(busy || principal !== '' || !allowed, onDirty)
@@ -53,36 +56,51 @@ export function WorkGivers({ api, agentId, caller, peers, embedded = false, onDi
 
   /** True when the change landed. A refusal keeps whatever was typed, so the reader can see what was
    *  refused beside the reason, instead of an empty box and a sentence about something no longer shown. */
-  async function act(request: () => Promise<WorkGiverPolicy>): Promise<boolean> {
+  async function act(request: () => Promise<WorkGiverPolicy>, write = false): Promise<boolean> {
+    if (busy || (write && (stale || !policy || !mayEdit(caller, policy.mode).can))) return false
+    const current = generation.current
     setBusy(true); setError('')
-    try { setPolicy(await request()); return true } catch (e) { setError((e as Error).message); return false } finally { setBusy(false) }
+    if (write) setNotice('')
+    try {
+      const value = await request()
+      // A retry can outlive this card's identity; never apply its policy or clear another agent's draft.
+      if (current !== generation.current) return false
+      setPolicy(value); setStale(false)
+      if (write) setNotice('Work permissions updated.')
+      return true
+    } catch (e) {
+      if (current === generation.current) { setError((e as Error).message); setStale(true) }
+      return false
+    } finally { if (current === generation.current) setBusy(false) }
   }
   const load = () => act(() => api<WorkGiverPolicy>(base + '/work-givers'))
   const set = (who: string, allow: boolean) => act(() =>
-    api<WorkGiverPolicy>(base + '/work-givers', { method: 'PUT', body: JSON.stringify({ principal: who, allowed: allow }) }))
+    api<WorkGiverPolicy>(base + '/work-givers', { method: 'PUT', body: JSON.stringify({ principal: who, allowed: allow }) }), true)
   const remove = (who: string) => act(() =>
-    api<WorkGiverPolicy>(base + '/work-givers/' + encodeURIComponent(who), { method: 'DELETE' }))
+    api<WorkGiverPolicy>(base + '/work-givers/' + encodeURIComponent(who), { method: 'DELETE' }), true)
   const flag = (enabled: boolean) => act(() =>
-    api<WorkGiverPolicy>(base + '/gives-work-to-agents', { method: 'PUT', body: JSON.stringify({ enabled }) }))
+    api<WorkGiverPolicy>(base + '/gives-work-to-agents', { method: 'PUT', body: JSON.stringify({ enabled }) }), true)
 
   const edit = policy ? mayEdit(caller, policy.mode) : { can: false, why: '' }
   const suggestions = ['operator', ...(caller?.humanId && !caller.localAdminToken ? ['human:' + caller.humanId] : []),
     ...(peers ?? []).filter(id => id !== agentId).map(id => 'agent:' + id)]
 
   useEffect(() => {
-    if (!embedded) return
-    let cancelled = false
-    setBusy(true); setError(''); setPolicy(null)
-    void api<WorkGiverPolicy>(base + '/work-givers')
-      .then(value => { if (!cancelled) setPolicy(value) })
-      .catch(e => { if (!cancelled) setError(e.message) })
-      .finally(() => { if (!cancelled) setBusy(false) })
-    return () => { cancelled = true }
+    const current = ++generation.current
+    setBusy(embedded); setError(''); setPolicy(null); setStale(false); setNotice(''); setPrincipal(''); setAllowed(true)
+    if (embedded) void api<WorkGiverPolicy>(base + '/work-givers')
+      .then(value => { if (current === generation.current) setPolicy(value) })
+      .catch(e => { if (current === generation.current) { setError(e.message); setStale(true) } })
+      .finally(() => { if (current === generation.current) setBusy(false) })
+    return () => { generation.current++ }
   }, [api, base, embedded])
   const content = <>
+    {notice && <p className="settings-feedback" role="status">{notice}</p>}
     {error && <p className="settings-feedback" role="alert">{error}</p>}
     {!policy && (busy ? <p role="status">Loading work permissions…</p> : error && <button className="secondary" onClick={() => void load()}>Retry work permissions</button>)}
-    {policy && <fieldset disabled={busy || !edit.can}>
+    {policy && <button className="secondary" type="button" disabled={busy} onClick={() => void load()}>Reload work permissions</button>}
+    {policy && stale && <p className="settings-feedback">Current work permissions could not be verified. Reload before changing permissions. The list below is the last known state.</p>}
+    {policy && <fieldset disabled={busy || stale || !edit.can}>
       <p className="work-givers-note">A message or task from someone allowed here can start work in {agentId}'s session,
         where that session's own settings also allow it. <strong>Nobody else's can</strong>: an empty list means nobody,
         and the name printed on a message counts for nothing — only the credential that wrote it.</p>
@@ -117,7 +135,7 @@ export function WorkGivers({ api, agentId, caller, peers, embedded = false, onDi
       {!edit.can && <p className="work-givers-why">{edit.why}</p>}
     </fieldset>}
   </>
-  const heading = <>Who may give it work{policy && <> · {policy.entries.filter(e => e.allowed && !e.suspendedAtBootstrap).length || 'nobody'} allowed</>}</>
+  const heading = <>Who may give it work{stale ? <> · current state unavailable</> : policy && <> · {policy.entries.filter(e => e.allowed && !e.suspendedAtBootstrap).length || 'nobody'} allowed</>}</>
   return embedded
     ? <section className="work-givers settings-form access-policy"><h4>{heading}</h4>{content}</section>
     : <details className="work-givers settings-form access-policy" onToggle={e => { if (e.currentTarget.open && !policy && !busy) void load() }}><summary><ShieldCheck size={12}/>{heading}</summary>{content}</details>

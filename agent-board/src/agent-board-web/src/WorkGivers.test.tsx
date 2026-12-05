@@ -1,7 +1,7 @@
 // The work-giver panel and the rules behind it (#492). The server enforces who may change a list; what
 // is guarded here is the panel's honesty about it -- an empty list read as "nobody", controls offered
 // only to a caller the server could accept, and a refusal that stays on screen with what was refused.
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { Api, WhoAmI, WorkGiverPolicy } from './api'
 import { mayEdit, principalNote } from './principal'
@@ -84,6 +84,8 @@ test('a refused change keeps what was typed beside the reason, and an accepted o
   expect(box.value, 'the refused principal is still there to correct').toBe('human:nobody')
 
   refuse = false
+  fireEvent.click(screen.getByText('Reload work permissions'))
+  await waitFor(() => expect(screen.getByText('Add').matches(':disabled')).toBe(false))
   fireEvent.change(box, { target: { value: 'operator' } })
   fireEvent.click(screen.getByText('Add'))
   await screen.findByText('the workspace token')
@@ -92,4 +94,75 @@ test('a refused change keeps what was typed beside the reason, and an accepted o
   expect(put[0]).toBe('/agents/claude-plugin-dev/work-givers')
   expect(JSON.parse(String(put[1]!.body))).toEqual({ principal: 'operator', allowed: true })
   console.log('Verified: refusal shown with the input kept; success sends {principal, allowed} and renders the returned list.')
+})
+
+
+test('failed work permission changes require read recovery without discarding the proposed principal or decision', async () => {
+ let reads=0
+ const api=vi.fn(async(_path:string,init?:RequestInit)=>{
+  if(init)throw Error('Connection interrupted')
+  if(++reads===2)throw Error('Read interrupted')
+  return policy()
+ })
+ render(<WorkGivers api={api as Api} agentId="claude-plugin-dev" caller={workspace} embedded/>)
+ const box=await screen.findByLabelText('Principal') as HTMLInputElement
+ fireEvent.change(box,{target:{value:'agent:peer'}})
+ fireEvent.change(screen.getByLabelText('Decision'),{target:{value:'refuse'}})
+ fireEvent.click(screen.getByText('Add'))
+ await screen.findByText('Connection interrupted')
+ expect(screen.getByText('Add').matches(':disabled')).toBe(true)
+ expect(screen.getByText(/last known state/)).toBeTruthy()
+ fireEvent.click(screen.getByText('Add'))
+ fireEvent.click(screen.getByText('Reload work permissions'))
+ await screen.findByText('Read interrupted')
+ expect(box.value).toBe('agent:peer')
+ expect((screen.getByLabelText('Decision') as HTMLSelectElement).value).toBe('refuse')
+ fireEvent.click(screen.getByText('Reload work permissions'))
+ await waitFor(()=>expect(screen.getByText('Add').matches(':disabled')).toBe(false))
+ expect(box.value).toBe('agent:peer')
+ expect(api.mock.calls.filter(([,init])=>!!init)).toHaveLength(1)
+ console.log('Verified: failed permission writes block repeats until GET recovery and failed reads retain principal and decision.')
+})
+
+test('work permission refresh cannot replace a different agent with a late response',async()=>{
+ let reads=0,finish!:(value:WorkGiverPolicy)=>void
+ const api=vi.fn(async(path:string)=>{
+  if(path.includes('/first/')){
+   if(++reads===1)return policy({agentId:'first'})
+   return new Promise<WorkGiverPolicy>(resolve=>{finish=resolve})
+  }
+  return policy({agentId:'second',givesWorkToAgents:true})
+ })
+ const view=render(<WorkGivers api={api as Api} agentId="first" caller={workspace} embedded/>)
+ await screen.findByText('Nobody may give first work.')
+ fireEvent.click(screen.getByText('Reload work permissions'))
+ await waitFor(()=>expect(reads).toBe(2))
+ view.rerender(<WorkGivers api={api as Api} agentId="second" caller={workspace} embedded/>)
+ await screen.findByText('Nobody may give second work.')
+ await act(async()=>finish(policy({agentId:'first'})))
+ expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(true)
+ console.log('Verified: a late permission refresh cannot replace the selected agent policy.')
+})
+
+
+test('a confirmed permission change remains acknowledged when a later read fails',async()=>{
+ let reads=0
+ const api=vi.fn(async(_path:string,init?:RequestInit)=>{
+  if(init)return policy({givesWorkToAgents:true})
+  if(++reads===2)throw Error('Refresh unavailable')
+  return policy({givesWorkToAgents:reads>1})
+ })
+ render(<WorkGivers api={api as Api} agentId="claude-plugin-dev" caller={workspace} embedded/>)
+ await screen.findByText('Nobody may give claude-plugin-dev work.')
+ fireEvent.click(screen.getByRole('checkbox'))
+ await screen.findByText('Work permissions updated.')
+ fireEvent.click(screen.getByText('Reload work permissions'))
+ await screen.findByText('Refresh unavailable')
+ expect(screen.getByRole('status').textContent).toBe('Work permissions updated.')
+ expect(screen.getByRole('checkbox').matches(':disabled')).toBe(true)
+ fireEvent.click(screen.getByText('Reload work permissions'))
+ await waitFor(()=>expect(screen.getByRole('checkbox').matches(':disabled')).toBe(false))
+ expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(true)
+ expect(api.mock.calls.filter(([,init])=>!!init)).toHaveLength(1)
+ console.log('Verified: read failures label old permission state, retain the save receipt, and recover without another mutation.')
 })
