@@ -491,6 +491,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   const [taskDirty, setTaskDirty] = useState(false)
   const [issueDirty, setIssueDirty] = useState(false)
   const [settingsDirty,setSettingsDirty] = useState(false)
+  const [retainMode,setRetainMode] = useState(false)
   const [peopleDirty,setPeopleDirty]=useState(false)
   const [connectionDirty,setConnectionDirty]=useState(false)
   const [agentInstructionDirty,setAgentInstructionDirty]=useState(false)
@@ -925,7 +926,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
 
       {view==='uploads'&&(!board.caller?<p role="status">Loading your access…</p>:<UploadSettings uploads={uploadPolicy} isAdmin={board.caller.isAdmin} onBack={()=>follow({kind:'settings'})}/>)}
       {(view==='people'||peopleDirty)&&<div hidden={view!=='people'}>{!board.caller?<p role="status">Loading your access…</p>:<HumanAccounts api={boardApi} caller={board.caller} mode="administration" onDirty={setPeopleDirty} onClose={()=>follow({kind:'settings'})} onLogout={onLogout}/>}</div>}
-      {(view==='settings'||settingsDirty)&&<div hidden={view!=='settings'}><BoardSettings api={boardApi} projects={projects} isAdmin={board.caller?.isAdmin===true} onDirty={setSettingsDirty} onConnections={()=>follow({kind:'connections'})} onPeople={()=>follow({kind:'people'})} onUploads={()=>follow({kind:'uploads'})}/></div>}
+      {(view==='settings'||settingsDirty||retainMode)&&<div hidden={view!=='settings'}><BoardSettings activeView={view==='settings'} onRetainMode={setRetainMode} api={boardApi} projects={projects} isAdmin={board.caller?.isAdmin===true} onDirty={setSettingsDirty} onConnections={()=>follow({kind:'connections'})} onPeople={()=>follow({kind:'people'})} onUploads={()=>follow({kind:'uploads'})}/></div>}
       {view==='provisioning'&&<Provisioning onOpenAgents={() => { setView('agents'); setFocus(null) }} key={board.caller?.agentId ?? 'operator'} api={boardApi} isAdmin={board.caller?.isAdmin === true} agentId={board.caller?.agentId ?? null} dedicatedProject={projects.projectMode?.project ?? undefined}/>}
       {(view==='connections'||connectionDirty)&&<div hidden={view!=='connections'}><Connections api={boardApi} isAdmin={board.caller?.isAdmin === true} dedicatedProject={projects.projectMode?.project ?? undefined} onDirty={setConnectionDirty}/></div>}
       {view==='assistants'&&<AssistantSessions token={token} showAllowance={board.caller?.isAdmin === true && !board.caller.agentId} onBack={()=>follow({kind:'agents'})}/>}

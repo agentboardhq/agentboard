@@ -1304,3 +1304,18 @@ test('a focused agent URL still allows another visible agent to open its own ins
  try{fireEvent.click(document.querySelector('.project-trigger')!);fireEvent.click(screen.getByRole('option',{name:'demo-project'}));await waitFor(()=>expect(location.hash).toContain('in=demo-project'));expect(confirm).not.toHaveBeenCalled()}finally{confirm.mockRestore()}
  console.log('Verified: a task ownership acknowledgement remains available after settling while Tasks is hidden, without another write or a false unsaved-work prompt.')
  })
+
+
+test('project mode review remains retained but non-modal outside Board settings without an instruction draft',async()=>{
+ await open('#settings?in=agentboard')
+ await screen.findByText('Shared test rules')
+ fireEvent.click(screen.getByRole('button',{name:'Project mode settings'}))
+ const value=(screen.getByRole('combobox',{name:'Dedicated project'}) as HTMLSelectElement).options[1].value
+ fireEvent.change(screen.getByRole('combobox',{name:'Dedicated project'}),{target:{value}})
+ fireEvent.click(within(document.querySelector('.sidebar') as HTMLElement).getByRole('button',{name:'Agents'}))
+ await screen.findByRole('heading',{name:'Agents'})
+ expect(screen.queryByRole('dialog',{name:'Project mode'})).toBeNull()
+ fireEvent.click(within(document.querySelector('.sidebar') as HTMLElement).getByRole('button',{name:'Board settings'}))
+ expect((screen.getByRole('combobox',{name:'Dedicated project'}) as HTMLSelectElement).value).toBe(value)
+ console.log('Verified: the shell retains project mode independently of shared instruction drafts and suspends the hidden modal.')
+})

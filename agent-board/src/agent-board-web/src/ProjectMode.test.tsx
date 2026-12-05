@@ -121,3 +121,40 @@ test('a changed selection discards the previous acknowledgement', async () => {
   expect((apply as HTMLButtonElement).disabled).toBe(true)
   console.log('Verified: acknowledgement belongs only to the reviewed selection and is reset by a new preview.')
 })
+
+
+test('inactive settings suspend the native dialog and restore its reviewed selection without another read',async()=>{
+ const api=vi.fn().mockResolvedValue({current:projects.projectMode,project:'two',confirmation:'reviewed',notice:'No data moved',inventory:[]}) as unknown as Api
+ const view=render(<ProjectModeSettings api={api} projects={projects}/>)
+ fireEvent.click(screen.getByRole('button',{name:'Project mode settings'}))
+ fireEvent.change(screen.getByRole('combobox'),{target:{value:'two'}})
+ fireEvent.click(screen.getByRole('button',{name:'Preview mode change'}))
+ fireEvent.click(await screen.findByRole('checkbox'))
+ view.rerender(<ProjectModeSettings api={api} projects={projects} activeView={false}/>)
+ expect(screen.queryByRole('dialog')).toBeNull()
+ view.rerender(<ProjectModeSettings api={api} projects={projects} activeView/>)
+ expect((screen.getByRole('combobox') as HTMLSelectElement).value).toBe('two')
+ expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(true)
+ expect(api).toHaveBeenCalledTimes(1)
+ console.log('Verified: hidden project mode review releases modal input and restores selection/acknowledgement without another request.')
+})
+
+test('a pending mode write settles while hidden and its failure is available on return',async()=>{
+ let rejectWrite!:(e:Error)=>void
+ const state=vi.fn(),api=vi.fn(async(_path:string,init?:RequestInit)=>init?new Promise((_r,reject)=>{rejectWrite=reject}):{current:projects.projectMode,project:'one',confirmation:'reviewed',notice:'No data moved',inventory:[]}) as unknown as Api
+ const view=render(<ProjectModeSettings api={api} projects={projects} onState={state}/>)
+ fireEvent.click(screen.getByRole('button',{name:'Project mode settings'}))
+ fireEvent.click(screen.getByRole('button',{name:'Preview mode change'}))
+ fireEvent.click(await screen.findByRole('checkbox'))
+ fireEvent.click(screen.getByRole('button',{name:'Apply reviewed mode'}))
+ expect(state).toHaveBeenLastCalledWith({open:true,pending:true})
+ view.rerender(<ProjectModeSettings api={api} projects={projects} onState={state} activeView={false}/>)
+ expect(screen.queryByRole('dialog')).toBeNull()
+ await act(async()=>rejectWrite(new Error('Mode write refused')))
+ expect(state).toHaveBeenLastCalledWith({open:true,pending:false})
+ view.rerender(<ProjectModeSettings api={api} projects={projects} onState={state} activeView/>)
+ expect(screen.getByRole('alert').textContent).toContain('Mode write refused')
+ expect(screen.queryByRole('checkbox')).toBeNull()
+ expect(api).toHaveBeenCalledTimes(2)
+ console.log('Verified: mode write lifetime is independent of visibility; a hidden failure remains available and does not replay the write.')
+})

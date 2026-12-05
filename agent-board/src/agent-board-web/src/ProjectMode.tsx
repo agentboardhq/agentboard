@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Settings2, X } from 'lucide-react'
 import './ProjectMode.css'
@@ -7,7 +7,7 @@ import type { Api, ProjectList, ProjectMode } from './api'
 type Preview = { current: ProjectMode; project: string | null; confirmation: string; notice: string;
   inventory: { id: string; channels: number; messages: number; tasks: number; pages: number; milestones?: number; issues?: number; connections: number }[] }
 
-export function ProjectModeSettings({ api, projects }: { api: Api; projects: ProjectList }) {
+export function ProjectModeSettings({ api, projects, activeView=true, onState }: { api: Api; projects: ProjectList; activeView?:boolean; onState?:(state:{open:boolean;pending:boolean})=>void }) {
   const generation = useRef(0)
   const dialog = useRef<HTMLDialogElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -15,15 +15,24 @@ export function ProjectModeSettings({ api, projects }: { api: Api; projects: Pro
   function open() {
     generation.current++; setBusy(false)
     setTarget(projects.projectMode?.project ?? ''); setPreview(null); setAcknowledged(false); setError('')
-    dialog.current?.showModal()
+    setOpened(true)
   }
-  function close() { if (applying) return; generation.current++; dialog.current?.close(); trigger.current?.focus() }
+  function close() { if (applying) return; generation.current++; setOpened(false) }
+  const [opened,setOpened]=useState(false)
   const [target, setTarget] = useState(projects.projectMode?.project ?? '')
   const [preview, setPreview] = useState<Preview | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [applying, setApplying] = useState(false)
   const [acknowledged, setAcknowledged] = useState(false)
+  useLayoutEffect(()=>{onState?.({open:opened,pending:applying})},[opened,applying,onState])
+  useLayoutEffect(()=>()=>onState?.({open:false,pending:false}),[onState])
+  useLayoutEffect(()=>{
+    const node=dialog.current!
+    // Retaining a review must not keep another destination inert. Visibility never cancels its request or discards its acknowledgement.
+    if(activeView&&opened){if(!node.open)node.showModal()}
+    else if(node.open){node.close();if(activeView)trigger.current?.focus()}
+  },[activeView,opened])
   async function inspect() {
     const request = ++generation.current
     setBusy(true); setError(''); setPreview(null); setAcknowledged(false)
@@ -46,7 +55,7 @@ export function ProjectModeSettings({ api, projects }: { api: Api; projects: Pro
     <button ref={trigger} className="nav-item project-mode-trigger" onClick={open}><Settings2 size={16}/>Project mode settings</button>
     {/* A top-layer dialog keeps the impact review out of the narrow, scrolling navigation rail. */}
     {createPortal(<dialog ref={dialog} className="project-mode-dialog" aria-labelledby="project-mode-title"
-      aria-describedby="project-mode-description" aria-busy={applying} onCancel={e => { if (applying) e.preventDefault() }} onClose={() => { generation.current++; trigger.current?.focus() }}>
+      aria-describedby="project-mode-description" aria-busy={applying} onCancel={e => { e.preventDefault(); close() }}>
       <header><div><span className="eyebrow">BOARD SETTINGS</span><h2 id="project-mode-title">Project mode</h2></div>
         <button autoFocus disabled={applying} className="project-mode-close" aria-label="Close project mode settings" onClick={close}><X size={20}/></button></header>
       <div className="project-mode-body">
