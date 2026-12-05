@@ -74,6 +74,14 @@ the settled editor without mislabelling it as unsaved work. The exact App test
 and browser check verify one write and no false project-switch confirmation.
 Broader ownership read-retry/reconciliation changes remain outside this candidate.
 
+Upload-permission follow-up `2ffd8a0` separates acknowledged writes from failed
+effective-policy reads. An unavailable current policy no longer displays the old
+allowed/refused answer or permits another save. Explicit recovery performs GETs
+only and preserves uncertain-write choices and error receipts. Three regressions
+failed on `d5238a7` before the fix. This is UI recovery correctness, not evidence
+of an authorization bypass or a server permission change; broader draft wiring
+remains excluded.
+
 ## Verification
 
 | Check | Observed result and scope |
@@ -82,7 +90,7 @@ Broader ownership read-retry/reconciliation changes remain outside this candidat
 | Final parenting regression | 10 tests passed on the final backend source, including additional non-null creation-parent retry and dependency/revision/history preservation assertions. The full run above contained the original nine cases. |
 | Migration backfill | The actual migration SQL preserved root and nested original parents in a populated transaction-local temporary-table check. Fresh startup and runtime-role checks also passed in the container runs. |
 | Separate write-rate fixture | Passed with a five-write window: 429 plus Retry-After, separate read budget and independent credential partitions. |
-| Final frontend regression | After the draft-preservation and approval/allowance recovery fixes, 84 files / 966 tests passed on the exact candidate runtime source at `37855b4`; production build and dependency-notice generation passed. The ownership batch adds ten tests to the prior 956-test candidate. The original candidate passed 926 tests before these missing guarantees were added. |
+| Final frontend regression | After the draft-preservation and permission/approval/allowance recovery fixes, 84 files / 969 tests passed on the exact candidate runtime source at `2ffd8a0`; production build and dependency-notice generation passed. The upload-permission batch adds three tests to the prior 966-test candidate. The original candidate passed 926 tests before these missing guarantees were added. |
 | MCP | 44 tests passed, including explicit parent clearing, errors, no mutation replay and HTTP transport boundaries. |
 | Plugin packaging/native installer | 27 tests passed with Codex CLI `0.173.0-alpha.4.1` in a disposable profile, including install/update/rollback and preserved identity binding. Board responses and Docker builds in that native test are test doubles. |
 
