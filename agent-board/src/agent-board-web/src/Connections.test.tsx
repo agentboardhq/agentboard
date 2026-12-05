@@ -72,3 +72,42 @@ test('revoking a connection remains possible after a granted agent leaves the ro
   expect(saved?.grants).toEqual([retired])
   console.log('Verified: missing roster entries remain visible and do not prevent local revocation.')
 })
+
+
+for(const failed of ['/connections?limit=100','/projects','/roster']){
+ test(`initial ${failed} failure has a complete read-only retry instead of an empty configuration claim`,async()=>{
+  let fail=true;const base=setup()
+  const api=vi.fn(async(path:string,options?:RequestInit)=>{if(path===failed&&fail)throw new Error('Temporary read failure');return base(path,options)})
+  render(<Connections api={api as Api} isAdmin/>)
+  await screen.findByRole('button',{name:'Retry connection settings'})
+  expect(screen.queryByText('No connections configured.')).toBeNull()
+  expect(screen.getByLabelText('Name').closest('fieldset')!.disabled).toBe(true)
+  const count=api.mock.calls.length;fail=false
+  fireEvent.click(screen.getByRole('button',{name:'Retry connection settings'}))
+  await screen.findByText('Partner Slack')
+  expect(api.mock.calls.slice(count).map(([p])=>p)).toEqual(expect.arrayContaining(['/connections?limit=100','/projects','/roster']))
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.getByLabelText('Name').closest('fieldset')!.disabled).toBe(false)
+  expect(api.mock.calls.every(([,options])=>!options)).toBe(true)
+  console.log('Verified: failed setup reads retry all three dependencies, recover the form, and never write settings or claim an empty account list.')
+ })
+}
+
+test('account refresh recovery retains a successful save receipt without repeating its write',async()=>{
+ let fail=false;const base=setup()
+ const api=vi.fn(async(path:string,options?:RequestInit)=>{
+  if(options){fail=true;return {...row,version:2}}
+  if(path.startsWith('/connections')&&fail)throw new Error('List unavailable')
+  return base(path,options)
+ })
+ render(<Connections api={api as Api} isAdmin/>)
+ fireEvent.click(await screen.findByText('Partner Slack'))
+ fireEvent.click(screen.getByRole('button',{name:'Save settings'}))
+ await screen.findByText(/Settings were saved, but the account list/)
+ expect(screen.getByText('Settings saved. Provider execution is not enabled.')).toBeTruthy()
+ fail=false;fireEvent.click(screen.getByRole('button',{name:'Refresh accounts'}))
+ await waitFor(()=>expect(screen.queryByRole('alert')).toBeNull())
+ expect(screen.getByText('Settings saved. Provider execution is not enabled.')).toBeTruthy()
+ expect(api.mock.calls.filter(([,options])=>options)).toHaveLength(1)
+ console.log('Verified: refresh-only recovery clears read errors, keeps the acknowledged save receipt and never resubmits the write.')
+})
