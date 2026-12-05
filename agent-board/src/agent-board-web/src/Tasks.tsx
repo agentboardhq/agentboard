@@ -1,5 +1,6 @@
 import { useDismissDetails } from './useDismiss'
 import { Modal } from './Modal'
+import { TaskCancellation } from './TaskCancellation'
 import { TaskQuestions } from './QuestionDecision'
 import { DirectoryContext, ReferenceTextarea } from './ReferencePicker'
 import { ItemOwnership } from './ItemOwnership'
@@ -323,7 +324,8 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
   const directory = useContext(DirectoryContext)
   const agents = directory?.agents ?? []
   const clientTaskId = useRef(newId())
-  useEffect(() => { onDirty?.(busy !== 0 || Object.values(notes).some(Boolean) || !!parentEditor || !!pathEditor || !!textEditor || !!assigning || (composing && composerDirty)) }, [busy, notes, composing, composerDirty, parentEditor, pathEditor, textEditor, assigning, onDirty])
+  const [cancelling,setCancelling]=useState<BoardTask|null>(null)
+  useEffect(() => { onDirty?.(!!cancelling || busy !== 0 || Object.values(notes).some(Boolean) || !!parentEditor || !!pathEditor || !!textEditor || !!assigning || (composing && composerDirty)) }, [cancelling, busy, notes, composing, composerDirty, parentEditor, pathEditor, textEditor, assigning, onDirty])
   useEffect(() => () => onDirty?.(false), [onDirty])
 
   const loadGeneration = useRef(0)
@@ -399,7 +401,8 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
       // A heartbeat submits no note; an acknowledgement must not erase typing made while it travelled.
       if ('note' in payload) setNotes(current => current[task.id] === (payload.note ?? '') ? { ...current, [task.id]: '' } : current)
       void load() // A changed reservation can affect other tasks' claimability.
-    } catch (err) { await load(); if (mounted.current) setError((err as Error).message) } // Reconcile ownership without letting a successful read erase the failed-write receipt.
+      return null
+    } catch (err) { await load(); if (mounted.current) setError((err as Error).message); return (err as Error).message } // Reconcile ownership without letting a successful read erase the failed-write receipt.
     finally { setBusy(0) }
   }
 
@@ -608,7 +611,7 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
               {active(t) && t.delegation !== 'harness' && mayEditText(t) && <button className="secondary" disabled={busy===t.id} onClick={() => setParentEditor(t)}>Change parent</button>}
               <button className="secondary" title="Download Markdown" aria-label={'Download task #'+t.id+' as Markdown'} onClick={()=>downloadMarkdown(taskMarkdown(t, window.location.href))}><Download size={13}/>Markdown</button>
                 {mayCancel(t)&&<div className="task-danger-actions">
-              <button className="secondary" disabled={busy===t.id} onClick={()=>{if(window.confirm('Cancel task #'+t.id+' — '+t.title+'? Active descendant tasks will also be cancelled. Completed work is kept.'))void act(t,'cancel',{note:notes[t.id]||null})}}><Ban size={13}/>Cancel</button>
+              <button className="secondary" disabled={busy===t.id} onClick={()=>setCancelling(t)}><Ban size={13}/>Cancel</button>
                 </div>}
               </TaskActions>
             </div>
@@ -620,6 +623,7 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
       <div className="tasks-footer"><label className="inline-label">LEASE<select aria-label="Lease length for claims" value={seconds} onChange={e=>setSeconds(Number(e.target.value))}>{LEASES.map(s=><option key={s} value={s}>{lease(s)}</option>)}</select></label><span>Claims and extensions you make from here run for this long. Heartbeat before it ends or the task returns to the pool.</span></div>
     </div>
     {publishing&&<PublishDialog api={api} channel={channel} channels={channels} onClose={()=>setPublishing(false)}/>}
+    {cancelling&&<TaskCancellation api={api} task={cancelling} active={activeView} onClose={()=>setCancelling(null)} onConfirm={()=>act(cancelling,'cancel',{note:notes[cancelling.id]||null})}/>}
     {parentEditor && <TaskParentEditor active={activeView} key={parentEditor.id} api={api} task={tasks.find(t => t.id === parentEditor.id) ?? parentEditor}
       onClose={() => setParentEditor(null)} onSaved={() => { setParentEditor(null); setDetails(null); void load() }}/>}
     {pathEditor&&<Modal active={activeView} label="Edit task paths" busy={saving} onClose={closePaths}><form onSubmit={async e=>{

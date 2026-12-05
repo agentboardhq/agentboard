@@ -862,20 +862,29 @@ test('tree disclosure fetches descendants without discarding the flat-view roots
 })
 
 test('cancelling a task requires explicit review of descendant impact',async()=>{
- tasks=[task(901,{createdBy:ME,openChildren:2})]
- const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
- vi.mocked(api).mockClear()
- render(list())
- fireEvent.click((await rowFor(901)).querySelector('.task-row-actions>summary')!)
- fireEvent.click(screen.getByRole('button',{name:'Cancel'}))
- expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Active descendant tasks will also be cancelled'))
- expect(vi.mocked(api).mock.calls.some(([path])=>path==='/tasks/901/cancel')).toBe(false)
- confirm.mockReturnValue(true)
- fireEvent.click((await rowFor(901)).querySelector('.task-row-actions>summary')!)
- fireEvent.click(screen.getByRole('button',{name:'Cancel'}))
- await waitFor(()=>expect(vi.mocked(api).mock.calls.some(([path])=>path==='/tasks/901/cancel')).toBe(true))
- confirm.mockRestore()
- console.log('Verified: declining cancellation performs no mutation; confirming reviews its descendant impact first.')
+ tasks=[task(901,{createdBy:ME})]
+ const original=vi.mocked(api).getMockImplementation()!
+ vi.mocked(api).mockImplementation(async(path,init)=>{
+  if(path==='/tasks/901')return tasks[0] as never
+  if(path==='/tasks/901/cancel')return {...tasks[0],state:'cancelled',storedState:'cancelled'} as never
+  if(path.includes('parent='))return {items:[],hasMore:false,nextCursor:0} as never
+  return original(path,init)
+ })
+ try{
+  render(list())
+  fireEvent.click((await rowFor(901)).querySelector('.task-row-actions>summary')!)
+  fireEvent.click(screen.getByRole('button',{name:'Cancel'}))
+  await screen.findByText('0 active descendants will also be cancelled.')
+  expect(vi.mocked(api).mock.calls.some(([path])=>path==='/tasks/901/cancel')).toBe(false)
+  fireEvent.click(screen.getByRole('button',{name:'Keep task'}))
+  expect(screen.queryByRole('dialog',{name:'Review task cancellation'})).toBeNull()
+  fireEvent.click((await rowFor(901)).querySelector('.task-row-actions>summary')!)
+  fireEvent.click(screen.getByRole('button',{name:'Cancel'}))
+  await screen.findByText('0 active descendants will also be cancelled.')
+  fireEvent.click(screen.getByRole('button',{name:'Cancel task and active descendants'}))
+  await waitFor(()=>expect(vi.mocked(api).mock.calls.some(([path])=>path==='/tasks/901/cancel')).toBe(true))
+  console.log('Verified: impact preview and Keep task never mutate; explicit confirmation invokes cancellation only after the preview settles.')
+ }finally{vi.mocked(api).mockImplementation(original)}
 })
 
 test('task dialog Escape and Close retain edits until discard is confirmed',async()=>{
