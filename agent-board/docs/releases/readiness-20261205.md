@@ -64,6 +64,16 @@ Readback recovery performs reads only. Review caught a focused-agent route that
 blocked another visible agent's editor; a failing-before App regression and the
 final correction are included. Broader UI navigation changes remain excluded.
 
+Ownership follow-ups `66b3b2b`, `2013e1f` and `37855b4` guard reason-only drafts
+against disclosure/dialog dismissal and parent navigation. Task editors retain
+their keyed state when details or filtered rows disappear; wiki and project
+settings include ownership in their existing guards. Inactive wiki dialogs leave
+the native top layer. Review reproduced a task save acknowledgement being lost
+when it completed while Tasks was hidden; a separate retention signal now keeps
+the settled editor without mislabelling it as unsaved work. The exact App test
+and browser check verify one write and no false project-switch confirmation.
+Broader ownership read-retry/reconciliation changes remain outside this candidate.
+
 ## Verification
 
 | Check | Observed result and scope |
@@ -72,7 +82,7 @@ final correction are included. Broader UI navigation changes remain excluded.
 | Final parenting regression | 10 tests passed on the final backend source, including additional non-null creation-parent retry and dependency/revision/history preservation assertions. The full run above contained the original nine cases. |
 | Migration backfill | The actual migration SQL preserved root and nested original parents in a populated transaction-local temporary-table check. Fresh startup and runtime-role checks also passed in the container runs. |
 | Separate write-rate fixture | Passed with a five-write window: 429 plus Retry-After, separate read budget and independent credential partitions. |
-| Final frontend regression | After the draft-preservation and approval/allowance recovery fixes, 84 files / 956 tests passed on the exact candidate runtime source at `d289769`; production build and dependency-notice generation passed. The Connections/Instructions batch adds eleven tests to the prior 945-test candidate. The original candidate passed 926 tests before these missing guarantees were added. |
+| Final frontend regression | After the draft-preservation and approval/allowance recovery fixes, 84 files / 966 tests passed on the exact candidate runtime source at `37855b4`; production build and dependency-notice generation passed. The ownership batch adds ten tests to the prior 956-test candidate. The original candidate passed 926 tests before these missing guarantees were added. |
 | MCP | 44 tests passed, including explicit parent clearing, errors, no mutation replay and HTTP transport boundaries. |
 | Plugin packaging/native installer | 27 tests passed with Codex CLI `0.173.0-alpha.4.1` in a disposable profile, including install/update/rollback and preserved identity binding. Board responses and Docker builds in that native test are test doubles. |
 
@@ -89,6 +99,12 @@ the focused-agent dialog regression, added its test and verified the final 956.
 A test-only unsupported option also failed an intermediate build and was removed
 before the final full run and successful build. These intermediate failures remain
 in the evidence logs; they are not reported as passing runs.
+
+An intermediate ownership parent run was stopped after exposing duplicate project
+metadata/ownership React keys; distinct keys fix the remount loop. Early browser
+fixtures had incorrect role/team response shapes, corrected before the final
+passing checks. The final hidden-acknowledgement regression failed on the preceding
+candidate and passed after the separate parent-retention fix.
 
 The first final parenting attempt stopped before fixture creation at the runner's
 10 GiB free-space guard. Only this worktree's reproducible frontend dependency
