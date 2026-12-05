@@ -1,3 +1,4 @@
+import './SettingsForm.css'
 import { useDraftReport } from './useDraftReport'
 import { useState } from 'react'
 import './CodexWorkerSetup.css'
@@ -82,7 +83,7 @@ export function ClaudeWorkerSetup({ agents, project, onDirty }: { agents: readon
     const a = document.createElement('a'); a.href = url; a.download = 'claude-worker-preparation-plan.txt'; a.click()
     setTimeout(() => URL.revokeObjectURL(url), 0); setDownloaded(true)
   }
-  return <section className="first-agent-guide codex-worker-setup" aria-label="Claude worker preparation">
+  return <section className="first-agent-guide codex-worker-setup settings-form" aria-label="Claude worker preparation">
     <h2>Prepare a Claude worker pilot</h2>
     <p>This produces a setup plan and checklist only. Claude support has simulated-CLI tests, not a verified real CLI trial. There is no equivalent Claude configure helper. This browser cannot verify local tools, paths or account login.</p>
     <p>Enroll a separate worker identity first. Keep its private profile outside a dedicated workspace. No credentials are entered here; preparation does not configure, authenticate or start a worker.</p>
@@ -97,9 +98,9 @@ export function ClaudeWorkerSetup({ agents, project, onDirty }: { agents: readon
     <p>Both current board work-giver permission and the exact local principal must allow work. This form changes neither. Review the message baseline before choosing the cursor.</p>
     <p>Both Claude caps are required: 0.01–100 USD and 1–200 model turns per dispatch. The proposed trial also allows one listener dispatch, a lifetime limit of one dispatch and a 300-second timeout. These are separate limits; a timeout does not bound spend.</p>
     <p>Claude quota reporting and full live viewer parity remain unverified. Reported cost is an estimate, not measured billing. The real CLI flags, account attribution and containment require an explicitly authorized pilot.</p>
-    {error ? <p role="status">{error}</p> : <details><summary>Review Claude preparation plan</summary><pre>{claudeSetupPlan(plan, agents)}</pre></details>}
+    {error ? <p className="worker-setup-feedback" role="status">{error}</p> : <details><summary>Review Claude preparation plan</summary><pre>{claudeSetupPlan(plan, agents)}</pre></details>}
     <label className="worker-setup-consent"><input type="checkbox" checked={reviewed} onChange={e => setReviewed(e.target.checked)}/>I reviewed the plan and limits. Downloading does not configure, log in or start work.</label>
     <button type="button" className="primary" disabled={!!error || !reviewed} onClick={download}>Download Claude preparation plan</button>
-    {downloaded && <p role="status">Plan downloaded only. Configuration, login and a running worker have not been verified.</p>}
+    {downloaded && <p className="settings-feedback" role="status">Plan downloaded only. Configuration, login and a running worker have not been verified.</p>}
   </section>
 }
