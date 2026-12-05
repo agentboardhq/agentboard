@@ -1,29 +1,41 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { UserRound } from 'lucide-react'
 import type { Api } from './api'
 import { ActorName } from './HumanNames'
 import './ItemOwnership.css'
+import { Modal } from './Modal'
+import { useDraftReport } from './useDraftReport'
 
 type Actor = {id:string;name:string;kind:string}
 type Ownership = {ownerId:string|null;version:number;canTransfer:boolean;notice:string;historyTruncated:boolean;events:{version:number;previousOwner:string|null;ownerId:string;actor:string;reason:string;occurredAt:string}[]}
-export function ItemOwnership({api,kind,id,popup=false}:{api:Api;kind:'task'|'wiki'|'project';id:string;popup?:boolean}) {
+type EditorState = {dirty:boolean;busy:boolean}
+export function ItemOwnership({api,kind,id,popup=false,activeView=true,onDirty}:{api:Api;kind:'task'|'wiki'|'project';id:string;popup?:boolean;activeView?:boolean;onDirty?:(dirty:boolean)=>void}) {
   const [open,setOpen]=useState(false)
+  const [state,setState]=useState<EditorState>({dirty:false,busy:false})
+  useDraftReport(state.dirty||state.busy,onDirty)
+  function mayClose(){return !state.busy&&(!state.dirty||window.confirm('Discard the proposed owner and reason?'))}
+  function close(){if(mayClose())setOpen(false)}
+  const editor=<OwnershipEditor key={kind+':'+id} api={api} kind={kind} id={id} onState={setState}/>
   if(popup)return <>
     <button title="Item ownership" aria-label="Item ownership" aria-haspopup="dialog" onClick={()=>setOpen(true)}><UserRound size={17}/></button>
-    {open&&<dialog className="modal ownership-dialog" aria-label="Item ownership" ref={node=>{if(node&&!node.open)node.showModal()}} onClose={()=>setOpen(false)}>
-      <header><h2>Item ownership</h2><button onClick={()=>setOpen(false)}>Close</button></header>
-      <p><code>{id}</code></p>
-      <OwnershipEditor key={kind+':'+id} api={api} kind={kind} id={id}/>
-    </dialog>}
+    {open&&<Modal className="ownership-dialog" label="Item ownership" active={activeView} busy={state.busy} onClose={close}>
+      <header><h2>Item ownership</h2><button disabled={state.busy} onClick={close}>Close</button></header>
+      <p><code>{id}</code></p>{editor}
+    </Modal>}
   </>
-  return <details className="item-ownership" onToggle={e=>setOpen(e.currentTarget.open)}><summary>{kind==='project'?'Project ownership':'Item ownership'}</summary>
-    {open&&<OwnershipEditor key={kind+':'+id} api={api} kind={kind} id={id}/>}
-  </details>
+  return <details className="item-ownership" onToggle={e=>{
+    // Native details toggles before notifying React. Undo a rejected close before
+    // unmounting the editor, or its pending request and proposal become unreachable.
+    if(!e.currentTarget.open&&!mayClose()){e.currentTarget.open=true;return}
+    setOpen(e.currentTarget.open)
+  }}><summary>{kind==='project'?'Project ownership':'Item ownership'}</summary>{open&&editor}</details>
 }
-function OwnershipEditor({api,kind,id}:{api:Api;kind:string;id:string}) {
+function OwnershipEditor({api,kind,id,onState}:{api:Api;kind:string;id:string;onState:(state:EditorState)=>void}) {
   const [record,setRecord]=useState<Ownership|null>(null),[actors,setActors]=useState<Actor[]>([])
   const [owner,setOwner]=useState(''),[reason,setReason]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false)
   const [readError,setReadError]=useState(''),[needsRefresh,setNeedsRefresh]=useState(false),[loading,setLoading]=useState(true)
+  useLayoutEffect(()=>{onState({dirty:!!owner||!!reason,busy})},[owner,reason,busy,onState])
+  useLayoutEffect(()=>()=>onState({dirty:false,busy:false}),[onState])
   const path='/ownership/'+kind+'?id='+encodeURIComponent(id)
   useEffect(()=>{let active=true
     setRecord(null);setError('');setReadError('');setLoading(true)
