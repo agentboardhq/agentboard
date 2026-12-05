@@ -1,5 +1,5 @@
 import {useDraftReport} from './useDraftReport'
-import {useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 
 import type {Api} from './api'
 
@@ -15,31 +15,61 @@ export function ExecutionAllowances({api,isAdmin,onDirty}:{api:Api;isAdmin:boole
 
  const [plan,setPlan]=useState(''),[ledger,setLedger]=useState<Ledger|null>(null),[draft,setDraft]=useState(''),[kind,setKind]=useState('grants')
 
- const [loadedPlan,setLoadedPlan]=useState('')
+ const [loadedPlan,setLoadedPlan]=useState(''),[readError,setReadError]=useState(''),[receipt,setReceipt]=useState(''),[loading,setLoading]=useState(false)
+ const request=useRef(0)
+ useEffect(()=>()=>{++request.current},[api])
  const [error,setError]=useState(''),[busy,setBusy]=useState(false)
 
  useDraftReport(busy || draft.length>0 || plan!==loadedPlan || kind!=='grants',onDirty)
- async function load(id=plan){const value=await api<Ledger>(root+'/plans/'+encodeURIComponent(id));setLedger(value);setLoadedPlan(id)}
-
- async function action(run:()=>Promise<void>){setBusy(true);setError('');try{await run()}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
+ // Reads and writes have different recovery contracts: a failed read must not turn an acknowledged
+ // grant into a failed write or invite replaying it. Clearing the old ledger also removes stale actions.
+ async function load(id=plan){
+  const current=++request.current;setLedger(null);setReadError('');setLoading(true)
+  try{const value=await api<Ledger>(root+'/plans/'+encodeURIComponent(id));if(current===request.current){setLedger(value);setLoadedPlan(id)}}
+  catch(e){if(current===request.current)setReadError((e as Error).message)}
+  finally{if(current===request.current)setLoading(false)}
+ }
+ async function action(run:()=>Promise<void>){if(busy)return;setBusy(true);setError('');try{await run()}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
+ async function submit(){
+  const submitted=draft,recordKind=kind
+  await action(async()=>{
+   setReceipt('')
+   const value=JSON.parse(submitted)
+   await api(root+'/'+recordKind,{method:'POST',body:JSON.stringify(value)})
+   setReceipt(recordKind==='grants'?'Allowance proposal submitted. Approval is separate.':'Reviewed baseline recorded.')
+   setPlan(value.planId);setDraft(current=>current===submitted?'':current);setKind('grants')
+   await load(value.planId)
+  })
+ }
+ async function decide(id:string,decision:string){
+  await action(async()=>{
+   setReceipt('')
+   await api(root+'/grants/'+id+'/decision',{method:'POST',body:JSON.stringify({decision})})
+   setReceipt(`Decision saved for allowance ${id}: ${decision}.`)
+   await load()
+  })
+ }
 
  return <section><h2>Execution allowances</h2><p>Additional turns are reviewed separately from runtime upgrades. Historical usage stays charged. Approval does not start a worker.</p>
 
+ {receipt&&<p role="status">{receipt}</p>}
  {error&&<p role="alert">{error}</p>}
+ {readError&&<p role="alert">Could not load allowance ledger: {readError}. Any acknowledged submission or decision remains saved. Use Load allowance ledger to retry the read.</p>}
+ {loading&&<p role="status">Loading allowance ledger…</p>}
 
- <form onSubmit={e=>{e.preventDefault();setLedger(null);void action(()=>load())}}><label>Original enrollment plan ID<input required value={plan} onChange={e=>{setPlan(e.target.value);setLedger(null)}}/></label><button disabled={busy||!plan}>Load allowance ledger</button></form>
+ <form onSubmit={e=>{e.preventDefault();setLedger(null);void action(()=>load())}}><label>Original enrollment plan ID<input disabled={busy} required value={plan} onChange={e=>{++request.current;setPlan(e.target.value);setLedger(null);setReadError('');setReceipt('')}}/></label><button disabled={busy||!plan}>Load allowance ledger</button></form>
 
  {isAdmin&&<details><summary>Submit reviewed allowance evidence</summary><p>Record the complete original roster and its reviewed consumption before proposing additional turns. Unknown history cannot receive a grant. No credentials belong here.</p>
 
- <form onSubmit={e=>{e.preventDefault();void action(async()=>{const value=JSON.parse(draft);await api(root+'/'+kind,{method:'POST',body:JSON.stringify(value)});setPlan(value.planId);setDraft('');setKind('grants');await load(value.planId)})}}>
+ <form onSubmit={e=>{e.preventDefault();void submit()}}>
 
- <label>Record type<select value={kind} onChange={e=>setKind(e.target.value)}><option value="grants">Additional-turn proposal</option><option value="baselines">Immutable accounting baseline</option></select></label>
+ <label>Record type<select disabled={busy} value={kind} onChange={e=>setKind(e.target.value)}><option value="grants">Additional-turn proposal</option><option value="baselines">Immutable accounting baseline</option></select></label>
 
- <label>Reviewed allowance JSON<textarea required rows={8} value={draft} onChange={e=>setDraft(e.target.value)}/></label>
+ <label>Reviewed allowance JSON<textarea disabled={busy} required rows={8} value={draft} onChange={e=>setDraft(e.target.value)}/></label>
 
  <button disabled={busy}>{kind==='grants'?'Submit allowance for review':'Record reviewed baseline'}</button></form></details>}
 
- {ledger&&<><h3>Ledger version {ledger.ledgerVersion}</h3>
+ {ledger&&<><p>Plan: {loadedPlan}</p><h3>Ledger version {ledger.ledgerVersion}</h3>
 
  <p>Original team ceiling: {ledger.originalTeamTurns} · Original member commitments: {ledger.originalCommittedTurns}</p>
 
@@ -59,9 +89,9 @@ export function ExecutionAllowances({api,isAdmin,onDirty}:{api:Api;isAdmin:boole
 
  <details><summary>Exact proposal</summary><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{JSON.stringify(g,null,2)}</pre></details>
 
- {isAdmin&&<div className="connection-actions">{state==='proposed'&&<button disabled={busy} onClick={()=>void action(async()=>{await api(root+'/grants/'+g.id+'/decision',{method:'POST',body:JSON.stringify({decision:'approve'})});await load()})}>Approve this exact allowance</button>}
+ {isAdmin&&<div className="connection-actions">{state==='proposed'&&<button disabled={busy} onClick={()=>void decide(g.id,'approve')}>Approve this exact allowance</button>}
 
- {state!=='revoked'&&<button disabled={busy} onClick={()=>void action(async()=>{await api(root+'/grants/'+g.id+'/decision',{method:'POST',body:JSON.stringify({decision:'revoke'})});await load()})}>Revoke unspent allowance</button>}</div>}
+ {state!=='revoked'&&<button disabled={busy} onClick={()=>void decide(g.id,'revoke')}>Revoke unspent allowance</button>}</div>}
 
  </article>)}
 
