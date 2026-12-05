@@ -19,6 +19,7 @@ test('only operators receive plan approval controls and runtime claims remain la
  const api=vi.fn(async(path:string)=>path.endsWith('/plans')?[row]:path==='/roster'?{agents:[]}:[])
  const view=render(<Provisioning api={api as Api} isAdmin={false} agentId="recruiter"/>)
  await screen.findByText('Reviewed team · proposed')
+ fireEvent.change(screen.getByLabelText('Team plan title'),{target:{value:'Retained new proposal'}})
  expect(screen.queryByText('Approve this plan')).toBeNull()
  expect(screen.getByText(/Runtime readiness and activity are self-reported/)).toBeTruthy()
  view.unmount()
@@ -301,4 +302,37 @@ test('an acknowledged allowance save stays acknowledged across repeated read fai
  expect(screen.getByRole('status').textContent).toContain('Allowance saved.')
  expect(api.mock.calls.filter(([,init])=>init?.method==='PUT')).toHaveLength(1)
  console.log('Verified: read recovery never erases an acknowledged allowance save or repeats its write.')
+})
+
+
+test.each(['approve','cancel'] as const)('confirmed HR %s remains visible through failed read recovery and cannot be replayed from stale rows',async decision=>{
+ let reads=0,writes=0
+ const row={...contextPlan('Reviewed team'),state:'proposed'}
+ const api=vi.fn(async(path:string,init?:RequestInit)=>{
+  if(init){writes++;return {}}
+  if(path==='/provisioning/plans'){
+   if(++reads===2||reads===3)throw Error('Plans read unavailable')
+   return [{...row,state:writes?(decision==='approve'?'approved':'cancelled'):'proposed'}]
+  }
+  return path==='/roster'?{agents:[]}:[]
+ })
+ render(<Provisioning api={api as Api} isAdmin agentId={null} section="plans"/>)
+ await screen.findByText('Reviewed team · proposed')
+ fireEvent.change(screen.getByLabelText('Team plan title'),{target:{value:'Retained new proposal'}})
+ if(decision==='approve')fireEvent.click(screen.getByText('Approve this plan'))
+ else {fireEvent.click(screen.getByText('Cancel plan and open invites'));fireEvent.click(screen.getByText('Confirm cancel plan'))}
+ await screen.findByText('Plans read unavailable')
+ const receipt=decision==='approve'?'Plan approved. Recruitment can proceed; no host processes were started.':'Plan cancelled. Outstanding invitations were revoked; enrolled agents remain unchanged.'
+ expect(screen.getByText(receipt)).toBeTruthy()
+ expect((screen.getByText('Approve this plan') as HTMLButtonElement).disabled).toBe(true)
+ fireEvent.click(screen.getByRole('button',{name:'Refresh'}))
+ await waitFor(()=>expect(reads).toBe(3))
+ await screen.findByText('Plans read unavailable')
+ expect(screen.getByText(receipt)).toBeTruthy()
+ fireEvent.click(screen.getByRole('button',{name:'Refresh'}))
+ await screen.findByText('Reviewed team · '+(decision==='approve'?'approved':'cancelled'))
+ expect(screen.getByText(receipt)).toBeTruthy()
+ expect((screen.getByLabelText('Team plan title') as HTMLInputElement).value).toBe('Retained new proposal')
+ expect(writes).toBe(1)
+ console.log('Verified: confirmed '+decision+' stays acknowledged through failed read retries, stale decisions are disabled and GET recovery preserves a proposal without another write.')
 })
