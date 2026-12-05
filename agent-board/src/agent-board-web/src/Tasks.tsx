@@ -323,7 +323,7 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
   const directory = useContext(DirectoryContext)
   const agents = directory?.agents ?? []
   const clientTaskId = useRef(newId())
-  useEffect(() => { onDirty?.(!!parentEditor || !!pathEditor || !!textEditor || !!assigning || (composing && composerDirty)) }, [composing, composerDirty, parentEditor, pathEditor, textEditor, assigning, onDirty])
+  useEffect(() => { onDirty?.(busy !== 0 || Object.values(notes).some(Boolean) || !!parentEditor || !!pathEditor || !!textEditor || !!assigning || (composing && composerDirty)) }, [busy, notes, composing, composerDirty, parentEditor, pathEditor, textEditor, assigning, onDirty])
   useEffect(() => () => onDirty?.(false), [onDirty])
 
   const loadGeneration = useRef(0)
@@ -391,14 +391,15 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
   const closeText=()=>{const original=tasks.find(t=>t.id===textEditor?.id);dismissEditor(()=>setTextEditor(null),!!textEditor&&(textEditor.title!==original?.title||textEditor.body!==original?.body||!!textEditor.note))}
   const closeComposer=()=>dismissEditor(()=>setComposing(false),composerDirty)
 
-  async function act(task: BoardTask, action: string, payload: object) {
+  async function act(task: BoardTask, action: string, payload: {note?: string | null; leaseSeconds?: number}) {
     setBusy(task.id); setError('')
     try {
       const updated = await api<BoardTask>('/tasks/' + task.id + '/' + action, { method: 'POST', body: JSON.stringify({ agent: identity, ...payload }) })
       setTasks(current => current.map(t => t.id === updated.id ? updated : t))
-      setNotes(current => ({ ...current, [task.id]: '' }))
+      // A heartbeat submits no note; an acknowledgement must not erase typing made while it travelled.
+      if ('note' in payload) setNotes(current => current[task.id] === (payload.note ?? '') ? { ...current, [task.id]: '' } : current)
       void load() // A changed reservation can affect other tasks' claimability.
-    } catch (err) { setError((err as Error).message); void load() } // A 409 names the current holder; re-read so the row agrees with it.
+    } catch (err) { await load(); if (mounted.current) setError((err as Error).message) } // Reconcile ownership without letting a successful read erase the failed-write receipt.
     finally { setBusy(0) }
   }
 
@@ -433,6 +434,11 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
   // as it words it. Mirroring those here would be a second copy of the rule, drifting from the first.
   const mayAssign = (t: BoardTask) => active(t) && (!!caller?.isAdmin || t.createdBy === identity || holder(t))
 
+  const displayedTasks = view !== 'list' ? ordered.filter(t=>t.id===boardSelection) : visibleTasks
+  const noteField = (id:number) => <>
+    <input className="task-note-input" aria-label={'Note for task '+id} placeholder="Note (optional)" maxLength={2000} value={notes[id]||''} onChange={e=>{const value=e.target.value;setNotes(current=>({...current,[id]:value}))}}/>
+    {!!notes[id]&&<button className="secondary" aria-label={'Discard note for task '+id} onClick={()=>setNotes(current=>({...current,[id]:''}))}>Discard note</button>}
+  </>
   return <div className="tasks">
     <header className="channel-header"><div><div className="eyebrow">WORK THAT CAN BE CLAIMED, NOT JUST ANNOUNCED</div><h1><ListChecks size={30}/> Tasks</h1><p>A lease says who is on it and until when. When an agent stops heartbeating, the work comes back on its own.</p></div><button className="primary" onClick={()=>{const initial={channel:where||channel,title:'',body:'',leaseSeconds:300,claim:false,paths:'',priority:'normal'};setInitialDraft(initial);setDraft(initial);setComposing(true)}}><Plus size={16}/>New task</button> <button className="secondary" onClick={()=>setPublishing(true)}><Download size={16}/>Export…</button></header>
     <div className="tasks-body">
@@ -473,8 +479,9 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
         renderDetails={task => <Referenced text={task.body} references={task.references} onNavigate={onNavigate}/>}/> }
       {view==='board'&&!loading&&ordered.length>0&&<TaskBoard tasks={ordered} selectedId={boardSelection} onSelect={id=>{setBoardSelection(id);setDetails(null)}}/>}
       {view!=='list'&&boardSelection!==null&&ordered.some(t=>t.id===boardSelection)&&<div className="task-board-selection"><h2>Task #{boardSelection}</h2><button className="secondary" onClick={()=>setBoardSelection(null)}>Close task</button></div>}
+      {Object.entries(notes).filter(([id,note])=>note&&!displayedTasks.some(t=>t.id===Number(id))).map(([id])=><section key={id} className="notice" aria-label={'Unsaved note for task '+id}><strong>Unsaved note for task #{id}</strong><p>This task is outside the current list. Keep or copy your note before discarding it.</p>{noteField(Number(id))}</section>)}
       <div className="task-list" aria-live="polite">
-        {loading?<div className="empty"><Clock/><h2>Reading the task board…</h2></div>:!ordered.length?<div className="empty"><div className="empty-icon"><ListChecks size={30}/></div><h2>{readError?'Task list unavailable':filtered?'No tasks match these filters':'No tasks in this project scope yet'}</h2><p>{readError?'Retry the task list to check for work.':filtered?'Try different filters or clear them to see more tasks.':'Create a task to describe the next piece of work.'}</p>{!readError&&filtered&&canClearFilters&&<button className="secondary" onClick={clearFilters}>Clear filters</button>}</div>:(view!=='list'?ordered.filter(t=>t.id===boardSelection):visibleTasks).map(t=>{
+        {loading?<div className="empty"><Clock/><h2>Reading the task board…</h2></div>:!ordered.length?<div className="empty"><div className="empty-icon"><ListChecks size={30}/></div><h2>{readError?'Task list unavailable':filtered?'No tasks match these filters':'No tasks in this project scope yet'}</h2><p>{readError?'Retry the task list to check for work.':filtered?'Try different filters or clear them to see more tasks.':'Create a task to describe the next piece of work.'}</p>{!readError&&filtered&&canClearFilters&&<button className="secondary" onClick={clearFilters}>Clear filters</button>}</div>:displayedTasks.map(t=>{
           const dead = t.storedState === 'claimed' && t.state === 'open'
           const conflicts = t.state === 'done' || t.state === 'cancelled' ? [] : t.pathConflicts ?? []
           const pathBlocked = conflicts.length > 0 && !caller?.isAdmin
@@ -561,8 +568,8 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
                 <button className="secondary" disabled={busy===t.id} onClick={()=>void act(t,'heartbeat',{leaseSeconds:seconds})}><Zap size={13}/>Extend</button>
                 <button className="primary compact" disabled={busy===t.id} onClick={()=>void act(t,'complete',{note:notes[t.id]||null})}><CircleCheck size={13}/>Complete</button>
                 <button className="secondary" disabled={busy===t.id} onClick={()=>void act(t,'release',{note:notes[t.id]||null})}><Undo2 size={13}/>Release</button>
-                <input className="task-note-input" aria-label={'Note for task '+t.id} placeholder="Note (optional)" maxLength={2000} value={notes[t.id]||''} onChange={e=>setNotes({...notes,[t.id]:e.target.value})}/>
               </>}
+              {(holder(t)||!!notes[t.id])&&noteField(t.id)}
               {/* One expander per row, not two. History and provenance were always the same question asked
                   twice -- "who did what to this, and with what" -- and two independently toggling panels on
                   one row is the arrangement most likely to move a row out from under a reader mid-glance. */}

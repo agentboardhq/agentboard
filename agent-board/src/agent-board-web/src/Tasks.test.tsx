@@ -989,3 +989,78 @@ test('task rows keep work actions direct and expose secondary edits in one flat 
  expect(document.activeElement).toBe(summary)
  console.log('Verified: primary work and details remain direct; secondary edits use one flat disclosure, cancellation is separated and editor close restores its visible opener.')
 })
+
+
+test('inline notes report unsaved work and survive lease extension',async()=>{
+ const held=task(980,{state:'claimed',storedState:'claimed',assignee:ME,leaseExpiresAt:'2099-01-01T00:00:00Z'})
+ const dirty=vi.fn()
+ const noteApi=vi.fn(async(path:string)=>path.endsWith('/heartbeat')?held:{items:[held],hasMore:false,nextCursor:0}) as unknown as Parameters<typeof Tasks>[0]['api']
+ render(<Tasks api={noteApi} identity={ME} caller={{agentId:ME,isAdmin:false}} channels={channels} channel="engineering" change={null} tick={0} onDirty={dirty}/>)
+ fireEvent.change(await screen.findByLabelText('Note for task 980'),{target:{value:'Still writing this outcome'}})
+ expect(dirty).toHaveBeenLastCalledWith(true)
+ fireEvent.click(screen.getByRole('button',{name:'Extend'}))
+ await waitFor(()=>expect(noteApi).toHaveBeenCalledWith('/tasks/980/heartbeat',expect.anything()))
+ await act(async()=>{})
+ expect((screen.getByLabelText('Note for task 980') as HTMLInputElement).value).toBe('Still writing this outcome')
+ console.log('Verified: inline task notes participate in unsaved-work reporting and lease extension preserves them.')
+})
+
+test.each(['complete','release'])('acknowledged %s clears only the submitted note, preserving later typing',async(action)=>{
+ let held=task(981,{state:'claimed',storedState:'claimed',assignee:ME,leaseExpiresAt:'2099-01-01T00:00:00Z'})
+ let resolve!:(value:BoardTask)=>void
+ const pending=new Promise<BoardTask>(done=>{resolve=done})
+ const dirty=vi.fn()
+ const noteApi=vi.fn(async(path:string)=>path.endsWith('/'+action)?pending:{items:[held],hasMore:false,nextCursor:0}) as unknown as Parameters<typeof Tasks>[0]['api']
+ render(<Tasks api={noteApi} identity={ME} caller={{agentId:ME,isAdmin:false}} channels={channels} channel="engineering" change={null} tick={0} onDirty={dirty}/>)
+ fireEvent.change(await screen.findByLabelText('Note for task 981'),{target:{value:'Submitted outcome'}})
+ fireEvent.click(screen.getByRole('button',{name:action==='complete'?'Complete':'Release'}))
+ fireEvent.change(screen.getByLabelText('Note for task 981'),{target:{value:'Additional detail to keep'}})
+ held={...held,state:action==='complete'?'done':'open',storedState:action==='complete'?'done':'open',assignee:null,leaseExpiresAt:null}
+ await act(async()=>resolve(held))
+ expect((screen.getByLabelText('Note for task 981') as HTMLInputElement).value).toBe('Additional detail to keep')
+ expect(dirty).toHaveBeenLastCalledWith(true)
+ fireEvent.click(screen.getByRole('button',{name:'Discard note for task 981'}))
+ expect(dirty).toHaveBeenLastCalledWith(false)
+ console.log('Verified: '+action+' acknowledgement preserves newer typing and offers explicit draft discard after ownership changes.')
+})
+
+
+test.each(['success','failure'])('completion %s clears only acknowledged notes and keeps failed notes editable',async(result)=>{
+ let held=task(982,{state:'claimed',storedState:'claimed',assignee:ME,leaseExpiresAt:'2099-01-01T00:00:00Z'})
+ const dirty=vi.fn()
+ const noteApi=vi.fn(async(path:string)=>{
+  if(path.endsWith('/complete')){
+   if(result==='failure')throw new Error('Connection interrupted')
+   held={...held,state:'done',storedState:'done',assignee:null,leaseExpiresAt:null};return held
+  }
+  return {items:[held],hasMore:false,nextCursor:0}
+ }) as unknown as Parameters<typeof Tasks>[0]['api']
+ render(<Tasks api={noteApi} identity={ME} caller={{agentId:ME,isAdmin:false}} channels={channels} channel="engineering" change={null} tick={0} onDirty={dirty}/>)
+ fireEvent.change(await screen.findByLabelText('Note for task 982'),{target:{value:'Evidence to submit'}})
+ fireEvent.click(screen.getByRole('button',{name:'Complete'}))
+ await act(async()=>{})
+ if(result==='success'){
+  expect(screen.queryByLabelText('Note for task 982')).toBeNull()
+  expect(dirty).toHaveBeenLastCalledWith(false)
+ }else{
+  expect(screen.getByText('Connection interrupted')).toBeDefined()
+  expect((screen.getByLabelText('Note for task 982') as HTMLInputElement).value).toBe('Evidence to submit')
+  expect(dirty).toHaveBeenLastCalledWith(true)
+ }
+ console.log('Verified: completion '+result+' clears only acknowledged notes; uncertain writes retain their draft.')
+})
+
+test('a note remains accessible when a refreshed task list no longer contains its row',async()=>{
+ let rows=[task(983,{state:'claimed',storedState:'claimed',assignee:ME,leaseExpiresAt:'2099-01-01T00:00:00Z'})]
+ const noteApi=vi.fn(async()=>({items:rows,hasMore:false,nextCursor:0})) as unknown as Parameters<typeof Tasks>[0]['api']
+ const props={api:noteApi,identity:ME,caller:{agentId:ME,isAdmin:false},channels,channel:'engineering',change:null}
+ const view=render(<Tasks {...props} tick={0}/>)
+ fireEvent.change(await screen.findByLabelText('Note for task 983'),{target:{value:'Keep this even if filtered'}})
+ rows=[]
+ view.rerender(<Tasks {...props} tick={1}/>)
+ await screen.findByRole('region',{name:'Unsaved note for task 983'})
+ expect((screen.getByLabelText('Note for task 983') as HTMLInputElement).value).toBe('Keep this even if filtered')
+ fireEvent.click(screen.getByRole('button',{name:'Discard note for task 983'}))
+ expect(screen.queryByLabelText('Note for task 983')).toBeNull()
+ console.log('Verified: notes outside the refreshed list remain editable and explicitly discardable.')
+})
