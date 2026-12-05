@@ -46,7 +46,7 @@ function MilestonesScope({api,project,projects,caller,onOpenTasks,onNavigate,foc
     {dirty&&<p role="status">Save or discard the current draft before opening another milestone.</p>}
     <div className="milestones-layout"><div className="milestones-list">
       <button disabled={loading} onClick={()=>setRevision(x=>x+1)}>Refresh milestones</button>
-      {!loading&&!page.items.length&&<p>No milestones in this scope yet.</p>}
+      {!loading&&!error&&!page.items.length&&<p>No milestones in this scope yet.</p>}
       {page.items.map(m=><button disabled={dirty} key={m.id} className={'milestone-card'+(selected===m.id?' selected':'')} onClick={()=>openMilestone(m.id)}><strong>{m.title}</strong><span>{projects.find(p=>p.id===m.project)?.name??m.project} · {m.status}</span><span>{m.taskCounts.done} of {m.taskCounts.total} tasks done{m.targetDate?' · Target '+m.targetDate.slice(0,10):''}</span></button>)}
       {loading&&<p role="status">Loading milestones…</p>}
       {page.hasMore&&<button disabled={loading} onClick={()=>void load(page.nextCursor??undefined)}>Load more milestones</button>}

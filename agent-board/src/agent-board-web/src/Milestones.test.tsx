@@ -291,3 +291,28 @@ test('saving milestone details retains unsaved task links and uses the acknowled
  expect(screen.getByText('Task links: Saved')).toBeDefined()
  console.log('Verified: saving milestone details retains pending links and their dirty guard; the separate link save uses the acknowledged version and clears only its saved draft.')
 })
+
+
+test.each([false,true])('a failed milestone list never claims an empty scope and Refresh recovers read-only (empty=%s)',async(empty)=>{
+  let reads=0
+  const call=vi.fn(async(path:string,options?:RequestInit)=>{
+    expect(options?.method??'GET').toBe('GET')
+    expect(path).toContain('/milestones?')
+    reads++
+    if(reads<=2)throw new Error('Milestone directory unavailable')
+    return page(empty?[]:[milestone])
+  })
+  render(<Milestones {...props} api={call as Api}/>)
+  await screen.findByRole('alert')
+  expect(screen.queryByText('No milestones in this scope yet.')).toBeNull()
+  fireEvent.click(screen.getByRole('button',{name:'Refresh milestones'}))
+  await waitFor(()=>expect(call).toHaveBeenCalledTimes(2))
+  await waitFor(()=>expect((screen.getByRole('button',{name:'Refresh milestones'}) as HTMLButtonElement).disabled).toBe(false))
+  expect(screen.queryByText('No milestones in this scope yet.')).toBeNull()
+  fireEvent.click(screen.getByRole('button',{name:'Refresh milestones'}))
+  if(empty)await screen.findByText('No milestones in this scope yet.')
+  else await screen.findByRole('button',{name:/Private preview/})
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(call).toHaveBeenCalledTimes(3)
+  console.log('Verified: failed milestone reads do not imply an empty scope; explicit GET-only Refresh recovers a confirmed empty or populated list.')
+})
