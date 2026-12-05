@@ -342,3 +342,54 @@ test('leaving the private shell preserves conversation drafts until discard is a
  confirm.mockRestore()
  console.log('Verified: leaving PM cannot silently erase its conversation draft; accepted discard leaves the private shell without sending it.')
 })
+
+
+test('private report reasons and selected evidence survive recipient switches without crossing conversations',async()=>{
+ vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
+ if(url.endsWith('/me'))return json({principal:'human:a',isAdmin:false})
+ if(url.endsWith('/people'))return json([{principal:'human:b',name:'Bea'},{principal:'human:c',name:'Chris'}])
+ if(url.endsWith('/conversations'))return json(['b','c'].map(id=>({id,peer:'human:'+id,creator:'human:a',accepted:true,blocked:false,muted:false,unread:0})))
+ return json({items:[{id:7,sender:'human:b',body:'Report evidence',createdAt:'2026-12-05T00:00:00Z'}],hasMore:false})
+ }))
+ render(<PrivateMessages initialToken="report-test"/>)
+ fireEvent.click(await screen.findByRole('button',{name:/^Bea/}))
+ await screen.findByText('Report evidence')
+ fireEvent.click(screen.getByRole('button',{name:'Report'}))
+ fireEvent.change(screen.getByLabelText('Reason, shared with administrators'),{target:{value:'Bea report reason'}})
+ fireEvent.click(screen.getByLabelText('Attach message 7 to the report'))
+ fireEvent.click(screen.getByRole('button',{name:/^Chris/}))
+ expect(screen.queryByLabelText('Reason, shared with administrators')).toBeNull()
+ fireEvent.click(screen.getByRole('button',{name:'Report'}))
+ fireEvent.change(screen.getByLabelText('Reason, shared with administrators'),{target:{value:'Chris report reason'}})
+ fireEvent.click(screen.getByRole('button',{name:/^Bea/}))
+ expect((await screen.findByLabelText('Reason, shared with administrators') as HTMLTextAreaElement).value).toBe('Bea report reason')
+ expect((await screen.findByLabelText('Attach message 7 to the report') as HTMLInputElement).checked).toBe(true)
+ fireEvent.click(screen.getByRole('button',{name:'Cancel'}))
+ fireEvent.click(screen.getByRole('button',{name:/^Chris/}))
+ expect((await screen.findByLabelText('Reason, shared with administrators') as HTMLTextAreaElement).value).toBe('Chris report reason')
+ console.log('Verified: report reasons and evidence remain scoped to their conversation; cancelling one preserves the other.')
+})
+
+
+test('a report acknowledgement preserves edits made while its original reason was sending',async()=>{
+ let finish!:(response:Response)=>void
+ const sent:string[]=[]
+ vi.stubGlobal('fetch',vi.fn(async(url:string,init?:RequestInit)=>{
+ if(url.endsWith('/me'))return json({principal:'human:a',isAdmin:false})
+ if(url.endsWith('/people'))return json([{principal:'human:b',name:'Bea'}])
+ if(url.endsWith('/conversations'))return json([{id:'b',peer:'human:b',creator:'human:a',accepted:true,blocked:false,muted:false,unread:0}])
+ if(url.endsWith('/report')){sent.push(String(init?.body));return new Promise<Response>(resolve=>{finish=resolve})}
+ return json({items:[],hasMore:false})
+ }))
+ render(<PrivateMessages initialToken="report-test"/>)
+ fireEvent.click(await screen.findByRole('button',{name:/^Bea/}))
+ fireEvent.click(screen.getByRole('button',{name:'Report'}))
+ fireEvent.change(screen.getByLabelText('Reason, shared with administrators'),{target:{value:'Original reason'}})
+ fireEvent.click(screen.getByRole('button',{name:'Send report'}))
+ await waitFor(()=>expect(sent).toHaveLength(1))
+ fireEvent.change(screen.getByLabelText('Reason, shared with administrators'),{target:{value:'New detail after send'}})
+ await act(async()=>finish(json({id:1},201)))
+ expect((screen.getByLabelText('Reason, shared with administrators') as HTMLTextAreaElement).value).toBe('New detail after send')
+ expect(JSON.parse(sent[0]).reason).toBe('Original reason')
+ console.log('Verified: acknowledgement clears only the submitted report version; later edits remain available.')
+})

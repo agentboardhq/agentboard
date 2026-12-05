@@ -77,9 +77,13 @@ function Inbox({api,principal,onDirty}:{api:Api;principal:string;onDirty?:(dirty
  const [loading,setLoading]=useState(true),[messageLoading,setMessageLoading]=useState(false)
  /** A report being written: its reason and the messages the reporter has ticked to attach. Nothing is attached
   *  unless it is ticked here -- the server copies exactly these ids and no others. */
- const [reporting,setReporting]=useState<{reason:string;chosen:number[]}|null>(null)
+ type ReportDraft={reason:string;chosen:number[]}
+ const [reports,setReports]=useState<Record<string,ReportDraft>>({})
+ const reporting=reports[selected]??null
+ // A recipient change must not discard evidence selection or send a reason to a different conversation.
+ function setReporting(value:ReportDraft|null){setReports(old=>{const next={...old};if(value)next[selected]=value;else delete next[selected];return next})}
  const generation=useRef(0), pending=useRef<Record<string,{body:string;requestId:string;conversation:string}>>({})
- useDraftReport(Object.values(drafts).some(Boolean)||busy||!!reporting||!!recipient,onDirty)
+ useDraftReport(Object.values(drafts).some(Boolean)||busy||Object.keys(reports).length>0||!!recipient,onDirty)
  const current=conversations.find(c=>c.id===selected)
  // You are never in your own people list, so without the first case your own messages carried your raw principal.
  const label=(p:string)=>p===principal?'You':people.find(x=>x.principal===p)?.name??p
@@ -90,7 +94,7 @@ function Inbox({api,principal,onDirty}:{api:Api;principal:string;onDirty?:(dirty
  // exists. Not asking is what keeps every unavailable id -- missing, someone else's, malformed, older than the
  // newest 200 -- indistinguishable. The server's own participant check is unchanged and still applies.
  const listed=conversations.some(c=>c.id===selected)
- useEffect(()=>{const n=++generation.current;setMessages([]);setReporting(null);setMore(false);setMessageLoading(listed);if(!listed)return;api<{items:Message[];hasMore:boolean}>('/pm/conversations/'+selected+'/messages').then(x=>{if(n===generation.current){setMessages(x.items);setMore(x.hasMore)}}).catch(e=>{if(n===generation.current)setError(e.message)}).finally(()=>{if(n===generation.current)setMessageLoading(false)});return()=>{generation.current++}},[api,selected,listed])
+ useEffect(()=>{const n=++generation.current;setMessages([]);setMore(false);setMessageLoading(listed);if(!listed)return;api<{items:Message[];hasMore:boolean}>('/pm/conversations/'+selected+'/messages').then(x=>{if(n===generation.current){setMessages(x.items);setMore(x.hasMore)}}).catch(e=>{if(n===generation.current)setError(e.message)}).finally(()=>{if(n===generation.current)setMessageLoading(false)});return()=>{generation.current++}},[api,selected,listed])
  async function act(fn:()=>Promise<void>){setBusy(true);setError('');try{await fn();await refresh()}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
  async function loadNext(n=generation.current){if(n!==generation.current)return;const x=await api<{items:Message[];hasMore:boolean}>('/pm/conversations/'+selected+'/messages?after='+(messages.at(-1)?.id??0));if(n===generation.current){setMessages(old=>[...old,...x.items.filter(m=>!old.some(o=>o.id===m.id))]);setMore(x.hasMore)}}
  async function preference(change:Partial<Conversation>,readThrough=0){if(!current)return;await api('/pm/conversations/'+selected+'/preferences',{method:'PUT',body:JSON.stringify({blocked:current.blocked,muted:current.muted,readThrough,...change})})}
@@ -112,7 +116,7 @@ function Inbox({api,principal,onDirty}:{api:Api;principal:string;onDirty?:(dirty
  {principal.startsWith('human:')&&<button disabled={busy} onClick={()=>{if(confirm(current.peer.startsWith('agent:')
    ?'Permanently delete this conversation’s messages for you and the agent, and block new messages? Backups/previously delivered copies cannot be recalled.'
    :'Delete this conversation’s history for you and block new messages? The other person keeps their copy until they delete it too. Backups/previously delivered copies cannot be recalled.'))void act(async()=>{await api('/pm/conversations/'+selected,{method:'DELETE'});setMessages([])})}}>{current.peer.startsWith('agent:')?'Delete history for both and block':'Delete my history and block'}</button>}</div>
- {reporting&&<form className="pm-report-form" aria-label="Report this conversation" onSubmit={e=>{e.preventDefault();const report=reporting;void act(async()=>{await api('/pm/conversations/'+selected+'/report',{method:'POST',body:JSON.stringify({reason:report.reason,messageIds:report.chosen})});setReporting(null)})}}>
+ {reporting&&<form className="pm-report-form" aria-label="Report this conversation" onSubmit={e=>{e.preventDefault();const report=reporting;void act(async()=>{await api('/pm/conversations/'+selected+'/report',{method:'POST',body:JSON.stringify({reason:report.reason,messageIds:report.chosen})});setReports(old=>{if(old[selected]!==report)return old;const next={...old};delete next[selected];return next})})}}>
  <label>Reason, shared with administrators<textarea required maxLength={2000} value={reporting.reason} onChange={e=>setReporting({...reporting,reason:e.target.value})}/></label>
  <p className="pm-help">Only this reason and the messages you tick below are shared, and only administrators can read them. Ticked messages are copied into the report, so deleting the conversation does not remove them; the copies are deleted after 90 days. {reporting.chosen.length} message{reporting.chosen.length===1?'':'s'} attached.</p>
  <button className="primary" disabled={busy||!reporting.reason.trim()}>Send report</button> <button type="button" onClick={()=>setReporting(null)}>Cancel</button></form>}
