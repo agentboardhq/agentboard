@@ -37,17 +37,17 @@ test('a reference that names nothing is visibly different and cannot be clicked'
   console.log('Verified: a reference naming nothing is not an anchor, is marked, and navigates nowhere.')
 })
 
-/// A team resolves on the server but this client has no view to send a reader to. Rendering it as a
-/// link would promise a destination that does not exist -- a different failure from the one above and
-/// just as corrosive, so it gets its own state rather than being quietly dropped or faked.
-test('a reference this client cannot show is neither a link nor an error', () => {
-  render(<Referenced text="Handing it to &demo-project." references={[ref({ kind: 'team', token: '&demo-project', target: 'demo-project' })]}
-    onNavigate={() => { throw new Error('must not be offered as navigable') }}/>)
-  const inert = screen.getByText('&demo-project')
-  expect(inert.tagName).not.toBe('A')
-  expect(inert.className).toContain('inert')
-  expect(inert.className, 'it resolved, so it must not be dressed as missing').not.toContain('missing')
-  console.log('Verified: a resolved but unreachable kind renders inert -- not a link, not an error.')
+test('resolved team references navigate to the directory while absent teams remain unlinked',()=>{
+ const navigate=vi.fn()
+ const team=ref({kind:'team',token:'&demo-project',target:'demo-project'})
+ render(<Referenced text="Handing it to &demo-project." references={[team]} onNavigate={navigate}/>)
+ const link=screen.getByRole('link',{name:'&demo-project'})
+ expect(link.getAttribute('href')).toBe('#team/demo-project')
+ fireEvent.click(link);expect(navigate).toHaveBeenCalledWith(team)
+ cleanup()
+ render(<Referenced text="&demo-project" references={[{...team,exists:false}]} onNavigate={navigate}/>)
+ expect(screen.queryByRole('link')).toBeNull()
+ console.log('Verified: resolved teams navigate with their server reference and missing teams retain the broken-reference treatment.')
 })
 
 /// `inert` was never a property of agents; it was a property of this app not having a page for one. The

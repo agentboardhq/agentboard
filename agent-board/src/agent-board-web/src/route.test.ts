@@ -67,13 +67,12 @@ test('a fragment that names nothing leaves a sentence for the person who was sen
   console.log('Verified: an unopenable fragment produces a sentence, and a good one produces silence.')
 })
 
-/// A team resolves on the server and has no view here. Telling the reader that is a different sentence
-/// from "that link is broken", because the link is not: `references.tsx` makes the same distinction
-/// when it renders it inert rather than missing.
-test('a kind the board knows and this client cannot show says which of the two it is', () => {
-  expect(unopenable('#team/engineering')).toContain('no view of one')
-  expect(unopenable('#team/engineering')).not.toContain('does not name anything')
-  console.log('Verified: an unviewable-but-real kind is reported as unviewable, never as broken.')
+test('team links use the server identifier shape and name a reachable directory entry',()=>{
+ expect(parseRoute('#team/engineering')).toEqual({kind:'team',target:'engineering'})
+ expect(unopenable('#team/engineering')).toBe('')
+ expect(parseRoute('#team/'+ 'a'.repeat(64))).not.toBeNull()
+ for(const id of ['', 'a'.repeat(65), 'Bad_team', 'dev/members'])expect(parseRoute('#team/'+id)).toBeNull()
+ console.log('Verified: team links accept the server’s 64-character ID shape and reject unknown submenus or malformed IDs.')
 })
 
 /// An agent was on that list only because this client had nowhere to send a reader, which is a fact
@@ -153,7 +152,7 @@ test('a fragment with a broken escape is read literally, never thrown', () => {
 test('a reference is held to exactly the rules a fragment is', () => {
   expect(toRoute('task', '26')).toEqual({ kind: 'task', target: '26' })
   expect(toRoute('agent', 'agent-three')).toEqual({ kind: 'agent', target: 'agent-three' })
-  expect(toRoute('team', 'demo-project'), 'no view here, so no route').toBeNull()
+  expect(toRoute('team', 'demo-project')).toEqual({kind:'team',target:'demo-project'})
   expect(toRoute('task', 'abc')).toBeNull()
   console.log('Verified: toRoute and parseRoute accept and refuse the same things.')
 })

@@ -268,7 +268,7 @@ const landing = (route: Route | null): View =>
   : route?.kind === 'people' || route?.kind === 'uploads' ? route.kind
   : route?.kind === 'project-settings' ? 'project-settings'
   : route?.kind === 'settings' ? 'settings'
-  : route?.kind === 'provisioning' || route?.kind === 'hr' || route?.kind === 'runtime' ? 'provisioning'
+  : route?.kind === 'provisioning' || route?.kind === 'hr' || route?.kind === 'runtime' || route?.kind === 'team' ? 'provisioning'
   : route?.kind === 'search' ? 'search' : 'board'
 
 /**
@@ -388,6 +388,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   // A per-agent token is pinned: the server records its own id whatever the body says, so the label
   // stops being an editable claim and becomes a fact we display.
   const identity = board.caller?.agentId || (board.caller?.humanId ? 'human:'+board.caller.humanId : label)
+  const [teamFocus,setTeamFocus]=useState<{id:string}|null>(opened?.kind==='team'?{id:opened.target}:null)
   const [hrDirty,setHrDirty]=useState(false)
   const [hrSection,setHrSection]=useState<HrSection>(opened?.kind==='runtime'?'runtime':opened?.kind==='hr'?opened.target as HrSection:'teams')
   const [agentDirty,setAgentDirty]=useState(false)
@@ -500,9 +501,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   // so clicking the same reference twice still moves the view rather than comparing equal and doing
   // nothing. A `page` and a `task` hand the target to the view that owns it; a `message` is fetched
   // here, because there is no cursor that pages to an id and the row is almost always far behind the
-  // tail. A `team` never arrives: this client has no view of one, and `references.tsx` renders it as
-  // resolved-but-inert rather than offering a link it cannot honour. An `agent` did too, until there was
-  // an overview to send a reader to.
+  // tail. Agent and team references open their respective directories with the named row selected.
   const [focus, setFocus] = useState<{ id: number; message?: Message; error?: string } | null>(
     () => opened?.kind === 'message' ? { id: Number(opened.target) } : null)
   const [wikiGoTo, setWikiGoTo] = useState<{ path: string } | null>(
@@ -600,7 +599,8 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
     if (route.kind === 'people' || route.kind === 'uploads') { setView(route.kind); return }
     if (route.kind === 'project-settings') {setProjectSettingsVisited(true);setProjectSettingsSection(route.target as 'general'|'teams'|'responsibilities');setView('project-settings');return}
     if (route.kind === 'settings') { setView('settings'); return }
-    if (route.kind === 'provisioning' || route.kind === 'hr' || route.kind === 'runtime') { setHrSection(route.kind==='runtime'?'runtime':route.kind==='hr'?route.target as HrSection:'teams');setView('provisioning'); return }
+    if (route.kind === 'team') {setTeamFocus({id:route.target});setHrSection('teams');setView('provisioning');return}
+    if (route.kind === 'provisioning' || route.kind === 'hr' || route.kind === 'runtime') { setTeamFocus(null);setHrSection(route.kind==='runtime'?'runtime':route.kind==='hr'?route.target as HrSection:'teams');setView('provisioning'); return }
     if (route.kind === 'connections') { setView('connections'); return }
     if (route.kind === 'wiki' || route.kind === 'insights') { setView(route.kind); return }
     if (route.kind === 'questions') { setView('board'); setQuestions(true); setChannelTerm(''); setFocus(null); return }
@@ -678,7 +678,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
     : view === 'people' || view === 'uploads' ? {kind:view}
     : view === 'project-settings' ? {kind:'project-settings',target:projectSettingsSection}
     : view === 'settings' ? {kind:'settings'}
-    : view === 'provisioning' ? (hrSection==='runtime'?{kind:'runtime'}:hrSection==='teams'?{kind:'provisioning'}:{kind:'hr',target:hrSection})
+    : view === 'provisioning' ? (hrSection==='runtime'?{kind:'runtime'}:hrSection==='teams'?(teamFocus?{kind:'team',target:teamFocus.id}:{kind:'provisioning'}):{kind:'hr',target:hrSection})
     : view === 'search' ? { kind: 'search' }
     : mode === 'focus' && focus ? { kind: 'message', target: String(focus.id) }
     : mode === 'questions' ? { kind: 'questions' }
@@ -898,7 +898,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
       {view==='uploads'&&(!board.caller?<p role="status">Loading your access…</p>:<UploadSettings uploads={uploadPolicy} isAdmin={board.caller.isAdmin} onBack={()=>follow({kind:'settings'})}/>)}
       {(view==='people'||peopleDirty)&&<div hidden={view!=='people'}>{!board.caller?<p role="status">Loading your access…</p>:<HumanAccounts api={boardApi} caller={board.caller} mode="administration" onDirty={setPeopleDirty} onClose={()=>follow({kind:'settings'})} onLogout={onLogout}/>}</div>}
       {(view==='settings'||settingsDirty)&&<div hidden={view!=='settings'}><BoardSettings api={boardApi} projects={projects} isAdmin={board.caller?.isAdmin===true} onDirty={setSettingsDirty} onConnections={()=>follow({kind:'connections'})} onPeople={()=>follow({kind:'people'})} onUploads={()=>follow({kind:'uploads'})}/></div>}
-      {(view==='provisioning'||hrDirty)&&<div className="hr-workspace" hidden={view!=='provisioning'}><Provisioning section={hrSection} project={project} onSection={section=>follow(section==='runtime'?{kind:'runtime'}:{kind:'hr',target:section})} onDirty={setHrDirty} onOpenAgents={() => follow({kind:'agents'})} key={board.caller?.agentId ?? 'operator'} api={boardApi} isAdmin={board.caller?.isAdmin === true} agentId={board.caller?.agentId ?? null} dedicatedProject={projects.projectMode?.project ?? undefined}/></div>}
+      {(view==='provisioning'||hrDirty)&&<div className="hr-workspace" hidden={view!=='provisioning'}><Provisioning teamFocus={teamFocus} onOpenTeam={id=>follow(id?{kind:'team',target:id}:{kind:'provisioning'})} section={hrSection} project={project} onSection={section=>follow(section==='runtime'?{kind:'runtime'}:{kind:'hr',target:section})} onDirty={setHrDirty} onOpenAgents={() => follow({kind:'agents'})} key={board.caller?.agentId ?? 'operator'} api={boardApi} isAdmin={board.caller?.isAdmin === true} agentId={board.caller?.agentId ?? null} dedicatedProject={projects.projectMode?.project ?? undefined}/></div>}
       {view==='connections'&&<Connections api={boardApi} isAdmin={board.caller?.isAdmin === true} dedicatedProject={projects.projectMode?.project ?? undefined}/>}
       {view==='assistants'&&<AssistantSessions token={token} showAllowance={board.caller?.isAdmin === true && !board.caller.agentId} onBack={()=>follow({kind:'agents'})}/>}
         {(view==='agents'||agentDirty)&&<div className="agent-workspace" hidden={view!=='agents'}><WorkerHubSource.Provider value={api}><Agents project={project} onOpenSection={(id,section)=>follow({kind:'agent',target:id,...(section?{section}:{})})} onDirty={setAgentDirty} token={token} setupProgress={setupProgress} api={boardApi} caller={board.caller} focus={agentFocus} dedicatedProject={projects.projectMode?.project ?? undefined}

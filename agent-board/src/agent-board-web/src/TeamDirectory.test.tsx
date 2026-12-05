@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { Api } from './api'
 import { TeamDirectory } from './TeamDirectory'
@@ -185,12 +185,13 @@ test('an obsolete roster retry cannot populate a newly opened team', async () =>
     }
     return { members: [] }
   })
-  render(<TeamDirectory api={api as Api} isAdmin/>)
+  const view = render(<TeamDirectory api={api as Api} isAdmin/>)
   fireEvent.click(await screen.findByRole('button', { name: 'View members (1)' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Retry loading agents' }))
   expect((screen.getByLabelText('Agent to add') as HTMLSelectElement).disabled).toBe(true)
-  fireEvent.click(screen.getByRole('button', { name: 'Hide members' }))
-  fireEvent.click(screen.getByRole('button', { name: 'View members (1)' }))
+  view.unmount()
+  render(<TeamDirectory api={api as Api} isAdmin/>)
+  fireEvent.click(await screen.findByRole('button', { name: 'View members (1)' }))
   await screen.findByRole('option', { name: '@current' })
   await act(async () => { resolveOld({ agents: [{ id: 'obsolete' }] }); await pending })
   expect(screen.queryByRole('option', { name: '@obsolete' })).toBeNull()
@@ -198,7 +199,7 @@ test('an obsolete roster retry cannot populate a newly opened team', async () =>
   console.log('Verified: late agent-list recovery cannot replace a new team view roster.')
 })
 
-test('a completed membership write does not refresh after the member view closes', async () => {
+test('a completed membership write does not refresh after the directory unmounts', async () => {
   let finish!: (value: unknown) => void
   const pending = new Promise(resolve => { finish = resolve })
   const api = vi.fn(async (path: string, init?: RequestInit) => {
@@ -207,11 +208,11 @@ test('a completed membership write does not refresh after the member view closes
     if (init?.method === 'DELETE') return pending
     return { members: [{ agentId: 'builder', role: 'member' }] }
   })
-  render(<TeamDirectory api={api as Api} isAdmin/>)
+  const view = render(<TeamDirectory api={api as Api} isAdmin/>)
   fireEvent.click(await screen.findByRole('button', { name: 'View members (1)' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Remove @builder' }))
   fireEvent.click(screen.getByRole('button', { name: 'Confirm removal' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Hide members' }))
+  view.unmount()
   await act(async () => { finish(null); await pending })
   expect(api.mock.calls.filter(([path]) => path === '/teams/dev')).toHaveLength(1)
   expect(screen.queryByText(/Membership saved/)).toBeNull()
@@ -229,4 +230,68 @@ test('team search matches name id and description without fetching members or ch
  fireEvent.change(screen.getByRole('searchbox'),{target:{value:'dev'}})
  expect(screen.getByText('Development')).toBeTruthy();expect(api).toHaveBeenCalledTimes(1)
  console.log('Verified: team search filters name, ID and description without membership reads or writes.')
+})
+
+
+test('linked archived teams open read-only membership without changing directory filters',async()=>{
+ const api=vi.fn(async(path:string)=>path.startsWith('/teams?')?[{...team,archivedAt:'2026-01-01'}]:{members:[{agentId:'builder',role:'owner'}]})
+ render(<TeamDirectory api={api as Api} isAdmin focus={{id:'dev'}} project="demo"/>)
+ expect((await screen.findByRole('link',{name:'@builder'})).getAttribute('href')).toBe('#agent/builder?in=demo')
+ expect((screen.getByLabelText('Show archived teams') as HTMLInputElement).checked).toBe(false)
+ expect(screen.getByText('Showing this linked team outside the current filter.')).toBeDefined()
+ expect(screen.queryByRole('button',{name:'Add to team'})).toBeNull()
+ expect(api.mock.calls.some(([path])=>path==='/roster')).toBe(false)
+ console.log('Verified: an archived team link opens its members read-only without silently widening the directory filter.')
+})
+
+test('member selections survive collapse, filtering and failed directory refresh until explicitly discarded',async()=>{
+ let fail=false,dirty=false
+ const api=vi.fn(async(path:string)=>{
+  if(path.startsWith('/teams?')){if(fail)throw new Error('Refresh unavailable');return [team]}
+  if(path==='/roster')return {agents:[{id:'offline'}]}
+  return {members:[]}
+ })
+ render(<TeamDirectory api={api as Api} isAdmin onDirty={value=>{dirty=value}}/>)
+ fireEvent.click(await screen.findByRole('button',{name:'View members (1)'}))
+ await screen.findByRole('option',{name:'@offline'})
+ fireEvent.change(screen.getByLabelText('Agent to add'),{target:{value:'offline'}})
+ await waitFor(()=>expect(dirty).toBe(true))
+ fireEvent.click(screen.getByRole('button',{name:'Hide members'}))
+ expect(screen.queryByRole('combobox',{name:'Agent to add'})).toBeNull()
+ fireEvent.click(screen.getByRole('button',{name:'View members (1)'}))
+ expect((screen.getByLabelText('Agent to add') as HTMLSelectElement).value).toBe('offline')
+ fireEvent.change(screen.getByRole('searchbox',{name:'Find a team'}),{target:{value:'unmatched'}})
+ expect(screen.queryByRole('combobox',{name:'Agent to add'})).toBeNull()
+ fireEvent.change(screen.getByRole('searchbox',{name:'Find a team'}),{target:{value:''}})
+ expect((screen.getByLabelText('Agent to add') as HTMLSelectElement).value).toBe('offline')
+ fail=true
+ fireEvent.click(screen.getByRole('button',{name:'Refresh teams'}))
+ await screen.findByText(/Refresh unavailable.*last loaded directory/)
+ expect((screen.getByLabelText('Agent to add') as HTMLSelectElement).value).toBe('offline')
+ expect((screen.getByRole('button',{name:'Refresh members'}) as HTMLButtonElement).disabled).toBe(true)
+ fireEvent.click(screen.getByRole('button',{name:'Discard member changes'}))
+ await waitFor(()=>expect(dirty).toBe(false))
+ expect((screen.getByLabelText('Agent to add') as HTMLSelectElement).value).toBe('')
+ expect(api.mock.calls.every(call=>call.length===1)).toBe(true)
+ console.log('Verified: collapsing, filtering and failed refresh retain unsent membership selections; explicit discard clears the guard without writes.')
+})
+
+
+test('a team absent from a refreshed directory keeps its pending editor until discard',async()=>{
+ let present=true,dirty=false
+ const api=vi.fn(async(path:string)=>path.startsWith('/teams?')?(present?[team]:[]):path==='/roster'?{agents:[{id:'offline'}]}:{members:[]})
+ render(<TeamDirectory api={api as Api} isAdmin onDirty={value=>{dirty=value}}/>)
+ fireEvent.click(await screen.findByRole('button',{name:'View members (1)'}))
+ await screen.findByRole('option',{name:'@offline'})
+ fireEvent.change(screen.getByLabelText('Agent to add'),{target:{value:'offline'}})
+ await waitFor(()=>expect(dirty).toBe(true))
+ present=false
+ fireEvent.click(screen.getByRole('button',{name:'Refresh teams'}))
+ await screen.findByText(/absent from the latest directory read/)
+ expect((screen.getByLabelText('Agent to add') as HTMLSelectElement).value).toBe('offline')
+ fireEvent.click(screen.getByRole('button',{name:'Discard member changes'}))
+ await waitFor(()=>expect(dirty).toBe(false))
+ expect(screen.queryByRole('combobox')).toBeNull()
+ expect(api.mock.calls.every(call=>call.length===1)).toBe(true)
+ console.log('Verified: directory removal retains unsent membership edits until discard without writing against stale membership.')
 })

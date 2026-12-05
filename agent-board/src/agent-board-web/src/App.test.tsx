@@ -30,6 +30,7 @@ vi.mock('@microsoft/signalr', () => {
 })
 
 /** Every request the app makes, in order, so a test can assert what was read rather than only what was shown. */
+let linkedTeam: {id:string;name:string;description:string;memberCount:number;archivedAt:string|null}|null=null
 let archivedChannel = false
 let humanCaller: WhoAmI | null = null
 let dedicatedProject: string | null = null
@@ -100,7 +101,8 @@ vi.mock('./api', async importOriginal => {
       { id: 'demo-project', name: 'demo-project', description: '' }], visibility: 'all', notice: '', projectMode: {mode: dedicatedProject ? 'single' : 'multi', project: dedicatedProject, version:0, notice:''} } satisfies ProjectList
     if (path.startsWith('/instructions/effective')) return {shared:{scope:'board',version:2,markdown:'Shared test rules'},agent:path.includes('agentId=')?{scope:'agent:agent-two',version:1,markdown:'Agent baseline'}:null,markdown:'Shared test rules',notice:'Behavior, not permission',reviewNotice:'Review explicitly',needsReview:false,adoptions:[]}
     if (path.startsWith('/provisioning/')) return []
-    if (path.startsWith('/teams')) return []
+    if (path.startsWith('/teams/')) return {team:linkedTeam,members:[{agentId:'agent-two',role:'member'}]}
+    if (path.startsWith('/teams')) return linkedTeam?[linkedTeam]:[]
     if (path.startsWith('/insights')) return null
     if (path==='/auth/accounts'||path==='/auth/legacy-users') return []
     if (path.startsWith('/auth/login')) return { token: 'human-session-test' }
@@ -206,6 +208,7 @@ vi.mock('./api', async importOriginal => {
 const token = 'f'.repeat(64)
 
 beforeEach(() => {
+  linkedTeam=null
   HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')}; HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')}
 
   archivedChannel = false
@@ -1196,4 +1199,19 @@ test('runtime proposal drafts survive visits to the directory and another worksp
  expect((screen.getByRole('textbox',{name:'Reviewed proposal JSON'}) as HTMLTextAreaElement).value).toBe('{"reason":"unfinished review"}')
  expect(sent.filter(path=>path.startsWith('POST /provisioning/runtime-approvals'))).toEqual([])
  console.log('Verified: an unsubmitted runtime review survives section and workspace navigation without being sent.')
+})
+
+
+test('copied team links open archived membership in the directory and preserve project context',async()=>{
+ linkedTeam={id:'legacy',name:'Legacy team',description:'Historical group',memberCount:1,archivedAt:'2026-01-01'}
+ await open('#team/legacy?in=demo-project')
+ expect(await screen.findByRole('heading',{name:/Legacy team/})).toBeDefined()
+ expect((await screen.findByRole('link',{name:'@agent-two'})).getAttribute('href')).toBe('#agent/agent-two?in=demo-project')
+ expect(location.hash).toBe('#team/legacy?in=demo-project')
+ expect(screen.queryByRole('button',{name:'Add to team'})).toBeNull()
+ expect(scoped.some(path=>path.startsWith('/teams'))).toBe(false)
+ fireEvent.click(screen.getByRole('button',{name:'Hide members'}))
+ expect(parseRoute(location.hash)).toEqual({kind:'provisioning'})
+ expect(screen.queryByRole('link',{name:'@agent-two'})).toBeNull()
+ console.log('Verified: copied team links open board-wide membership with scope preserved, archived editing disabled, and close returning to Teams/HR.')
 })

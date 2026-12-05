@@ -18,24 +18,20 @@
 // other is the list that row lives on.
 
 /** The kinds this client can open. Exactly the set `references.tsx` is willing to render as a link. */
-export type Thing = 'issue' | 'milestone' | 'task' | 'message' | 'channel' | 'page' | 'agent' | 'worker' | 'project-settings' | 'hr'
+export type Thing = 'issue' | 'milestone' | 'task' | 'message' | 'channel' | 'page' | 'agent' | 'worker' | 'project-settings' | 'hr' | 'team'
 /** The views that are not a thing, and so have nothing to point at. */
 export type Place = 'issues' | 'milestones' | 'tasks' | 'wiki' | 'insights' | 'questions' | 'assistants' | 'agents' | 'search' | 'releases' | 'connections' | 'provisioning' | 'settings' | 'people' | 'uploads' | 'runtime'
 export const AGENT_SECTIONS = ['overview', 'work', 'access', 'instructions'] as const
 export type AgentSection = typeof AGENT_SECTIONS[number]
 export type Route = { kind: 'agent'; target: string; section?: AgentSection } | { kind: Exclude<Thing, 'agent'>; target: string } | { kind: Place; target?: undefined }
 
-const THINGS: readonly string[] = ['issue', 'milestone', 'task', 'message', 'channel', 'page', 'agent', 'worker', 'project-settings', 'hr']
+const THINGS: readonly string[] = ['issue', 'milestone', 'task', 'message', 'channel', 'page', 'agent', 'worker', 'project-settings', 'hr', 'team']
 /** `releases` is a Place and not a Thing even though every note it lists is a wiki page with a path.
  *  `#page/releases/0-5-0` already opens one note in the wiki and always will; this names the view that
  *  puts the running version's notes first, which is a way of reading those pages rather than a second
  *  address for any one of them. Giving it a target would have created exactly that second address,
  *  and two URLs for one document is how a link and a bookmark come to disagree. */
 const PLACES: readonly string[] = ['issues', 'milestones', 'tasks', 'wiki', 'insights', 'questions', 'assistants', 'agents', 'search', 'releases', 'connections', 'provisioning', 'settings', 'people', 'uploads', 'runtime']
-/** Resolved by the server, unreachable here. See the `inert` state in references.tsx for why.
- *  `agent` left this list when the overview landed; `team` has not, and inventing a route for it would
- *  be the promise `inert` exists to avoid making. */
-const UNVIEWABLE: readonly string[] = ['team']
 /** What the board hands out: positive, and short enough that Number() is still exact. */
 const ID = /^[1-9][0-9]{0,14}$/
 /** The agent id shape the server enforces, copied so `#agent/<anything>` cannot become a route the
@@ -84,6 +80,7 @@ function parts(hash: string) {
  * act on and refuses to parse back.</p>
  */
 export function toRoute(kind: string, target: string): Route | null {
+  if(kind==='team')return /^[a-z0-9][a-z0-9-]{0,63}$/.test(target)?{kind:'team',target}:null
   if(kind==='hr')return ['teams','plans','recruitment'].includes(target)?{kind:'hr',target}:null
   if(kind==='project-settings')return !target||['general','teams','responsibilities'].includes(target)?{kind:'project-settings',target:target||'general'}:null
   if (!target) return PLACES.includes(kind) ? { kind: kind as Place } : null
@@ -161,9 +158,6 @@ export function unopenable(hash: string): string {
   const kind = path.split('/')[0]
   if (kind === 'agent' && toRoute('agent', decode(path.slice(6))) && new URLSearchParams(parts(hash).search).has('section'))
     return 'That agent settings link has an unknown or ambiguous section. Use Overview, Work, Access or Instructions.'
-  if (UNVIEWABLE.includes(kind))
-    return 'That link points at a team. The board resolves it, but this client has no view of one, so'
-      + ' there is nothing here to open.'
   return '“#' + short(decode(path)) + '” does not name anything on this board. A shareable link looks'
     + ' like #task/26, #message/109, #channel/general, #agent/agent-three or #page/onboarding.'
 }
