@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode, type KeyboardEvent } from 'react'
 
 /** Native modal focus containment keeps keyboard navigation out of the underlying workspace. */
-export function Modal({label,busy=false,active=true,onClose,children}:{label:string;active?:boolean;busy?:boolean;onClose:()=>void;children:ReactNode}) {
+export function Modal({label,busy=false,active=true,className='',onClose,children}:{label:string;className?:string;active?:boolean;busy?:boolean;onClose:()=>void;children:ReactNode}) {
  const dialog=useRef<HTMLDialogElement>(null)
  useEffect(()=>{
   const node=dialog.current!,previous=document.activeElement
@@ -18,6 +18,6 @@ export function Modal({label,busy=false,active=true,onClose,children}:{label:str
   if(event.shiftKey&&document.activeElement===first){event.preventDefault();last!.focus()}
   else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
  }
- return <dialog ref={dialog} className="modal editor-dialog" aria-label={label} aria-busy={busy} onKeyDown={containTab}
+ return <dialog ref={dialog} className={'modal editor-dialog '+className} aria-label={label} aria-busy={busy} onKeyDown={containTab}
   onCancel={event=>{event.preventDefault();if(!busy)onClose()}}><fieldset disabled={busy}>{children}</fieldset></dialog>
 }

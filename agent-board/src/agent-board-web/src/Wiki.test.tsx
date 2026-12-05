@@ -161,8 +161,9 @@ test('wiki download exports the displayed saved revision', async () => {
 
 
 test('wiki ownership is a toolbar dialog and loads ownership only when requested',async()=>{
- const original=HTMLDialogElement.prototype.showModal
+ const original=HTMLDialogElement.prototype.showModal,originalClose=HTMLDialogElement.prototype.close
  HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')}
+ HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')}
  const source=board(undefined,running('0.5.0'))
  const api=vi.fn(async(path:string,...args:unknown[])=>{
    if(path.startsWith('/ownership/wiki'))return {ownerId:null,version:0,canTransfer:false,notice:'Accountability only',events:[]}
@@ -182,7 +183,7 @@ test('wiki ownership is a toolbar dialog and loads ownership only when requested
    fireEvent.click(screen.getByRole('button',{name:'Close'}))
    expect(screen.queryByRole('dialog')).toBeNull()
    console.log('Verified: ownership opens from the wiki toolbar with the current page identity and closes without an inline panel.')
- }finally{HTMLDialogElement.prototype.showModal=original}
+ }finally{HTMLDialogElement.prototype.showModal=original;HTMLDialogElement.prototype.close=originalClose}
 })
 
 
