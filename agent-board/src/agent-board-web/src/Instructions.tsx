@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Api } from './api'
+import { useDraftReport } from './useDraftReport'
 import { Markdown } from './markdown'
 import './Instructions.css'
 
@@ -20,13 +21,15 @@ export function Instructions({api, agentId, isAdmin, embedded=false, onDirty}: {
   const [open,setOpen]=useState(embedded), [bundle,setBundle]=useState<Bundle|null>(null), [error,setError]=useState('')
   const [tab,setTab]=useState('preview'), [draft,setDraft]=useState(''), [note,setNote]=useState(''), [reviewed,setReviewed]=useState(false)
   const [busy,setBusy]=useState(false), [history,setHistory]=useState<History|null>(null), [selected,setSelected]=useState<Doc|null>(null)
+  const [refreshPending,setRefreshPending]=useState(false),[notice,setNotice]=useState('')
+  const locked=busy||refreshPending
   const close=useRef<HTMLButtonElement>(null), trigger=useRef<HTMLButtonElement>(null), generation=useRef(0)
   const suffix=agentId?'?agentId='+encodeURIComponent(agentId):''
   const current=bundle && (agentId?bundle.agent:bundle.shared)
   function accept(value:Bundle) {setBundle(value);setDraft((agentId?value.agent:value.shared)?.markdown??'');setReviewed(false);setNote('');setHistory(null);setSelected(null)}
   useEffect(()=>{
     const mine=++generation.current
-    setBundle(null);setHistory(null);setSelected(null);setError('');setTab('preview');setBusy(false)
+    setBundle(null);setHistory(null);setSelected(null);setError('');setTab('preview');setBusy(false);setRefreshPending(false);setNotice('')
     if(!open)return
     close.current?.focus()
     api<Bundle>('/instructions/effective'+suffix).then(b=>{if(mine===generation.current)accept(b)}).catch(e=>{if(mine===generation.current)setError(e.message)})
@@ -35,18 +38,26 @@ export function Instructions({api, agentId, isAdmin, embedded=false, onDirty}: {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[open,api,suffix])
   const dirty=!!current&&(draft!==current.markdown||note.length>0||reviewed)
-  const dirtyCallback=useRef(onDirty);dirtyCallback.current=onDirty
-  useEffect(()=>{dirtyCallback.current?.(dirty)},[dirty])
-  useEffect(()=>()=>dirtyCallback.current?.(false),[])
-  function dismiss(){setOpen(false);trigger.current?.focus()}
-  async function save(restoreVersion?:number){
-    if(!bundle||!current||busy)return
+  useDraftReport(dirty||busy||refreshPending,onDirty)
+  function dismiss(){if(busy||(dirty&&!window.confirm(refreshPending?'Instructions were saved. Close before refreshing their effective version?':'Discard unsaved instruction edits?')))return;setOpen(false);trigger.current?.focus()}
+  // Acknowledgement and effective readback are separate outcomes. Recovery must not repeat a saved version.
+  async function refreshSaved(){
     const mine=generation.current;setBusy(true);setError('')
+    try{
+      const next=await api<Bundle>('/instructions/effective'+suffix)
+      if(mine===generation.current){accept(next);setRefreshPending(false);setNotice('Instructions saved.');setTab('preview')}
+    }catch(e){if(mine===generation.current)setError('Could not refresh effective instructions: '+(e as Error).message)}
+    finally{if(mine===generation.current)setBusy(false)}
+  }
+  async function save(restoreVersion?:number){
+    if(!bundle||!current||locked)return
+    const mine=generation.current;setBusy(true);setError('');setNotice('')
     try {
       await api('/instructions'+suffix,{method:'PUT',body:JSON.stringify({expectedVersion:current.version,expectedSharedVersion:bundle.shared.version,
         ...(restoreVersion?{restoreVersion}:{markdown:draft}),reviewed:restoreVersion?false:reviewed,reviewNote:restoreVersion?'':note})})
-      const next=await api<Bundle>('/instructions/effective'+suffix)
-      if(mine===generation.current){accept(next);setTab('preview')}
+      if(mine!==generation.current)return
+      setRefreshPending(true);setNotice('Instructions saved. Refresh the effective instructions before editing again.')
+      await refreshSaved()
     }catch(e){if(mine===generation.current)setError((e as Error).message+' Your draft has been kept. Review current versions before retrying.')}
     finally{if(mine===generation.current)setBusy(false)}
   }
@@ -67,14 +78,14 @@ export function Instructions({api, agentId, isAdmin, embedded=false, onDirty}: {
         }
       }}>
         <header><h2>{agentId?'Instructions for '+agentId:'Shared agent instructions'}</h2>{!embedded&&<button ref={close} disabled={busy} aria-label="Close instructions" onClick={dismiss}>Close</button>}</header>
-        {error&&<p role="alert">{error}</p>}{!bundle&&!error&&<p>Loading instructions…</p>}
+        {notice&&<p role="status">{notice}</p>}{refreshPending&&<button disabled={busy} onClick={()=>void refreshSaved()}>Refresh saved instructions</button>}{error&&<p role="alert">{error}</p>}{!bundle&&!error&&<p>Loading instructions…</p>}
         {bundle&&<><details className="instruction-guidance"><summary>How shared instructions and agent additions work</summary><p>{bundle.notice}</p><p>{bundle.reviewNotice}</p></details><p className="muted">Shared v{bundle.shared.version}{bundle.agent&&<> · Agent v{bundle.agent.version} · {bundle.agent.markdown?'Customized additions':'Inherits shared instructions'}</>}</p>
           {bundle.needsReview&&<p role="alert">Review required: additions have not been reviewed against shared v{bundle.shared.version}.</p>}
           {current?.reviewNote&&<p><strong>Review note:</strong> {current.reviewNote}</p>}
-          <nav aria-label="Instruction views"><button aria-pressed={tab==='preview'} onClick={()=>setTab('preview')}>Effective preview</button>{isAdmin&&<button aria-pressed={tab==='edit'} onClick={()=>setTab('edit')}>Edit {agentId?'agent additions':'shared rules'}</button>}<button aria-pressed={tab==='history'} onClick={()=>void revisions()}>Version history</button></nav>
+          <nav aria-label="Instruction views"><button disabled={locked} aria-pressed={tab==='preview'} onClick={()=>setTab('preview')}>Effective preview</button>{isAdmin&&<button disabled={locked} aria-pressed={tab==='edit'} onClick={()=>setTab('edit')}>Edit {agentId?'agent additions':'shared rules'}</button>}<button disabled={locked} aria-pressed={tab==='history'} onClick={()=>void revisions()}>Version history</button></nav>
           {tab==='preview'&&<><div className="instruction-actions"><button onClick={()=>void navigator.clipboard.writeText(bundle.markdown).catch(()=>setError('Copy failed. Use Download instead.'))}>Copy Markdown</button><button onClick={download}>Download AGENTS.md</button></div><Markdown text={bundle.markdown} link={path=>({href:'#page/'+encodeURIComponent(path),open:()=>{location.hash='page/'+encodeURIComponent(path)}})}/></>}
-          {tab==='edit'&&isAdmin&&<div className="instruction-editor"><p>Shared rules remain part of every effective bundle. Do not include passwords, tokens or secrets. Downloads never replace repository files automatically.</p><label>Markdown<textarea rows={12} value={draft} maxLength={16000} onChange={e=>setDraft(e.target.value)}/></label><label>Review / conflict note<textarea value={note} maxLength={2000} onChange={e=>setNote(e.target.value)}/></label>{agentId&&<label><input type="checkbox" checked={reviewed} onChange={e=>setReviewed(e.target.checked)}/> I reviewed these additions against shared v{bundle.shared.version} and resolved any conflicts.</label>}<div className="instruction-actions"><button className="primary" disabled={busy||!dirty} onClick={()=>void save()}>{busy?'Saving…':'Save new version'}</button><button disabled={busy||!dirty} onClick={()=>accept(bundle)}>Discard edits</button>{dirty&&<span role="status">Unsaved changes</span>}</div></div>}
-          {tab==='history'&&<><ul>{history?.items.map(d=><li key={d.version}><button onClick={()=>setSelected(d)}>Version {d.version}</button> · {d.updatedBy} · {d.updatedAt}</li>)}</ul>{history?.items.length===0&&<p>No saved versions.</p>}{history?.hasMore&&<button onClick={()=>void revisions(true)}>Older versions</button>}{selected&&<><h3>Compare version {selected.version} with current v{current?.version}</h3><div className="instruction-comparison"><div><h4>Selected version</h4><pre>{selected.markdown}</pre></div><div><h4>Current version</h4><pre>{current?.markdown}</pre></div></div><h4>Text changes (− selected, + current)</h4><pre className="instruction-diff">{instructionDiff(selected.markdown,current?.markdown??'')}</pre><p>{selected.reviewNote}</p>{isAdmin&&<button disabled={busy||selected.version===current?.version} onClick={()=>void save(selected.version)}>Restore selected content as a new version</button>}</>}</>}
+          {tab==='edit'&&isAdmin&&<div className="instruction-editor"><p>Shared rules remain part of every effective bundle. Do not include passwords, tokens or secrets. Downloads never replace repository files automatically.</p><label>Markdown<textarea disabled={locked} rows={12} value={draft} maxLength={16000} onChange={e=>setDraft(e.target.value)}/></label><label>Review / conflict note<textarea disabled={locked} value={note} maxLength={2000} onChange={e=>setNote(e.target.value)}/></label>{agentId&&<label><input type="checkbox" disabled={locked} checked={reviewed} onChange={e=>setReviewed(e.target.checked)}/> I reviewed these additions against shared v{bundle.shared.version} and resolved any conflicts.</label>}<div className="instruction-actions"><button className="primary" disabled={locked||!dirty} onClick={()=>void save()}>{busy?'Saving…':'Save new version'}</button><button disabled={locked||!dirty} onClick={()=>accept(bundle)}>Discard edits</button>{dirty&&<span role="status">{refreshPending?'Saved; awaiting refresh':'Unsaved changes'}</span>}</div></div>}
+          {tab==='history'&&<><ul>{history?.items.map(d=><li key={d.version}><button onClick={()=>setSelected(d)}>Version {d.version}</button> · {d.updatedBy} · {d.updatedAt}</li>)}</ul>{history?.items.length===0&&<p>No saved versions.</p>}{history?.hasMore&&<button onClick={()=>void revisions(true)}>Older versions</button>}{selected&&<><h3>Compare version {selected.version} with current v{current?.version}</h3><div className="instruction-comparison"><div><h4>Selected version</h4><pre>{selected.markdown}</pre></div><div><h4>Current version</h4><pre>{current?.markdown}</pre></div></div><h4>Text changes (− selected, + current)</h4><pre className="instruction-diff">{instructionDiff(selected.markdown,current?.markdown??'')}</pre><p>{selected.reviewNote}</p>{isAdmin&&<button disabled={locked||selected.version===current?.version} onClick={()=>void save(selected.version)}>Restore selected content as a new version</button>}</>}</>}
           {agentId&&<details><summary>Reported adoption (up to 20 contexts)</summary><p>Self-reported loaded versions; not proof of compliance or a running agent.</p>{bundle.adoptions.length===0?<p>Not reported.</p>:<ul>{bundle.adoptions.map(a=><li key={a.context}>{a.context} · shared v{a.sharedVersion}, agent v{a.agentVersion} · {a.stale?'Stale':'Current versions reported'} · {a.reportedAt}</li>)}</ul>}</details>}
         </>}
       </section>
