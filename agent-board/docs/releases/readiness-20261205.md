@@ -55,6 +55,15 @@ baselines and decisions remain separate from refresh errors. Recovery does not
 repeat writes; rejected submissions retain their evidence. Three new cases failed
 on `dc6becf` before the fix; a fourth covers baseline acknowledgement and rejection.
 
+Connections follow-up `534ad2a` preserves edited settings across workspace navigation
+and guards replacement by another account or a new connection. Instructions
+follow-ups `19a73f7`, `36440d5` and `d289769` preserve drafts through dismissal,
+filters, details and parent navigation, remove inactive portals, lock pending
+saves, and distinguish acknowledged writes from failed effective-version reads.
+Readback recovery performs reads only. Review caught a focused-agent route that
+blocked another visible agent's editor; a failing-before App regression and the
+final correction are included. Broader UI navigation changes remain excluded.
+
 ## Verification
 
 | Check | Observed result and scope |
@@ -63,7 +72,7 @@ on `dc6becf` before the fix; a fourth covers baseline acknowledgement and reject
 | Final parenting regression | 10 tests passed on the final backend source, including additional non-null creation-parent retry and dependency/revision/history preservation assertions. The full run above contained the original nine cases. |
 | Migration backfill | The actual migration SQL preserved root and nested original parents in a populated transaction-local temporary-table check. Fresh startup and runtime-role checks also passed in the container runs. |
 | Separate write-rate fixture | Passed with a five-write window: 429 plus Retry-After, separate read budget and independent credential partitions. |
-| Final frontend regression | After the draft-preservation and approval/allowance recovery fixes, 84 files / 945 tests passed with four workers on the exact candidate runtime source; production build and dependency-notice generation passed. Seven note regressions, one milestone-link regression, two PM-boundary regressions, five runtime-approval regressions and four allowance regressions cover the new guarantees. The original candidate passed 926 tests before these missing guarantees were added. |
+| Final frontend regression | After the draft-preservation and approval/allowance recovery fixes, 84 files / 956 tests passed on the exact candidate runtime source at `d289769`; production build and dependency-notice generation passed. The Connections/Instructions batch adds eleven tests to the prior 945-test candidate. The original candidate passed 926 tests before these missing guarantees were added. |
 | MCP | 44 tests passed, including explicit parent clearing, errors, no mutation replay and HTTP transport boundaries. |
 | Plugin packaging/native installer | 27 tests passed with Codex CLI `0.173.0-alpha.4.1` in a disposable profile, including install/update/rollback and preserved identity binding. Board responses and Docker builds in that native test are test doubles. |
 
@@ -72,6 +81,14 @@ its five-second limit: 916 passed, one timed out. The unchanged file then passed
 all 149 tests in isolation, and the complete suite passed with bounded concurrency.
 No assertion or timeout was weakened. The production build still reports a large
 JavaScript chunk warning, retained as a performance follow-up.
+
+The Instructions parent-navigation run initially passed 954 tests with one new
+fixture failing before opening its editor. Settling the test history entries
+corrected the setup; the subsequent 955-test run passed. Review then reproduced
+the focused-agent dialog regression, added its test and verified the final 956.
+A test-only unsupported option also failed an intermediate build and was removed
+before the final full run and successful build. These intermediate failures remain
+in the evidence logs; they are not reported as passing runs.
 
 The first final parenting attempt stopped before fixture creation at the runner's
 10 GiB free-space guard. Only this worktree's reproducible frontend dependency
@@ -92,9 +109,12 @@ backup; an older API may refuse the newer ledger. See the
 [database permission guide](../database-permissions.md). No live task was moved
 and no live application/database deployment was performed for this checkpoint.
 
-Managed-plugin activation in a fresh desktop chat remains unverified. A cached
-installation or a fresh adapter subprocess is not proof that the desktop loaded
-that package. The existing central connection is preserved; see
+Managed-plugin discovery in the isolated desktop is confirmed, but its first
+native identity/onboarding reads timed out. The isolated route was repaired and
+the installed adapter subprocess now returns the expected identity, release and
+onboarding version. A fresh desktop native recheck and update/rollback activation
+remain pending; adapter evidence alone does not close those gates. The existing
+central connection is preserved; see
 [managed-plugin acceptance](../plugin-distribution.md).
 
 Installed Claude central-MCP and second-machine acceptance remain explicitly
