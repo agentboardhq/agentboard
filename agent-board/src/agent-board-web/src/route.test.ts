@@ -227,3 +227,14 @@ test('runtime approvals, allowances and reports have distinct scoped addresses',
  expect(parseRoute('#runtime/reports/history')).toBeNull()
  console.log('Verified: runtime sections are independently addressable without introducing nested navigation or changing legacy runtime links.')
 })
+
+
+test('related work routes preserve context and reject ambiguous or incompatible filters',()=>{
+ for(const [kind,source] of [['tasks','issue'],['tasks','milestone'],['issues','task'],['issues','milestone']] as const){
+  const route={kind,linked:{kind:source,id:26}}
+  expect(parseRoute(routeHref(route,'demo'))).toEqual(route)
+  expect(parseProject(routeHref(route,'demo'))).toBe('demo')
+ }
+ for(const hash of ['#tasks?linked=task/26','#issues?linked=issue/7','#tasks?linked=issue/0','#tasks?linked=issue/7&linked=milestone/2','#task/26?linked=issue/7','#tasks?linked=issue/no'])expect(parseRoute(hash)).toBeNull()
+ console.log('Verified: linked-work context survives scoped URLs; malformed, duplicate and incompatible contexts are refused.')
+})

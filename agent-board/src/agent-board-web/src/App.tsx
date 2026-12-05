@@ -562,10 +562,10 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   // mirroring it from here would have been a second copy of a decision made over there.
   const [wikiPath, setWikiPath] = useState(() => opened?.kind === 'page' ? opened.target : '')
   const [issueFocus, setIssueFocus] = useState<{id:number}|null>(() => opened?.kind === 'issue' ? {id:Number(opened.target)} : null)
-  const [issueContext, setIssueContext] = useState<{taskId?:number;milestoneId?:number}>({})
-  const [issueFilter, setIssueFilter] = useState<{id:number}|null>(null)
+  const [issueContext, setIssueContext] = useState<{taskId?:number;milestoneId?:number}>(()=>opened?.kind==='issues'&&opened.linked?{[opened.linked.kind+'Id']:opened.linked.id}:{})
+  const [issueFilter, setIssueFilter] = useState<{id:number}|null>(()=>opened?.kind==='tasks'&&opened.linked?.kind==='issue'?{id:opened.linked.id}:null)
   const [milestoneFocus, setMilestoneFocus] = useState<{id:number}|null>(() => opened?.kind === 'milestone' ? {id:Number(opened.target)} : null)
-  const [milestoneFilter, setMilestoneFilter] = useState<{id:number}|null>(null)
+  const [milestoneFilter, setMilestoneFilter] = useState<{id:number}|null>(()=>opened?.kind==='tasks'&&opened.linked?.kind==='milestone'?{id:opened.linked.id}:null)
   const [taskFocus, setTaskFocus] = useState<{ id: number } | null>(
     () => opened?.kind === 'task' ? { id: Number(opened.target) } : null)
   const [agentFocus, setAgentFocus] = useState<{ id: string; section?: AgentSection } | null>(
@@ -638,11 +638,11 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
    */
   function show(route: Route, term = '') {
     setLinkNotice('')
-    if (route.kind === 'issue' || route.kind === 'issues') { if(issueDirty){setView('issues');return} setIssueContext({}); setIssueFocus(route.target ? {id:Number(route.target)} : null); setView('issues'); return }
+    if (route.kind === 'issue' || route.kind === 'issues') { if(issueDirty){setView('issues');return} setIssueContext(route.kind==='issues'&&route.linked?{[route.linked.kind+'Id']:route.linked.id}:{}); setIssueFocus(route.target ? {id:Number(route.target)} : null); setView('issues'); return }
     if (route.kind === 'milestone' || route.kind === 'milestones') { setMilestoneFocus(route.target ? {id:Number(route.target)} : null); setView('milestones'); return }
     if (route.kind === 'channel') return openChannel(route.target)
     if (route.kind === 'search') { setBoardTerm(term); setView('search'); return }
-    if (route.kind === 'task' || route.kind === 'tasks') { setIssueFilter(null); setMilestoneFilter(null); setTaskFocus(route.target ? { id: Number(route.target) } : null); setView('tasks'); return }
+    if (route.kind === 'task' || route.kind === 'tasks') { setIssueFilter(route.linked?.kind==='issue'?{id:route.linked.id}:null); setMilestoneFilter(route.linked?.kind==='milestone'?{id:route.linked.id}:null); setTaskFocus(route.target ? { id: Number(route.target) } : null); setView('tasks'); return }
     if (route.kind === 'assistants') { setView('assistants'); return }
     if (route.kind === 'worker') { setWorkerId(route.target); setAgentFocus(null); setView('agents'); return }
     if (route.kind === 'agent' || route.kind === 'agents') { setWorkerId(null); setAgentFocus(route.kind === 'agent' ? { id: route.target, section: route.section } : null); setView('agents'); return }
@@ -725,9 +725,9 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
     : contentScope
 
   const here = routeHref(
-    view === 'issues' ? (issueFocus ? {kind:'issue',target:String(issueFocus.id)} : {kind:'issues'})
+    view === 'issues' ? (issueFocus ? {kind:'issue',target:String(issueFocus.id)} : {kind:'issues',linked:issueContext.taskId?{kind:'task',id:issueContext.taskId}:issueContext.milestoneId?{kind:'milestone',id:issueContext.milestoneId}:undefined})
     : view === 'milestones' ? (milestoneFocus ? {kind:'milestone',target:String(milestoneFocus.id)} : {kind:'milestones'})
-    : view === 'tasks' ? (taskFocus ? { kind: 'task', target: String(taskFocus.id) } : { kind: 'tasks' })
+    : view === 'tasks' ? (taskFocus ? { kind: 'task', target: String(taskFocus.id) } : { kind: 'tasks',linked:issueFilter?{kind:'issue',id:issueFilter.id}:milestoneFilter?{kind:'milestone',id:milestoneFilter.id}:undefined })
     : view === 'wiki' ? (wikiPath ? { kind: 'page', target: wikiPath } : { kind: 'wiki' })
     : view === 'agents' ? (workerId ? { kind: 'worker', target: workerId } : agentFocus ? { kind: 'agent', target: agentFocus.id, section: agentFocus.section } : { kind: 'agents' })
     : view === 'assistants' ? { kind: 'assistants' }
@@ -746,8 +746,8 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
 
   // The mirror replaces transient edits and canonical URLs. Explicit destination clicks push in
   // follow(), so typing does not create one Back step per character and navigation does not overwrite
-  // the source destination. Project changes retain their guarded remount flow; contextual task
-  // filters are not yet represented in the route.
+  // the source destination. Related-work context travels in the route so copied links and Forward
+  // restore the same filtered destination; project changes retain their guarded remount flow.
   //
   // No dependency list: the comparison against the live hash is the guard, and it also keeps this
   // silent when the change came FROM the address bar, so Back never fights the state it just restored.
@@ -974,9 +974,9 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
         <Wiki project={project} onDirty={setWikiDirty} api={api} identity={identity} caller={board.caller} change={board.wikiChange} tick={board.wikiTick} goTo={wikiGoTo} onOpen={(path,history)=>{if(view==='wiki'&&path&&history==='push')pushLocation(routeHref({kind:'page',target:path},project));setWikiPath(path)}} onNavigate={navigate}/>
       </div>
       {/* Retain an issue draft while inspecting linked work; project changes still use the workspace discard guard. */}
-      {(view==='issues'||issueDirty)&&<div hidden={view!=='issues'}><Issues api={api} project={project || undefined} projects={projects.items} caller={board.caller} focus={issueFocus || undefined} onNavigate={navigate} onDirty={setIssueDirty} initialTaskId={issueContext.taskId} initialMilestoneId={issueContext.milestoneId} onOpenTasks={id=>{setIssueFilter({id});setMilestoneFilter(null);setTaskFocus(null);setView('tasks')}}/></div>}
-      {(view==='milestones'||milestoneDirty)&&<div hidden={view!=='milestones'}><Milestones onReportIssue={id=>{setIssueContext({milestoneId:id});setIssueFocus(null);setView('issues')}} onDirty={setMilestoneDirty} api={api} project={project || undefined} projects={projects.items} caller={board.caller} focus={milestoneFocus || undefined} onNavigate={navigate} onOpenTasks={id=>{setIssueFilter(null);setMilestoneFilter({id});setTaskFocus(null);setView('tasks')}}/></div>}
-      {(view==='tasks'||tasksVisited||taskDirty)&&<div hidden={view!=='tasks'}><Tasks activeView={view==='tasks'} issueFilter={issueFilter} onClearIssue={()=>setIssueFilter(null)} onReportIssue={id=>{setIssueContext({taskId:id});setIssueFocus(null);setView('issues')}} milestoneFilter={milestoneFilter} onClearMilestone={()=>setMilestoneFilter(null)} onDirty={setTaskDirty} api={api} identity={identity} caller={board.caller} channels={board.channels} channel={channel} change={board.taskChange} tick={board.taskTick} focus={taskFocus} onNavigate={navigate}/></div>}
+      {(view==='issues'||issueDirty)&&<div hidden={view!=='issues'}><Issues api={api} project={project || undefined} projects={projects.items} caller={board.caller} focus={issueFocus || undefined} onNavigate={navigate} onDirty={setIssueDirty} initialTaskId={issueContext.taskId} initialMilestoneId={issueContext.milestoneId} onOpenTasks={id=>follow({kind:'tasks',linked:{kind:'issue',id}})}/></div>}
+      {(view==='milestones'||milestoneDirty)&&<div hidden={view!=='milestones'}><Milestones onReportIssue={id=>follow({kind:'issues',linked:{kind:'milestone',id}})} onDirty={setMilestoneDirty} api={api} project={project || undefined} projects={projects.items} caller={board.caller} focus={milestoneFocus || undefined} onNavigate={navigate} onOpenTasks={id=>follow({kind:'tasks',linked:{kind:'milestone',id}})}/></div>}
+      {(view==='tasks'||tasksVisited||taskDirty)&&<div hidden={view!=='tasks'}><Tasks activeView={view==='tasks'} issueFilter={issueFilter} onClearIssue={()=>setIssueFilter(null)} onReportIssue={id=>follow({kind:'issues',linked:{kind:'task',id}})} milestoneFilter={milestoneFilter} onClearMilestone={()=>setMilestoneFilter(null)} onDirty={setTaskDirty} api={api} identity={identity} caller={board.caller} channels={board.channels} channel={channel} change={board.taskChange} tick={board.taskTick} focus={taskFocus} onNavigate={navigate}/></div>}
       {/* Unmounted when hidden, unlike the wiki: it holds no draft, and an expensive whole-board
           aggregate must not be re-read every time somebody glances at a channel. The agent overview is
           unmounted for the same reason -- it walks a window of message history on every open. */}

@@ -23,7 +23,7 @@ export type Thing = 'issue' | 'milestone' | 'task' | 'message' | 'channel' | 'pa
 export type Place = 'issues' | 'milestones' | 'tasks' | 'wiki' | 'insights' | 'questions' | 'assistants' | 'agents' | 'search' | 'releases' | 'connections' | 'provisioning' | 'settings' | 'people' | 'uploads' | 'runtime'
 export const AGENT_SECTIONS = ['overview', 'work', 'access', 'instructions'] as const
 export type AgentSection = typeof AGENT_SECTIONS[number]
-export type Route = { kind: 'agent'; target: string; section?: AgentSection } | { kind: Exclude<Thing, 'agent'>; target: string } | { kind: Place; target?: undefined }
+export type Route = ({ kind: 'agent'; target: string; section?: AgentSection } | { kind: Exclude<Thing, 'agent'>; target: string } | { kind: Place; target?: undefined }) & { linked?: {kind: 'task'|'issue'|'milestone'; id:number} }
 
 const THINGS: readonly string[] = ['issue', 'milestone', 'task', 'message', 'channel', 'page', 'agent', 'worker', 'project-settings', 'hr', 'team', 'runtime']
 /** `releases` is a Place and not a Thing even though every note it lists is a wiki page with a path.
@@ -99,6 +99,15 @@ export function parseRoute(hash: string): Route | null {
   const cut = path.indexOf('/')
   const route = toRoute(cut < 0 ? path : path.slice(0, cut), decode(cut < 0 ? '' : path.slice(cut + 1)))
   const params = new URLSearchParams(search)
+  // A related-work list is a destination, not a transient table filter: Back and shared links
+  // must retain its source. Refuse ambiguous context rather than silently broaden the read.
+  if (params.has('linked')) {
+    const values=params.getAll('linked'), match=/^(task|issue|milestone)\/([1-9][0-9]{0,14})$/.exec(values[0])
+    if(values.length!==1||!match||!route) return null
+    const kind=match[1] as 'task'|'issue'|'milestone'
+    if(!((route.kind==='tasks'&&(kind==='issue'||kind==='milestone'))||(route.kind==='issues'&&(kind==='task'||kind==='milestone')))) return null
+    return {...route,linked:{kind,id:Number(match[2])}}
+  }
   if (route?.kind === 'agent' && params.has('section')) {
     const sections = params.getAll('section')
     if (sections.length !== 1 || !AGENT_SECTIONS.includes(sections[0] as AgentSection)) return null
@@ -137,6 +146,7 @@ export function routeHref(route: Route | null, project?: string, term?: string):
   if (!route) return ''
   const params = new URLSearchParams()
   if (route.kind === 'agent' && route.section) params.set('section', route.section)
+  if (route.linked) params.set('linked',route.linked.kind+'/'+route.linked.id)
   if (term) params.set(TERM, term)
   if (project !== undefined) params.set(SCOPE, project)
   const query = params.toString()

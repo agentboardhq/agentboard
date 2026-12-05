@@ -1539,3 +1539,29 @@ test('wiki tree page choices add a Back entry rather than replacing the previous
  expect(await screen.findByRole('heading',{name:'Onboarding'})).toBeTruthy()
  console.log('Verified: wiki tree selection preserves its source workspace entry and Back/Forward restores the page destination.')
 })
+
+
+test('linked task navigation preserves the issue source and restores its filter on Forward',async()=>{
+ await open('#issue/7?in=agentboard')
+ fireEvent.click(await screen.findByRole('button',{name:'Open linked tasks'}))
+ await waitFor(()=>expect(parseRoute(location.hash)).toEqual({kind:'tasks',linked:{kind:'issue',id:7}}))
+ await waitFor(()=>expect(asked.some(p=>p.startsWith('/tasks?')&&p.includes('issueId=7'))).toBe(true))
+ await act(async()=>{history.back();await new Promise(resolve=>setTimeout(resolve,80))})
+ expect(parseRoute(location.hash)).toEqual({kind:'issue',target:'7'})
+ await screen.findByRole('button',{name:'Open linked tasks'})
+ await act(async()=>{history.forward();await new Promise(resolve=>setTimeout(resolve,80))})
+ expect(parseRoute(location.hash)).toEqual({kind:'tasks',linked:{kind:'issue',id:7}})
+ expect(screen.getByText(/Tasks linked to issue 7/)).toBeTruthy()
+ fireEvent.click(screen.getByRole('button',{name:'Clear issue filter'}))
+ await waitFor(()=>expect(parseRoute(location.hash)).toEqual({kind:'tasks'}))
+ console.log('Verified: issue-to-tasks navigation keeps a Back entry, Forward restores the linked filter, and clearing removes its URL context.')
+})
+
+for(const [kind,source,param] of [['tasks','milestone','milestoneId'],['issues','task','taskId'],['issues','milestone','milestoneId']] as const){
+ test(`direct ${kind} context from ${source} survives initialization`,async()=>{
+  await open('#'+kind+'?linked='+source+'%2F26&in=agentboard')
+  await waitFor(()=>expect(asked.some(p=>p.startsWith('/'+kind+'?')&&p.includes(param+'=26'))).toBe(true))
+  expect(parseRoute(location.hash)).toEqual({kind,linked:{kind:source,id:26}})
+  console.log('Verified: a direct related-work URL loads the named context rather than silently falling back to an unfiltered list.')
+ })
+}
