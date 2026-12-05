@@ -60,3 +60,53 @@ test('embedded shared instructions load directly and keep reader access separate
  expect(api.mock.calls.every(call=>call.length===1)).toBe(true)
  console.log('Verified: embedded instructions load without a modal; read access, dirty state and explicit discard do not grant write permission.')
 })
+
+
+test('instruction editor dismissal preserves unsaved text until discard is accepted',async()=>{
+ const api=vi.fn().mockResolvedValue({...bundle,needsReview:false});const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
+ try{
+  render(<Instructions api={api as Api} agentId="a" isAdmin/>)
+  fireEvent.click(screen.getByText('Agent instructions'));fireEvent.click(await screen.findByText('Edit agent additions'))
+  fireEvent.change(screen.getByLabelText('Markdown'),{target:{value:'Do not discard'}})
+  fireEvent.keyDown(screen.getByRole('dialog'),{key:'Escape'})
+  expect(confirm).toHaveBeenCalled()
+  expect((screen.getByLabelText('Markdown') as HTMLTextAreaElement).value).toBe('Do not discard')
+  confirm.mockReturnValue(true);fireEvent.click(screen.getByRole('button',{name:'Close instructions'}))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  console.log('Verified: instruction dialog dismissal requires explicit discard of unsaved text.')
+ }finally{confirm.mockRestore()}
+})
+
+test('instruction writes lock editable fields and report pending work until readback settles',async()=>{
+ const api=vi.fn((_path:string,options?:RequestInit)=>options?new Promise(()=>{}):Promise.resolve({...bundle,needsReview:false})),dirty=vi.fn()
+ render(<Instructions api={api as Api} agentId="a" isAdmin embedded onDirty={dirty}/>)
+ fireEvent.click(await screen.findByText('Edit agent additions'))
+ fireEvent.change(screen.getByLabelText('Markdown'),{target:{value:'Submitted rules'}})
+ fireEvent.click(screen.getByText('Save new version'))
+ expect((screen.getByLabelText('Markdown') as HTMLTextAreaElement).disabled).toBe(true)
+ expect((screen.getByLabelText('Review / conflict note') as HTMLTextAreaElement).disabled).toBe(true)
+ expect((screen.getByRole('checkbox') as HTMLInputElement).disabled).toBe(true)
+ expect(dirty).toHaveBeenLastCalledWith(true)
+ console.log('Verified: no late instruction edits can be replaced by an in-flight save/readback.')
+})
+
+test('acknowledged instruction save has read-only recovery after readback failure',async()=>{
+ let saved=false,fail=true
+ const api=vi.fn(async(_path:string,options?:RequestInit)=>{
+  if(options){saved=true;return {}}
+  if(saved&&fail)throw new Error('Readback unavailable')
+  return {...bundle,needsReview:false,agent:{...agent,version:saved?2:1,markdown:saved?'Submitted rules':agent.markdown}}
+ })
+ render(<Instructions api={api as Api} agentId="a" isAdmin embedded/>)
+ fireEvent.click(await screen.findByText('Edit agent additions'))
+ fireEvent.change(screen.getByLabelText('Markdown'),{target:{value:'Submitted rules'}})
+ fireEvent.click(screen.getByText('Save new version'))
+ await screen.findByText('Instructions saved. Refresh the effective instructions before editing again.')
+ expect((screen.getByLabelText('Markdown') as HTMLTextAreaElement).value).toBe('Submitted rules')
+ expect((screen.getByLabelText('Markdown') as HTMLTextAreaElement).disabled).toBe(true)
+ fail=false;fireEvent.click(screen.getByRole('button',{name:'Refresh saved instructions'}))
+ await screen.findByText('Effective rules')
+ expect(api.mock.calls.filter(([,options])=>options)).toHaveLength(1)
+ expect(screen.queryByText(/Readback unavailable/)).toBeNull()
+ console.log('Verified: acknowledged instruction saves retain a success receipt and retry only the failed read, never the mutation.')
+})
