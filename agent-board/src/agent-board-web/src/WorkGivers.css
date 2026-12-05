@@ -1,15 +1,17 @@
-.work-givers{flex-basis:100%;font-size:11px;color:var(--board-muted, #617087)}
+.work-givers{flex-basis:100%;color:var(--board-muted, #617087)}
 .work-givers summary{cursor:pointer;display:inline-flex;align-items:center;gap:5px}
-.work-givers fieldset{border:0;padding:8px 0 0;margin:0;display:flex;flex-direction:column;gap:8px}
+.work-givers fieldset{border:0;padding:12px 0 0;margin:0;display:flex;flex-direction:column;gap:12px}
 .work-givers fieldset:disabled{opacity:1}
 .work-givers ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-.work-givers li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:6px 8px;border-radius:6px;background:var(--board-surface-alt, #f2f4fa)}
+.work-givers li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:12px;border-radius:6px;background:var(--board-surface-alt, #f2f4fa)}
 .work-givers li .who{font-weight:600;color:var(--board-text, #39465e);overflow-wrap:anywhere}
 .work-givers li.refused .state{color:var(--board-warning, #967542)}
 .work-givers li .by{flex-basis:100%;color:var(--board-muted, #8a94a5)}
-.work-givers li .actions{margin-left:auto;display:flex;gap:6px}
+.work-givers li .actions{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}
 .work-givers-add{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px}
-.work-givers-add label{display:flex;flex-direction:column;gap:3px}
+.work-givers-add label{display:flex;flex-direction:column}
 .work-givers-add input{min-width:0;width:min(260px, 100%)}
 .work-givers-flag{display:flex;flex-direction:row;gap:8px;align-items:flex-start;font-weight:400}
 .work-givers-why,.work-givers-empty{font-style:italic}
+
+.work-givers-flag input{flex-shrink:0;margin-top:4px}.work-givers-flag span{min-width:0}

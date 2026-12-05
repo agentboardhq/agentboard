@@ -1,3 +1,5 @@
+import './SettingsForm.css'
+import './AccessPolicy.css'
 import { useDraftReport } from './useDraftReport'
 // Who may give an agent work (#492): "Who may wake this agent" and "Can wake other agents", on its card.
 //
@@ -78,8 +80,8 @@ export function WorkGivers({ api, agentId, caller, peers, embedded = false, onDi
     return () => { cancelled = true }
   }, [api, base, embedded])
   const content = <>
-    {error && <p role="alert">{error}</p>}
-    {!policy && (busy ? <p role="status">Loading work permissions…</p> : error && <button onClick={() => void load()}>Retry work permissions</button>)}
+    {error && <p className="settings-feedback" role="alert">{error}</p>}
+    {!policy && (busy ? <p role="status">Loading work permissions…</p> : error && <button className="secondary" onClick={() => void load()}>Retry work permissions</button>)}
     {policy && <fieldset disabled={busy || !edit.can}>
       <p className="work-givers-note">A message or task from someone allowed here can start work in {agentId}'s session,
         where that session's own settings also allow it. <strong>Nobody else's can</strong>: an empty list means nobody,
@@ -92,9 +94,9 @@ export function WorkGivers({ api, agentId, caller, peers, embedded = false, onDi
           <span className="state">{status(entry)}</span>
           <small className="by">set by {entry.setBy} · {since(entry.setAt)}</small>
           {edit.can && <span className="actions">
-            <button type="button" onClick={() => void set(entry.principal, !(entry.allowed && !entry.suspendedAtBootstrap))}>
+            <button className="secondary" type="button" onClick={() => void set(entry.principal, !(entry.allowed && !entry.suspendedAtBootstrap))}>
               {entry.allowed && !entry.suspendedAtBootstrap ? 'Refuse' : 'Allow'}</button>
-            <button type="button" onClick={() => void remove(entry.principal)}>Remove</button>
+            <button className="secondary danger" type="button" onClick={() => void remove(entry.principal)}>Remove</button>
           </span>}
         </li>)}</ul>}
       {edit.can && <form className="work-givers-add" onSubmit={e => { e.preventDefault(); if (principal.trim()) void set(principal.trim(), allowed).then(done => { if (done) { setPrincipal(''); setAllowed(true) } }) }}>
@@ -103,7 +105,7 @@ export function WorkGivers({ api, agentId, caller, peers, embedded = false, onDi
         <datalist id={'work-givers-' + agentId}>{suggestions.map(s => <option key={s} value={s}/>)}</datalist>
         <label>Decision<select value={allowed ? 'allow' : 'refuse'} onChange={e => setAllowed(e.target.value === 'allow')}>
           <option value="allow">may give it work</option><option value="refuse">refused</option></select></label>
-        <button type="submit">Add</button>
+        <button className="primary" type="submit">Add</button>
       </form>}
       {/* The flag is set on the SOURCE and reaches other agents' sessions, so it says so in the label a
           person ticks rather than in a tooltip: it is the one control here that widens what THIS agent
@@ -117,6 +119,6 @@ export function WorkGivers({ api, agentId, caller, peers, embedded = false, onDi
   </>
   const heading = <>Who may give it work{policy && <> · {policy.entries.filter(e => e.allowed && !e.suspendedAtBootstrap).length || 'nobody'} allowed</>}</>
   return embedded
-    ? <section className="work-givers"><h4>{heading}</h4>{content}</section>
-    : <details className="work-givers" onToggle={e => { if (e.currentTarget.open && !policy && !busy) void load() }}><summary><ShieldCheck size={12}/>{heading}</summary>{content}</details>
+    ? <section className="work-givers settings-form access-policy"><h4>{heading}</h4>{content}</section>
+    : <details className="work-givers settings-form access-policy" onToggle={e => { if (e.currentTarget.open && !policy && !busy) void load() }}><summary><ShieldCheck size={12}/>{heading}</summary>{content}</details>
 }
