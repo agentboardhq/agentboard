@@ -23,6 +23,13 @@ readiness. Later UI roadmap work is outside this candidate.
 
 Backend implementation: `38abc38`. The bounded UI integration ends at `9185daa`.
 
+Candidate follow-up `8ba49ad` fixes confirmed inline completion/release-note loss
+on `238d92e`. Notes now participate in navigation retention and project discard
+guards. Lease extension preserves them; successful writes clear only the matching
+submitted value, leaving newer typing intact. Failed writes retain their error
+receipt and note. Notes remain editable when their task leaves the current list,
+with an explicit discard control. This follow-up contains no later UI roadmap work.
+
 ## Verification
 
 | Check | Observed result and scope |
@@ -31,7 +38,7 @@ Backend implementation: `38abc38`. The bounded UI integration ends at `9185daa`.
 | Final parenting regression | 10 tests passed on the final backend source, including additional non-null creation-parent retry and dependency/revision/history preservation assertions. The full run above contained the original nine cases. |
 | Migration backfill | The actual migration SQL preserved root and nested original parents in a populated transaction-local temporary-table check. Fresh startup and runtime-role checks also passed in the container runs. |
 | Separate write-rate fixture | Passed with a five-write window: 429 plus Retry-After, separate read budget and independent credential partitions. |
-| Final frontend regression | 84 files / 926 tests passed with four workers; production build and dependency-notice generation passed. |
+| Final frontend regression | After the note-loss fix, 84 files / 933 tests passed with four workers; production build and dependency-notice generation passed. Seven new regressions cover note retention, acknowledged values, failure receipts and list removal. The original candidate passed 926 tests before these missing guarantees were added. |
 | MCP | 44 tests passed, including explicit parent clearing, errors, no mutation replay and HTTP transport boundaries. |
 | Plugin packaging/native installer | 27 tests passed with Codex CLI `0.173.0-alpha.4.1` in a disposable profile, including install/update/rollback and preserved identity binding. Board responses and Docker builds in that native test are test doubles. |
 
