@@ -21,7 +21,7 @@ export function ProvisioningAllowance({api,agentId,embedded=false,onDirty}:{api:
  const [baseline,setBaseline]=useState<Policy|null>(null)
  useDraftReport(busy || (baseline !== null && (JSON.stringify(policy)!==JSON.stringify(baseline) || Object.entries(texts).some(([key,value]) => value !== baseline[key as 'projects'|'teams'|'roles'|'modes'].join(', ')))), onDirty)
  const generation=useRef(0)
- const [revision,setRevision]=useState(0)
+ const [notice,setNotice]=useState('')
  type Snapshot={policy:Policy;version:number;effectiveMayCreateAgents?:boolean}
  function accept(x:Snapshot){
   if(!x?.policy || !Array.isArray(x.policy.projects) || !Array.isArray(x.policy.teams) || !Array.isArray(x.policy.roles) || !Array.isArray(x.policy.modes)) throw new Error('Recruitment allowance unavailable on this server.')
@@ -29,21 +29,34 @@ export function ProvisioningAllowance({api,agentId,embedded=false,onDirty}:{api:
  }
  useEffect(()=>{
   const current=++generation.current
-  setLoaded(false);setBusy(false);setError('');setTexts({});setOpen(false);setPolicy(emptyPolicy());setBaseline(null);setEffective(false)
+  setLoaded(false);setBusy(false);setError('');setNotice('');setTexts({});setOpen(false);setPolicy(emptyPolicy());setBaseline(null);setEffective(false)
   void api<Snapshot>('/provisioning/policy/'+encodeURIComponent(agentId))
    .then(x=>{if(current===generation.current)accept(x)}).catch(e=>{if(current===generation.current)setError(e.message)})
   return()=>{generation.current++}
- },[api,agentId,revision])
+ },[api,agentId])
+ async function reload(){
+  if(busy)return
+  const current=generation.current
+  setBusy(true)
+  try{
+   const x=await api<Snapshot>('/provisioning/policy/'+encodeURIComponent(agentId))
+   if(current!==generation.current)return
+   // A failed read must not discard the text the user is trying to recover.
+   accept(x);setTexts({});setError('')
+  }catch(e){if(current===generation.current)setError((e as Error).message)}
+  finally{if(current===generation.current)setBusy(false)}
+ }
  async function save(){
-  if(!loaded||busy)return
+  if(!loaded||busy||error)return
   const current=generation.current
   let saved=false
-  setBusy(true);setError('')
+  setBusy(true);setError('');setNotice('')
   try{
    await api('/provisioning/policy/'+encodeURIComponent(agentId),{method:'PUT',body:JSON.stringify({expectedVersion:version,policy})})
    saved=true
    // A response belongs to the agent whose editor started it, even if navigation has opened another one.
    if(current!==generation.current)return
+   setNotice('Allowance saved.')
    const x=await api<Snapshot>('/provisioning/policy/'+encodeURIComponent(agentId))
    if(current!==generation.current)return
    accept(x);setOpen(false);setTexts({})
@@ -54,8 +67,9 @@ export function ProvisioningAllowance({api,agentId,embedded=false,onDirty}:{api:
  }
  const heading = <>Recruitment allowance {loaded?(effective?'· enabled':'· off'):'· unavailable'}</>
  const content = <>
+ {notice&&<p role="status">{notice}</p>}
  {error&&<p role="alert">{error}</p>}
- {!loaded&&error&&<button type="button" disabled={busy} onClick={()=>setRevision(r=>r+1)}>Reload allowance</button>}
+ {error&&<button type="button" disabled={busy} onClick={()=>void reload()}>{loaded?'Discard edits and reload allowance':'Reload allowance'}</button>}
  {loaded&&<fieldset disabled={busy}>
  <label className="recruitment-toggle"><input type="checkbox" checked={policy.mayCreateAgents} onChange={e=>setPolicy({...policy,mayCreateAgents:e.target.checked})}/>Can invite/create agents</label>
  <div className="recruitment-fields">{(['projects','teams','roles','modes'] as const).map(key=><label key={key}>{key} (comma-separated)
@@ -64,7 +78,7 @@ export function ProvisioningAllowance({api,agentId,embedded=false,onDirty}:{api:
  <label>Maximum invite lifetime (minutes)<input type="number" min={1} max={1440} value={policy.maxInviteMinutes} onChange={e=>setPolicy({...policy,maxInviteMinutes:+e.target.value})}/></label>
  <label>Allowance expiry<input type="datetime-local" value={policy.expiresAt?localDate(policy.expiresAt):''} onChange={e=>setPolicy({...policy,expiresAt:e.target.value?new Date(e.target.value).toISOString():null})}/></label>
  </div><p className="recruitment-impact">New identities need human approval. No connection grants or onward recruitment rights are inherited. Saving invalidates outstanding invites; existing agents remain.</p>
- <button type="button" className="primary" onClick={()=>void save()}>{busy ? 'Saving…' : 'Save allowance'}</button>
+ <button type="button" className="primary" disabled={busy||!!error} onClick={()=>void save()}>{busy ? 'Saving…' : 'Save allowance'}</button>
  </fieldset>}</>
  return embedded ? <section className="connections recruitment-allowance"><h4>{heading}</h4>{content}</section>
  : <details open={open} onToggle={e=>setOpen(e.currentTarget.open)} className="connections recruitment-allowance"><summary>{heading}</summary>{content}</details>

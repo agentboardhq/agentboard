@@ -252,3 +252,53 @@ test('team member choices and allowance lookup drafts independently retain HR ac
  expect(api.mock.calls.every(call=>call.length===1)).toBe(true)
  console.log('Verified: team choices and unsent allowance lookups each preserve navigation state and report their own pending work without writes.')
 })
+
+
+test('failed allowance writes require a successful deliberate reload before another save',async()=>{
+ let reads=0
+ const api=vi.fn(async(_path:string,init?:RequestInit)=>{
+  if(init)throw new Error('Policy changed; reload')
+  if(++reads===2)throw new Error('Read unavailable')
+  return {policy:{...policy,projects:reads===1?['p']:['peer']},version:reads===1?1:7}
+ })
+ render(<ProvisioningAllowance api={api as Api} agentId="recruiter" embedded/>)
+ const projects=await screen.findByLabelText('projects (comma-separated)')
+ fireEvent.change(projects,{target:{value:'draft, '}})
+ fireEvent.click(screen.getByText('Save allowance'))
+ await screen.findByText('Policy changed; reload')
+ expect((screen.getByText('Save allowance') as HTMLButtonElement).disabled).toBe(true)
+ fireEvent.click(screen.getByText('Save allowance'))
+ fireEvent.click(screen.getByText('Discard edits and reload allowance'))
+ await screen.findByText('Read unavailable')
+ expect((projects as HTMLInputElement).value).toBe('draft, ')
+ expect((screen.getByText('Save allowance') as HTMLButtonElement).disabled).toBe(true)
+ fireEvent.click(screen.getByText('Discard edits and reload allowance'))
+ await waitFor(()=>expect((projects as HTMLInputElement).value).toBe('peer'))
+ fireEvent.click(screen.getByText('Save allowance'))
+ await screen.findByText('Policy changed; reload')
+ const writes=api.mock.calls.filter(([,init])=>init?.method==='PUT')
+ expect(writes).toHaveLength(2)
+ expect(JSON.parse(String(writes[1][1]?.body))).toMatchObject({expectedVersion:7,policy:{projects:['peer']}})
+ console.log('Verified: failed reads preserve raw allowance edits and only a successful explicit reload enables a fresh-version save.')
+})
+
+test('an acknowledged allowance save stays acknowledged across repeated read failures',async()=>{
+ let reads=0
+ const api=vi.fn(async(_path:string,init?:RequestInit)=>{
+  if(init)return {}
+  if(++reads===2)throw new Error('First read failed')
+  if(reads===3)throw new Error('Retry read failed')
+  return {policy,version:reads===1?1:2}
+ })
+ render(<ProvisioningAllowance api={api as Api} agentId="recruiter" embedded/>)
+ fireEvent.click(await screen.findByText('Save allowance'))
+ await screen.findByText(/Allowance saved, but refresh failed/)
+ fireEvent.click(screen.getByText('Reload allowance'))
+ await screen.findByText('Retry read failed')
+ expect(screen.getByRole('status').textContent).toContain('Allowance saved.')
+ fireEvent.click(screen.getByText('Reload allowance'))
+ await screen.findByText('Save allowance')
+ expect(screen.getByRole('status').textContent).toContain('Allowance saved.')
+ expect(api.mock.calls.filter(([,init])=>init?.method==='PUT')).toHaveLength(1)
+ console.log('Verified: read recovery never erases an acknowledged allowance save or repeats its write.')
+})
