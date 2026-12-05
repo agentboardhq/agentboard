@@ -324,3 +324,22 @@ test('conversation drafts and uncertain send receipts survive recipient switches
  expect((screen.getByLabelText('Private message') as HTMLTextAreaElement).value).toBe('')
  console.log('Verified: recipient switches preserve separate drafts and retry IDs; a new session receives no previous draft.')
 })
+
+
+test('leaving the private shell preserves conversation drafts until discard is accepted',async()=>{
+ const requests:string[]=[];linkedInbox(requests);sessionStorage.setItem('board-token','human-test')
+ history.replaceState(null,'','/#private/c1')
+ const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
+ render(<App/>);await screen.findByText('in c1')
+ fireEvent.change(screen.getByLabelText('Private message'),{target:{value:'Unfinished private reply'}})
+ sessionStorage.clear()
+ location.hash='#tasks'
+ await waitFor(()=>expect(confirm).toHaveBeenCalled())
+ expect(location.hash).toBe('#private/c1')
+ expect((screen.getByLabelText('Private message') as HTMLTextAreaElement).value).toBe('Unfinished private reply')
+ confirm.mockReturnValue(true)
+ location.hash='#tasks'
+ await waitFor(()=>expect(screen.queryByRole('heading',{name:'Private messages'})).toBeNull())
+ confirm.mockRestore()
+ console.log('Verified: leaving PM cannot silently erase its conversation draft; accepted discard leaves the private shell without sending it.')
+})

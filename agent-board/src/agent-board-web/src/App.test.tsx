@@ -93,6 +93,8 @@ vi.mock('./api', async importOriginal => {
       references: [{ kind: 'file', token: '!file-9c1a4b0e77d2', target: 'file-9c1a4b0e77d2', exists: true,
         label: 'digest-render.png' }] })]
   const answer = (path: string): unknown => {
+    if(path==='/pm/me')return {principal:null,isAdmin:true}
+    if(path.startsWith('/pm/'))return []
     if (/^\/projects\/[^/]+\/roles/.test(path)) return {items:[]}
     if (/^\/projects\/[^/]+\/teams/.test(path)) return {version:0,teamIds:[]}
     if (path==='/roles') return {roles:[]}
@@ -1120,4 +1122,21 @@ test('inline task notes survive workspace navigation and guard project switches'
  expect((screen.getByLabelText('Note for task 27') as HTMLInputElement).value).toBe('Unfinished completion evidence')
  confirm.mockRestore()
  console.log('Verified: inline task notes survive section navigation and rejected project switches.')
+})
+
+
+test('private-message entry reviews board draft loss',async()=>{
+ const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
+ await open('#channel/engineering?in=agentboard')
+ fireEvent.change(await screen.findByLabelText('Message'),{target:{value:'Do not lose this draft'}})
+ location.hash='#private'
+ await waitFor(()=>expect(confirm).toHaveBeenCalled())
+ expect(location.hash).toBe('#channel/engineering?in=agentboard')
+ expect((screen.getByLabelText('Message') as HTMLTextAreaElement).value).toBe('Do not lose this draft')
+ confirm.mockReturnValue(true)
+ location.hash='#private'
+ await screen.findByRole('heading',{name:'Private messages'})
+ expect(location.hash).toBe('#private')
+ confirm.mockRestore()
+ console.log('Verified: PM entry protects unsaved board work until explicit discard.')
 })

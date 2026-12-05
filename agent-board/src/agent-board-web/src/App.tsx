@@ -1,3 +1,4 @@
+import { useDraftReport } from './useDraftReport'
 import { ProfileMenu } from './ProfileMenu'
 import { Settings } from 'lucide-react'
 import { WorkerHubSource } from './workerHub'
@@ -50,10 +51,29 @@ import { DirectoryContext, RecipientPicker, confirmRecipient, recipientProblem, 
 
 export default function App() {
   const [privateView,setPrivateView]=useState(()=>isPrivateRoute(location.hash))
-  useEffect(()=>{const changed=()=>setPrivateView(isPrivateRoute(location.hash));window.addEventListener('hashchange',changed);return()=>window.removeEventListener('hashchange',changed)},[])
-  return <ThemeProvider>{privateView?<PrivateMessages initialToken={storedToken()}/>:<BoardApp/>}</ThemeProvider>
+  const [boardDirty,setBoardDirty]=useState(false),[privateDirty,setPrivateDirty]=useState(false)
+  const boundary=useRef({privateView,boardDirty,privateDirty})
+  boundary.current={privateView,boardDirty,privateDirty}
+  useLayoutEffect(()=>{
+    const changed=(event:HashChangeEvent)=>{
+      const next=isPrivateRoute(location.hash),previous=boundary.current
+      if(next===previous.privateView)return
+      // The shells own different credentials and cannot share mounted state; review draft loss before unmounting either.
+      if((previous.privateView?previous.privateDirty:previous.boardDirty)&&!window.confirm('Discard unsaved changes and '+(next?'open private messages?':'return to the board?'))){
+        event.stopImmediatePropagation()
+        history.replaceState(null,'',event.oldURL)
+        return
+      }
+      event.stopImmediatePropagation()
+      boundary.current={...previous,privateView:next}
+      setPrivateView(next)
+    }
+    window.addEventListener('hashchange',changed,true)
+    return()=>window.removeEventListener('hashchange',changed,true)
+  },[])
+  return <ThemeProvider>{privateView?<PrivateMessages initialToken={storedToken()} onDirty={setPrivateDirty}/>:<BoardApp onDirty={setBoardDirty}/>}</ThemeProvider>
 }
-function BoardApp() {
+function BoardApp({onDirty}:{onDirty?:(dirty:boolean)=>void}) {
   const [token, setToken] = useState(storedToken)
   const [remember, setRemember] = useState(isRemembered)
   const [entered, setEntered] = useState('')
@@ -92,7 +112,7 @@ function BoardApp() {
       <small>{loginMode==='email' ? 'Ask your board administrator for an account or a password reset.' : 'The existing workspace token signs in as Local administrator. A single-user board does not need an email account.'}</small>
     </form>
   </div>
-  return <ProjectWorkspace token={token} onLogout={() => { void createApi(token)('/auth/logout', { method: 'POST' }).catch(()=>{}); signOut(); setToken('') }}/>
+  return <ProjectWorkspace token={token} onDirty={onDirty} onLogout={() => { void createApi(token)('/auth/logout', { method: 'POST' }).catch(()=>{}); signOut(); setToken('') }}/>
 }
 
 /** One message, in the live tail, in search results, or in the open-questions list. */
@@ -139,7 +159,7 @@ function Row({ m, chip, marked, replyLabel, onReply, onResolve, onNavigate, busy
   </article>
 }
 
-function ProjectWorkspace({ token, onLogout }: { token: string; onLogout: () => void }) {
+function ProjectWorkspace({ token, onLogout, onDirty }: { token: string; onLogout: () => void; onDirty?:(dirty:boolean)=>void }) {
   const api = useMemo(() => createApi(token), [token])
   const [projects, setProjects] = useState<ProjectList | null>(null)
   // A shared link carries the scope it was shared from, because the default is one project and most of
@@ -149,6 +169,7 @@ function ProjectWorkspace({ token, onLogout }: { token: string; onLogout: () => 
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [dirty, setDirty] = useState(false)
+  useDraftReport(dirty,onDirty)
   useEffect(() => { let live = true; api<ProjectList>('/projects').then(p => { if(live) { setProjects(p); if(p.projectMode?.project && !parseProject(location.hash)) setProject(p.projectMode.project) } }).catch(e => { if(live) setError(e.message) }); return () => { live=false } }, [api])
   const create = async (newId: string, newName: string) => {
     setBusy(true); setError('')
@@ -473,7 +494,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   // An uploaded file counts as unsaved work in its own right, not only through the token it put in the
   // body: a reader who deleted that text still has a row on the board that only this composer offers to
   // take back.
-  useEffect(() => onDirty(peopleDirty || projectMetadataState.dirty || projectMetadataState.busy || wikiDirty || taskDirty || issueDirty || milestoneDirty || settingsDirty || body.length > 0 || drafted.length > 0),
+  useLayoutEffect(() => onDirty(peopleDirty || projectMetadataState.dirty || projectMetadataState.busy || wikiDirty || taskDirty || issueDirty || milestoneDirty || settingsDirty || body.length > 0 || drafted.length > 0),
     [peopleDirty, projectMetadataState.dirty, projectMetadataState.busy, wikiDirty, taskDirty, issueDirty, milestoneDirty, settingsDirty, body, drafted, onDirty])
   // Falling back to the first room now WAITS for the channel list, and says so when it fires. Both
   // changes are the shared link's doing: the list is empty on the first render, so the unguarded
