@@ -1,5 +1,10 @@
 # Private alpha readiness — 5 December 2026
 
+**Current scope update:** the owner-authorized broader UI integration is recorded in
+[UI integration and combined checks](ui-integration-20261205.md). The bounded
+checkpoint below is historical; its statements excluding later UI work no longer
+describe the integrated candidate. No deployment or publication is authorized.
+
 This checkpoint covers the bounded readiness changes after `e934b120`. It is not
 a published release, live-deployment approval or a claim of general production
 readiness. Later UI roadmap work is outside this candidate.
