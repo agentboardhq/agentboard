@@ -577,7 +577,7 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
       <div className="tasks-footer"><label className="inline-label">LEASE<select aria-label="Lease length for claims" value={seconds} onChange={e=>setSeconds(Number(e.target.value))}>{LEASES.map(s=><option key={s} value={s}>{lease(s)}</option>)}</select></label><span>Claims and extensions you make from here run for this long. Heartbeat before it ends or the task returns to the pool.</span></div>
     </div>
     {publishing&&<PublishDialog api={api} channel={channel} channels={channels} onClose={()=>setPublishing(false)}/>}
-    {parentEditor && <TaskParentEditor key={parentEditor.id} api={api} task={tasks.find(t => t.id === parentEditor.id) ?? parentEditor}
+    {parentEditor && <TaskParentEditor active={activeView} key={parentEditor.id} api={api} task={tasks.find(t => t.id === parentEditor.id) ?? parentEditor}
       onClose={() => setParentEditor(null)} onSaved={() => { setParentEditor(null); setDetails(null); void load() }}/>}
     {pathEditor&&<Modal active={activeView} label="Edit task paths" busy={saving} onClose={closePaths}><form onSubmit={async e=>{
       e.preventDefault(); setSaving(true); setError('')

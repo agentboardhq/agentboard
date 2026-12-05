@@ -4,6 +4,7 @@ import type { Api, BoardTask } from '../api'
 import { TaskParentEditor } from './TaskParentEditor'
 
 beforeEach(() => {
+  HTMLDialogElement.prototype.close=function(){this.open=false}
   Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value: function (this: HTMLDialogElement) { this.open = true } })
 })
 afterEach(() => { cleanup(); Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal') })

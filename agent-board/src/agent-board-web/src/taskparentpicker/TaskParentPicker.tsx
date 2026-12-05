@@ -4,6 +4,7 @@ import './taskparentpicker.css'
 export type ParentCandidate = { id: number; title: string; parentId: number | null; state: string; depth: number }
 export type ParentChange = { taskId: number; parentId: number | null; expectedVersion: number; reason: string }
 export type TaskParentPickerProps = {
+  active?: boolean
   task: { id: number; title: string; parentId: number | null; version: number }
   candidates: ParentCandidate[]
   loading?: boolean
@@ -22,7 +23,7 @@ export function TaskParentPicker(props: TaskParentPickerProps) {
   return <ParentDraft key={props.task.id} {...props}/>
 }
 
-function ParentDraft({ task, candidates, loading, error, hasMore, loadMore, onSearch, onSubmit, onClose, busy, submissionError }: TaskParentPickerProps) {
+function ParentDraft({ active=true, task, candidates, loading, error, hasMore, loadMore, onSearch, onSubmit, onClose, busy, submissionError }: TaskParentPickerProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const id = useId()
   const [version, setVersion] = useState(task.version)
@@ -63,10 +64,12 @@ function ParentDraft({ task, candidates, loading, error, hasMore, loadMore, onSe
   const newerVersion = task.version > version
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null
-    dialog.current?.showModal()
+    const node=dialog.current
+    if(!active)return
+    node?.showModal()
     dialog.current?.querySelector('input')?.focus()
-    return () => { previous?.focus() }
-  }, [])
+    return () => { node?.close(); if(previous?.isConnected)previous.focus() }
+  }, [active])
   async function submit() {
     if (locked || sending.current || !valid || !hasReason) return
     sending.current = true; setPending(true); setFailure('')
