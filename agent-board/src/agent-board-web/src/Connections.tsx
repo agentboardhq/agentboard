@@ -1,3 +1,4 @@
+import './SettingsForm.css'
 import {PageHeader} from './PageHeader'
 import { useEffect, useState } from 'react'
 import type { Api } from './api'
@@ -65,7 +66,7 @@ export function Connections({ api, isAdmin, dedicatedProject, onDirty }: { api: 
       .finally(() => { if (current) setLoading(false) })
     return () => { current = false }
   }, [api, isAdmin, dedicatedProject, retry])
-  if (!isAdmin) return <section className="connections settings-page"><PageHeader scope="SHARED ACROSS THE BOARD" title="Connections">Connection settings require workspace administration. Agents receive only their own explicit permissions.</PageHeader></section>
+  if (!isAdmin) return <section className="connections settings-page settings-form"><PageHeader scope="SHARED ACROSS THE BOARD" title="Connections">Connection settings require workspace administration. Agents receive only their own explicit permissions.</PageHeader></section>
   function edit(row: Connection, acknowledged=false) {
     if(!acknowledged&&!mayReplace())return
     replaceDraft({...row, grants: row.grants.map(g => ({...g, actions: [...g.actions], resources: [...g.resources]}))},row.resources.join('\n'))
@@ -90,12 +91,12 @@ export function Connections({ api, isAdmin, dedicatedProject, onDirty }: { api: 
     } catch (e) { setError(String((e as Error).message || e)) }
     finally { setBusy(false) }
   }
-  return <section className="connections settings-page">
+  return <section className="connections settings-page settings-form">
     <PageHeader scope="SHARED ACROSS THE BOARD" title="Connections" actions={<button className="secondary" disabled={busy || loading || initialError} onClick={reset}>New connection</button>}>Choose which agents may use each account, and exactly what they may do.</PageHeader>
     <p className="connection-note">Configuration only · Provider adapters are not installed yet. Saving settings does not read mail, create tickets or contact external services.</p>
-    {error && <p role="alert">{error}</p>}
-    {readError && <p role="alert">{readError}{initialError && <> <button disabled={loading} onClick={()=>setRetry(value=>value+1)}>Retry connection settings</button></>}</p>}
-    {notice && <p role="status">{notice}</p>}
+    {error && <p className="settings-feedback" role="alert">{error}</p>}
+    {readError && <p className="settings-feedback" role="alert">{readError}{initialError && <> <button className="secondary" disabled={loading} onClick={()=>setRetry(value=>value+1)}>Retry connection settings</button></>}</p>}
+    {notice && <p className="settings-feedback" role="status">{notice}</p>}
     <div className="connection-layout"><div>
       <h2>Accounts</h2>
       {loading ? <p>Loading connections…</p> : !initialError && !readError && rows.length === 0 ? <p>No connections configured.</p> : null}
@@ -103,8 +104,8 @@ export function Connections({ api, isAdmin, dedicatedProject, onDirty }: { api: 
         <strong>{row.name}</strong><span>{row.provider} · {row.tenant}</span>
         <span>{row.state} · Adapter not installed</span><small>{row.project} · {row.grants.length} agent grants</small>
       </button>)}
-      {cursor && <button disabled={busy || loading || initialError} onClick={() => { setBusy(true); reload(cursor).catch(e => setReadError(e.message)).finally(() => setBusy(false)) }}>Load more accounts</button>}
-      <button disabled={busy || loading || initialError} onClick={() => { setBusy(true); reload().catch(e => setReadError(e.message)).finally(() => setBusy(false)) }}>Refresh accounts</button>
+      {cursor && <button className="secondary" disabled={busy || loading || initialError} onClick={() => { setBusy(true); reload(cursor).catch(e => setReadError(e.message)).finally(() => setBusy(false)) }}>Load more accounts</button>}
+      <button className="secondary" disabled={busy || loading || initialError} onClick={() => { setBusy(true); reload().catch(e => setReadError(e.message)).finally(() => setBusy(false)) }}>Refresh accounts</button>
     </div>
     <form onSubmit={e => { e.preventDefault(); void save() }}>
       <h2>{version ? 'Edit connection' : 'New connection'}</h2>
@@ -130,10 +131,10 @@ export function Connections({ api, isAdmin, dedicatedProject, onDirty }: { api: 
           <div className="connection-actions">{actions.map(a => <label key={a}><input type="checkbox" checked={g.actions.includes(a)} onChange={e => grant(i, {actions: e.target.checked ? [...g.actions, a] : g.actions.filter(x => x !== a)})}/>{a} tasks</label>)}</div>
           <label>Resource IDs for this agent<input required value={g.resources.join(', ')} onChange={e => grant(i, {resources: e.target.value.split(',').map(x => x.trim())})}/></label>
           <small>Comma-separated subset of the connection’s allowed resource IDs.</small>
-          <button type="button" onClick={() => setDraft({...draft, grants: draft.grants.filter((_, n) => n !== i)})}>Remove grant {i + 1}</button>
+          <button className="secondary danger" type="button" onClick={() => setDraft({...draft, grants: draft.grants.filter((_, n) => n !== i)})}>Remove grant {i + 1}</button>
         </fieldset>)}
-        <button type="button" disabled={draft.grants.length >= 100} onClick={() => setDraft({...draft, grants: [...draft.grants, {agent: '', actions: ['read'], resources: lines(resourceText)}]})}>Add agent permission</button>
-        <div className="connection-save"><button type="submit">{busy ? 'Saving…' : 'Save settings'}</button></div>
+        <button className="secondary" type="button" disabled={draft.grants.length >= 100} onClick={() => setDraft({...draft, grants: [...draft.grants, {agent: '', actions: ['read'], resources: lines(resourceText)}]})}>Add agent permission</button>
+        <div className="connection-save"><button className="primary" type="submit">{busy ? 'Saving…' : 'Save settings'}</button></div>
       </fieldset>
     </form></div>
   </section>

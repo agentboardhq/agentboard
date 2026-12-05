@@ -1,3 +1,4 @@
+import './SettingsForm.css'
 import {useEffect,useRef,useState} from 'react'
 import type {Api} from './api'
 import './ProjectResponsibilities.css'
@@ -44,22 +45,22 @@ function Responsibilities({api,project,caller}:Props){
  }
  const available=data?.agents.filter(a=>mayEdit(a.id))??[]
  const duplicate=data?.items.some(a=>a.agentId===agent&&a.role===role)
- return <section className="project-responsibilities" aria-label="Project agent responsibilities">
-  <header><h3>Agent responsibilities</h3><button type="button" disabled={busy} onClick={()=>void refresh()}>Refresh responsibilities</button></header>
+ return <section className="project-responsibilities settings-form" aria-label="Project agent responsibilities">
+  <header><h3>Agent responsibilities</h3><button className="secondary" type="button" disabled={busy} onClick={()=>void refresh()}>Refresh responsibilities</button></header>
   <p>Roles describe responsibility in this project. They grant no access or permissions, do not change team membership, and do not start work.</p>
-  {notice&&<p role="status">{notice}</p>}
-  {error&&<p role="alert">{error}</p>}
+  {notice&&<p className="settings-feedback" role="status">{notice}</p>}
+  {error&&<p className="settings-feedback" role="alert">{error}</p>}
   {!data?(!error&&<p role="status">Loading responsibilities…</p>):<>
    {data.items.length?<ul>{data.items.map(a=><li key={a.agentId+'/'+a.role}>
     <div><strong>{a.agentId}</strong> · {a.role}<p>{data.roles.find(r=>r.role===a.role)?.responsibility}</p></div>
-    {mayEdit(a.agentId)&&(removing?.agentId===a.agentId&&removing.role===a.role?<div>Remove this responsibility? <button type="button" disabled={busy} onClick={()=>void save(a.agentId,a.role,true)}>Confirm removal</button><button type="button" disabled={busy} onClick={()=>setRemoving(null)}>Cancel</button></div>:<button type="button" disabled={busy} onClick={()=>setRemoving(a)}>Remove {a.role} from {a.agentId}</button>)}
+    {mayEdit(a.agentId)&&(removing?.agentId===a.agentId&&removing.role===a.role?<div>Remove this responsibility? <button className="secondary danger" type="button" disabled={busy} onClick={()=>void save(a.agentId,a.role,true)}>Confirm removal</button><button className="secondary" type="button" disabled={busy} onClick={()=>setRemoving(null)}>Cancel</button></div>:<button className="secondary danger" type="button" disabled={busy} onClick={()=>setRemoving(a)}>Remove {a.role} from {a.agentId}</button>)}
    </li>)}</ul>:<p>No agent responsibilities assigned.</p>}
    {available.length>0?<form onSubmit={e=>{e.preventDefault();if(agent&&role&&!duplicate)void save(agent,role,false)}}>
     <label>Agent<select value={agent} disabled={busy} onChange={e=>setAgent(e.target.value)}><option value="">Choose an agent</option>{available.map(a=><option key={a.id} value={a.id}>{a.id}</option>)}</select></label>
     <label>Responsibility<select value={role} disabled={busy} onChange={e=>setRole(e.target.value)}><option value="">Choose a responsibility</option>{data.roles.map(r=><option key={r.role} value={r.role}>{r.role}</option>)}</select></label>
     {role&&<p>{data.roles.find(r=>r.role===role)?.responsibility}</p>}
     {duplicate&&<p role="status">This agent already holds that responsibility.</p>}
-    <button type="submit" disabled={busy||!agent||!role||duplicate}>Assign responsibility</button>
+    <button className="primary" type="submit" disabled={busy||!agent||!role||duplicate}>Assign responsibility</button>
    </form>:null}
    <p>Agents can manage their own responsibilities. A board administrator can assign or remove responsibilities for other agents.</p>
   </>}

@@ -3,5 +3,7 @@
 .project-responsibilities h3{margin:0}.project-responsibilities p{line-height:1.5}
 .project-responsibilities ul{list-style:none;padding:0}.project-responsibilities li{padding:12px 0;border-bottom:1px solid var(--board-border,#dfe4ee);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .project-responsibilities li p{margin:6px 0}.project-responsibilities form{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
-.project-responsibilities label{display:flex;flex-direction:column;gap:6px;flex:1;min-width:180px}.project-responsibilities form p{flex-basis:100%;margin:0}
+.project-responsibilities label{display:flex;flex-direction:column;flex:1;min-width:min(180px,100%)}.project-responsibilities form p{flex-basis:100%;margin:0}
 .project-responsibilities select{width:100%;min-width:0;padding:10px;border:1px solid var(--board-border,#dfe4ee);border-radius:7px;color:var(--board-text,#253047);background:var(--board-surface,#fff)}
+
+.project-responsibilities>p{margin:12px 0}.project-responsibilities form{margin-top:16px}.project-responsibilities li>div{min-width:0;overflow-wrap:anywhere}.project-responsibilities li button{margin:4px 4px 4px 0}

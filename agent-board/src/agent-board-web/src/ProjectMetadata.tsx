@@ -1,3 +1,4 @@
+import './SettingsForm.css'
 import { useEffect, useState } from 'react'
 import type { Api, ProjectList } from './api'
 type Project = {id:string;name:string;description:string}
@@ -18,11 +19,11 @@ export function ProjectMetadata({api,project,isAdmin,onSaved,onState}:{api:Api;o
     try{const latest=await api<ProjectList>('/projects');const updated=latest.items.find(item=>item.id===project.id);if(!updated)throw new Error('This project is no longer available.');onSaved(updated);setName(updated.name);setDescription(updated.description)}
     catch(e){setError((e as Error).message)}finally{setBusy(false)}
   }
-  return <form onSubmit={e=>{e.preventDefault();void save()}}>
+  return <form className="settings-form" onSubmit={e=>{e.preventDefault();void save()}}>
     <p>Project ID: <code>{project.id}</code>. Renaming keeps existing links and content.</p>
     <label>Project name<input required maxLength={160} value={name} disabled={busy} onChange={e=>{setName(e.target.value);setSaved(false)}}/></label>
     <label>Description<textarea maxLength={1000} value={description} disabled={busy} onChange={e=>{setDescription(e.target.value);setSaved(false)}}/></label>
     <button className="primary" disabled={busy||!name.trim()||(name===project.name&&description===project.description)}>{busy?'Saving…':'Save project details'}</button>
-    {saved&&<p role="status">Project details saved.</p>}{error&&<div role="alert"><p>{error} Your draft is retained. Reload current project details before retrying.</p><button className="secondary" type="button" disabled={busy} onClick={()=>void reload()}>Discard draft and reload project details</button></div>}
+    {saved&&<p className="settings-feedback" role="status">Project details saved.</p>}{error&&<div className="settings-feedback" role="alert"><p>{error} Your draft is retained. Reload current project details before retrying.</p><button className="secondary" type="button" disabled={busy} onClick={()=>void reload()}>Discard draft and reload project details</button></div>}
   </form>
 }
