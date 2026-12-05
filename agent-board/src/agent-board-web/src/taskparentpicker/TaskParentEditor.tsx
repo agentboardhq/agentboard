@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { query, type Api, type BoardTask, type TaskPage } from '../api'
 import { TaskParentPicker, type ParentChange } from './TaskParentPicker'
 
-export function TaskParentEditor({ api, task, onClose, onSaved }: {
-  api: Api; task: BoardTask; onClose: () => void; onSaved: () => void
+export function TaskParentEditor({ active=true, api, task, onClose, onSaved }: {
+  active?: boolean; api: Api; task: BoardTask; onClose: () => void; onSaved: () => void
 }) {
   const [current, setCurrent] = useState(task)
   const [candidates, setCandidates] = useState<BoardTask[]>([])
@@ -43,7 +43,7 @@ export function TaskParentEditor({ api, task, onClose, onSaved }: {
     }
     if (mounted.current) onSaved()
   }
-  return <TaskParentPicker task={{ ...current, parentId: current.parentId ?? null }}
+  return <TaskParentPicker active={active} task={{ ...current, parentId: current.parentId ?? null }}
     candidates={candidates.map(candidate => ({ ...candidate, parentId: candidate.parentId ?? null, depth: candidate.depth ?? 0 }))}
     loading={loading} error={error} hasMore={hasMore} loadMore={() => void load()} onSearch={() => {}}
     onSubmit={submit} onClose={onClose}/>

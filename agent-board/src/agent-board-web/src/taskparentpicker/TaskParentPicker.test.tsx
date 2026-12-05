@@ -4,6 +4,7 @@ import { TaskParentPicker } from './TaskParentPicker'
 import type { ParentCandidate, TaskParentPickerProps } from './TaskParentPicker'
 
 beforeEach(() => {
+  HTMLDialogElement.prototype.close=function(){this.open=false}
   Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value: function (this: HTMLDialogElement) { this.open = true } })
 })
 afterEach(() => { cleanup(); Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal') })
@@ -172,4 +173,17 @@ test('Save and direct form submission require a nonblank reason', () => {
   fireEvent.change(screen.getByLabelText('Reason'), { target: { value: 'Auditable reason' } })
   expect(button.disabled).toBe(false)
   console.log('Verified: empty and whitespace-only reasons block both Save and direct form submission.')
+})
+
+test('hidden parent dialog releases the modal layer and restores its draft when visible again',()=>{
+ const p=props(),view=render(<TaskParentPicker {...p}/>)
+ choose()
+ fireEvent.change(screen.getByLabelText('Reason'),{target:{value:'Retain this review'}})
+ view.rerender(<TaskParentPicker {...p} active={false}/>)
+ expect(screen.queryByRole('dialog')).toBeNull()
+ view.rerender(<TaskParentPicker {...p} active/>)
+ expect((screen.getByLabelText('Reason') as HTMLTextAreaElement).value).toBe('Retain this review')
+ expect((screen.getByRole('radio',{name:/#9 Task 9/}) as HTMLInputElement).checked).toBe(true)
+ expect(p.onSubmit).not.toHaveBeenCalled()
+ console.log('Verified: hiding the parent picker preserves selection and reason without leaving its modal open.')
 })
