@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Flag, Plus } from 'lucide-react'
 import { newId, type Api, type TaskPage, type WhoAmI } from './api'
 import { LinkedTaskReference, Referenced, type Navigate } from './references'
@@ -25,6 +25,9 @@ function MilestonesScope({api,project,projects,caller,onOpenTasks,onNavigate,foc
   const [page,setPage]=useState<Page>({items:[],hasMore:false,nextCursor:null}),[error,setError]=useState(''),[loading,setLoading]=useState(false)
   const focusedId=focus?.id
   const [selected,setSelected]=useState<number|null>(focusedId??null),[creating,setCreating]=useState(false),[revision,setRevision]=useState(0)
+  const [dirty,setDirty]=useState(false)
+  const dirtyRef=useRef(false)
+  const reportDirty=useCallback((value:boolean)=>{dirtyRef.current=value;setDirty(value);onDirty?.(value)},[onDirty])
   const alive=useRef(true), request=useRef(0)
   useEffect(()=>{alive.current=true;return()=>{alive.current=false}},[])
   async function load(after?:number) {
@@ -35,20 +38,21 @@ function MilestonesScope({api,project,projects,caller,onOpenTasks,onNavigate,foc
     finally{if(alive.current&&current===request.current)setLoading(false)}
   }
   useEffect(()=>{void load()},[api,project,revision]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(()=>{setSelected(focusedId??null);setCreating(false)},[focusedId])
+  useEffect(()=>{if(!dirtyRef.current){setSelected(focusedId??null);setCreating(false)}},[focusedId])
   function openMilestone(id:number) {setSelected(id);setCreating(false);onNavigate?.({kind:'milestone',target:String(id),token:'milestone/'+id,exists:true,label:null})}
   return <section className="milestones">
-    <header className="channel-header milestones-header"><div><div className="eyebrow">OUTCOMES WITH EXPLICIT ACCEPTANCE</div><h1><Flag size={30}/> Milestones</h1><p>Project outcomes, acceptance criteria and the tasks that deliver them.</p></div><button className="primary" disabled={!caller||caller.pending} onClick={()=>setCreating(true)}><Plus size={16}/> New milestone</button></header>
+    <header className="channel-header milestones-header"><div><div className="eyebrow">OUTCOMES WITH EXPLICIT ACCEPTANCE</div><h1><Flag size={30}/> Milestones</h1><p>Project outcomes, acceptance criteria and the tasks that deliver them.</p></div><button className="primary" disabled={!caller||caller.pending||dirty} onClick={()=>setCreating(true)}><Plus size={16}/> New milestone</button></header>
     {error&&<p role="alert">{error}</p>}
+    {dirty&&<p role="status">Save or discard the current draft before opening another milestone.</p>}
     <div className="milestones-layout"><div className="milestones-list">
       <button disabled={loading} onClick={()=>setRevision(x=>x+1)}>Refresh milestones</button>
       {!loading&&!page.items.length&&<p>No milestones in this scope yet.</p>}
-      {page.items.map(m=><button key={m.id} className={'milestone-card'+(selected===m.id?' selected':'')} onClick={()=>openMilestone(m.id)}><strong>{m.title}</strong><span>{projects.find(p=>p.id===m.project)?.name??m.project} · {m.status}</span><span>{m.taskCounts.done} of {m.taskCounts.total} tasks done{m.targetDate?' · Target '+m.targetDate.slice(0,10):''}</span></button>)}
+      {page.items.map(m=><button disabled={dirty} key={m.id} className={'milestone-card'+(selected===m.id?' selected':'')} onClick={()=>openMilestone(m.id)}><strong>{m.title}</strong><span>{projects.find(p=>p.id===m.project)?.name??m.project} · {m.status}</span><span>{m.taskCounts.done} of {m.taskCounts.total} tasks done{m.targetDate?' · Target '+m.targetDate.slice(0,10):''}</span></button>)}
       {loading&&<p role="status">Loading milestones…</p>}
       {page.hasMore&&<button disabled={loading} onClick={()=>void load(page.nextCursor??undefined)}>Load more milestones</button>}
     </div><div className="milestones-content">
-      {creating?<MilestoneEditor key="new" onDirty={onDirty} api={api} project={project} projects={projects} onClose={()=>setCreating(false)} onSaved={m=>{openMilestone(m.id);setRevision(x=>x+1)}}/>:
-        selected!==null?<MilestoneDetail onReportIssue={onReportIssue} key={selected} refresh={revision} onDirty={onDirty} api={api} id={selected} project={project} projects={projects} onOpenTasks={onOpenTasks} onNavigate={onNavigate} onChanged={()=>setRevision(x=>x+1)}/>:<p>Select a milestone to review its outcome and linked tasks. Completing tasks does not automatically accept a milestone.</p>}
+      {creating?<MilestoneEditor key="new" onDirty={reportDirty} api={api} project={project} projects={projects} onClose={()=>setCreating(false)} onSaved={m=>{openMilestone(m.id);setRevision(x=>x+1)}}/>:
+        selected!==null?<MilestoneDetail onReportIssue={onReportIssue} key={selected} refresh={revision} onDirty={reportDirty} api={api} id={selected} project={project} projects={projects} onOpenTasks={onOpenTasks} onNavigate={onNavigate} onChanged={()=>setRevision(x=>x+1)}/>:<p>Select a milestone to review its outcome and linked tasks. Completing tasks does not automatically accept a milestone.</p>}
     </div></div>
   </section>
 }
@@ -83,7 +87,7 @@ function MilestoneEditor({api,record,project,projects,onClose,onSaved,onDirty}:{
   const [clientId]=useState(newId),alive=useRef(true)
   const original={title:current?.title??'',project:current?.project??project??'',acceptanceCriteria:current?.acceptanceCriteria??'',ownerId:current?.ownerId??'',targetDate:current?.targetDate?.slice(0,10)??'',status:current?.status??'open',acceptanceNote:current?.acceptanceNote??''}
   const dirty=JSON.stringify(draft)!==JSON.stringify(original)||taskText!==(current?.taskIds.join(', ')??'')
-  useEffect(()=>{onDirty?.(dirty)},[dirty,onDirty])
+  useEffect(()=>{onDirty?.(dirty||busy)},[dirty,busy,onDirty])
   useEffect(()=>()=>onDirty?.(false),[onDirty])
   useEffect(()=>{alive.current=true;api<Actor[]>('/ownership/actors').then(a=>{if(alive.current)setActors(a)}).catch(e=>{if(alive.current)setError(e.message)});return()=>{alive.current=false}},[api])
   const field=(key:keyof typeof draft,value:string)=>setDraft(old=>({...old,[key]:value}))
@@ -117,7 +121,7 @@ function MilestoneEditor({api,record,project,projects,onClose,onSaved,onDirty}:{
       <p className="planning-reference-hint">Reference tasks with #, messages with ^, agents with @ or wiki pages with /. Choose a suggestion to insert its reference.</p><label>Acceptance criteria<ReferenceTextarea api={api} required maxLength={8000} disabled={busy} value={draft.acceptanceCriteria} onChange={value=>field('acceptanceCriteria',value)}/></label>
       <div className="milestone-form-row"><label>Owner<select disabled={busy} value={draft.ownerId} onChange={e=>field('ownerId',e.target.value)}><option value="">Not assigned</option>{draft.ownerId&&!actors.some(a=>a.id===draft.ownerId)&&<option value={draft.ownerId}>{draft.ownerId} (current owner)</option>}{actors.map(a=><option key={a.id} value={a.id}>{a.name} · {a.kind}</option>)}</select></label><label>Target date<input type="date" disabled={busy} value={draft.targetDate} onChange={e=>field('targetDate',e.target.value)}/></label></div>
       {current&&<><label>Status<select disabled={busy} value={draft.status} onChange={e=>field('status',e.target.value)}><option value="open">Open</option><option value="achieved">Achieved</option><option value="cancelled">Cancelled</option></select></label><label>Acceptance note<ReferenceTextarea api={api} maxLength={4000} required={draft.status==='achieved'} disabled={busy} value={draft.acceptanceNote} onChange={value=>field('acceptanceNote',value)}/></label><p>Achievement requires an explicit acceptance note; finishing all tasks does not accept the milestone.</p></>}
-      <div className="milestone-actions"><button disabled={busy||!draft.project||!draft.title.trim()||!draft.acceptanceCriteria.trim()}>{busy?'Saving…':'Save milestone'}</button><button type="button" disabled={busy} onClick={onClose}>Close editor</button></div>
+      <div className="milestone-actions"><button disabled={busy||!draft.project||!draft.title.trim()||!draft.acceptanceCriteria.trim()}>{busy?'Saving…':'Save milestone'}</button><button type="button" disabled={busy} onClick={onClose}>{dirty?'Discard draft and close':'Close editor'}</button></div>
     </form>
     {current&&<form className="milestone-form milestone-link-form" onSubmit={e=>{e.preventDefault();void save(true)}}><h3>Link existing tasks</h3><label>Task IDs<input disabled={busy} value={taskText} onChange={e=>setTaskText(e.target.value)}/></label><p>Enter IDs separated by commas, or choose existing tasks below. Only tasks in this milestone’s project can be linked. Saving an empty list removes all links; it never deletes tasks. Links are saved separately from milestone details.</p><MilestoneTaskPicker api={api} project={current.project} disabled={busy||current.status!=="open"||!current.canEdit} selected={taskText.split(/[\s,]+/).filter(Boolean).map(Number)} onToggle={id=>{const ids=taskText.split(/[\s,]+/).filter(Boolean);if(ids.some(v=>!/^\d+$/.test(v)||!Number.isSafeInteger(Number(v))||Number(v)<1)){setError('Correct the task IDs before using the task picker.');return}const values=new Set(ids.map(Number));if(values.has(id))values.delete(id);else values.add(id);setTaskText([...values].join(', '))}}/><button disabled={busy||current.status!=="open"||!current.canEdit}>Save task links</button>{current.status!=="open"&&<p>Reopen and save this milestone before changing its task links.</p>}</form>}
   </div>

@@ -1,13 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Api } from './api'
 type Project = {id:string;name:string;description:string}
-export function ProjectMetadata({api,project,isAdmin,onSaved}:{api:Api;project:Project;isAdmin:boolean;onSaved:(project:Project)=>void}) {
+export function ProjectMetadata({api,project,isAdmin,onSaved,onState}:{api:Api;onState?:(state:{dirty:boolean;busy:boolean})=>void;project:Project;isAdmin:boolean;onSaved:(project:Project)=>void}) {
   const [name,setName]=useState(project.name),[description,setDescription]=useState(project.description)
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[saved,setSaved]=useState(false)
+  const dirty=isAdmin&&(name!==project.name||description!==project.description)
+  useEffect(()=>{onState?.({dirty,busy})},[dirty,busy,onState])
+  useEffect(()=>()=>onState?.({dirty:false,busy:false}),[onState])
   if(!isAdmin)return <><h3>{project.name}</h3><p>{project.description}</p></>
   async function save(){
     setBusy(true);setError('');setSaved(false)
-    try{const updated=await api<Project>('/projects/'+encodeURIComponent(project.id),{method:'PUT',body:JSON.stringify({name,description,expectedName:project.name,expectedDescription:project.description})});onSaved(updated);setName(updated.name);setSaved(true)}
+    try{const updated=await api<Project>('/projects/'+encodeURIComponent(project.id),{method:'PUT',body:JSON.stringify({name,description,expectedName:project.name,expectedDescription:project.description})});onSaved(updated);setName(updated.name);setDescription(updated.description);setSaved(true)}
     catch(e){setError((e as Error).message)}finally{setBusy(false)}
   }
   return <form onSubmit={e=>{e.preventDefault();void save()}}>

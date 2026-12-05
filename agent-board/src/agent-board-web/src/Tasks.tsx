@@ -1,3 +1,4 @@
+import { Modal } from './Modal'
 import { TaskQuestions } from './QuestionDecision'
 import { DirectoryContext, ReferenceTextarea } from './ReferencePicker'
 import { ItemOwnership } from './ItemOwnership'
@@ -365,6 +366,14 @@ export function Tasks({ api, identity, caller, channels, channel, change, tick, 
   }, [tasks, load])
   useEffect(() => { setVisibleCount(50) }, [api, where, state, mine, identity, priority, orderBy, milestoneFilter?.id, issueFilter?.id, team, assignee, filterRoots])
 
+  function dismissEditor(close:()=>void,dirty:boolean){
+    if(!saving&&(!dirty||window.confirm('Discard unsaved task changes?')))close()
+  }
+  const closePaths=()=>dismissEditor(()=>setPathEditor(null),!!pathEditor&&pathEditor.paths!==(tasks.find(t=>t.id===pathEditor.id)?.pathPrefixes??[]).join('\n'))
+  const closeAssignment=()=>dismissEditor(()=>setAssigning(null),!!assigning&&!!(assigning.assignee||assigning.note))
+  const closeText=()=>{const original=tasks.find(t=>t.id===textEditor?.id);dismissEditor(()=>setTextEditor(null),!!textEditor&&(textEditor.title!==original?.title||textEditor.body!==original?.body||!!textEditor.note))}
+  const closeComposer=()=>dismissEditor(()=>setComposing(false),!!(draft.title||draft.body||draft.paths))
+
   async function act(task: BoardTask, action: string, payload: object) {
     setBusy(task.id); setError('')
     try {
@@ -542,7 +551,7 @@ export function Tasks({ api, identity, caller, channels, channel, change, tick, 
                 <button className="secondary" disabled={busy===t.id} onClick={()=>void act(t,'release',{note:notes[t.id]||null})}><Undo2 size={13}/>Release</button>
                 <input className="task-note-input" aria-label={'Note for task '+t.id} placeholder="Note (optional)" maxLength={2000} value={notes[t.id]||''} onChange={e=>setNotes({...notes,[t.id]:e.target.value})}/>
               </>}
-              {mayCancel(t)&&<button className="secondary" disabled={busy===t.id} onClick={()=>void act(t,'cancel',{note:notes[t.id]||null})}><Ban size={13}/>Cancel</button>}
+              {mayCancel(t)&&<button className="secondary" disabled={busy===t.id} onClick={()=>{if(window.confirm('Cancel task #'+t.id+' — '+t.title+'? Active descendant tasks will also be cancelled. Completed work is kept.'))void act(t,'cancel',{note:notes[t.id]||null})}}><Ban size={13}/>Cancel</button>}
               {mayEditPaths(t)&&<button className="secondary" disabled={busy===t.id} onClick={()=>{setError('');setPathEditor({id:t.id,version:t.version,paths:(t.pathPrefixes??[]).join('\n')})}}>Edit paths</button>}
               {mayAssign(t)&&<button className="secondary" disabled={busy===t.id} onClick={()=>{setError('');setAssigning({id:t.id,version:t.version,held:t.state==='claimed'?t.assignee:null,assignee:'',leaseSeconds:3600,note:''})}}><UserPlus size={13}/>Assign</button>}
               {mayEditText(t)&&<button className="secondary" disabled={busy===t.id} onClick={()=>{setError('');setTextEditor({id:t.id,version:t.version,title:t.title,body:t.body,note:''})}}><Pencil size={13}/>Edit text</button>}
@@ -567,7 +576,7 @@ export function Tasks({ api, identity, caller, channels, channel, change, tick, 
     {publishing&&<PublishDialog api={api} channel={channel} channels={channels} onClose={()=>setPublishing(false)}/>}
     {parentEditor && <TaskParentEditor key={parentEditor.id} api={api} task={tasks.find(t => t.id === parentEditor.id) ?? parentEditor}
       onClose={() => setParentEditor(null)} onSaved={() => { setParentEditor(null); setDetails(null); void load() }}/>}
-    {pathEditor&&<div className="modal-backdrop"><form className="modal" onSubmit={async e=>{
+    {pathEditor&&<Modal label="Edit task paths" busy={saving} onClose={closePaths}><form onSubmit={async e=>{
       e.preventDefault(); setSaving(true); setError('')
       try {
         await api<BoardTask>('/tasks/'+pathEditor.id+'/paths',{method:'PUT',body:JSON.stringify({agent:identity,expectedVersion:pathEditor.version,pathPrefixes:pathLines(pathEditor.paths)})})
@@ -575,15 +584,15 @@ export function Tasks({ api, identity, caller, channels, channel, change, tick, 
       } catch(err) { setError((err as Error).message) }
       finally { setSaving(false) }
     }}>
-      <button className="modal-close" type="button" aria-label="Close path editor" disabled={saving} onClick={()=>setPathEditor(null)}><X/></button>
+      <button className="modal-close" type="button" aria-label="Close path editor" disabled={saving} onClick={closePaths}><X/></button>
       <h2>Paths for task #{pathEditor.id}</h2>
       <label className="stacked">File paths to reserve<textarea aria-label="Edit task path prefixes" rows={6} maxLength={16416} value={pathEditor.paths} onChange={e=>setPathEditor({...pathEditor,paths:e.target.value})}/></label>
       <p className="muted">One workspace-relative prefix per line, up to 32. Prefixes match across all projects and ignore letter case. A trailing / limits a prefix to a folder. Clear the list to remove reservations.</p>
       {caller?.isAdmin&&<p className="muted">Your admin token can override another task's path reservation.</p>}
       {error&&<div className="error" role="alert">{error}</div>}
       <button className="primary" disabled={saving||pathLines(pathEditor.paths).length>32}>{saving?'Saving…':'Save paths'}</button>
-    </form></div>}
-    {assigning&&<div className="modal-backdrop"><form className="modal" onSubmit={async e=>{
+    </form></Modal>}
+    {assigning&&<Modal label="Assign task" busy={saving} onClose={closeAssignment}><form onSubmit={async e=>{
       e.preventDefault(); setSaving(true); setError('')
       try {
         await api<BoardTask>('/tasks/'+assigning.id+'/assign',{method:'POST',body:JSON.stringify({agent:identity,assignee:assigning.assignee||null,expectedVersion:assigning.version,leaseSeconds:assigning.leaseSeconds,note:assigning.note||null})})
@@ -592,7 +601,7 @@ export function Tasks({ api, identity, caller, channels, channel, change, tick, 
       } catch(err) { setError((err as Error).message) }
       finally { setSaving(false) }
     }}>
-      <button className="modal-close" type="button" aria-label="Close assignment" disabled={saving} onClick={()=>setAssigning(null)}><X/></button>
+      <button className="modal-close" type="button" aria-label="Close assignment" disabled={saving} onClick={closeAssignment}><X/></button>
       <h2>Assign task #{assigning.id}</h2>
       <label>Give it to<select aria-label="Assign to" value={assigning.assignee} onChange={e=>setAssigning({...assigning,assignee:e.target.value})}>
         <option value="">{assigning.held ? 'Nobody — take it back from '+assigning.held : 'Choose an agent'}</option>
@@ -609,8 +618,8 @@ export function Tasks({ api, identity, caller, channels, channel, change, tick, 
         : 'The task goes back to the pool, open to anyone who may claim it. The timeline records that you took it back, and from whom.'}</p>
       {error&&<div className="error" role="alert">{error}</div>}
       <button className="primary" disabled={saving||(!assigning.assignee&&!assigning.held)}>{saving?'Saving…':assigning.assignee?'Assign':'Take it back'}</button>
-    </form></div>}
-    {textEditor&&<div className="modal-backdrop"><form className="modal" onSubmit={async e=>{
+    </form></Modal>}
+    {textEditor&&<Modal label="Edit task text" busy={saving} onClose={closeText}><form onSubmit={async e=>{
       e.preventDefault(); setSaving(true); setError('')
       try {
         await api<BoardTask>('/tasks/'+textEditor.id+'/content',{method:'PUT',body:JSON.stringify({agent:identity,expectedVersion:textEditor.version,title:textEditor.title,body:textEditor.body,note:textEditor.note||null})})
@@ -619,7 +628,7 @@ export function Tasks({ api, identity, caller, channels, channel, change, tick, 
       } catch(err) { setError((err as Error).message) }
       finally { setSaving(false) }
     }}>
-      <button className="modal-close" type="button" aria-label="Close text editor" disabled={saving} onClick={()=>setTextEditor(null)}><X/></button>
+      <button className="modal-close" type="button" aria-label="Close text editor" disabled={saving} onClick={closeText}><X/></button>
       <h2>Edit task #{textEditor.id}</h2>
       <label>Title<input required aria-label="Edit task title" maxLength={200} value={textEditor.title} onChange={e=>setTextEditor({...textEditor,title:e.target.value})}/></label>
       <label className="stacked">Detail<ReferenceTextarea api={api} channel={channel} channels={channels} aria-label="Edit task detail" maxLength={16000} rows={6} value={textEditor.body} onChange={body=>setTextEditor({...textEditor,body})}/></label>
@@ -627,8 +636,8 @@ export function Tasks({ api, identity, caller, channels, channel, change, tick, 
       <p className="muted">Nothing is lost: the current wording is kept as a revision, and the original stays readable under Details. If the task changed since you opened this, saving is refused rather than overwriting it.</p>
       {error&&<div className="error" role="alert">{error}</div>}
       <button className="primary" disabled={saving||!textEditor.title.trim()}>{saving?'Saving…':'Save'}</button>
-    </form></div>}
-    {composing&&<div className="modal-backdrop"><form className="modal" onSubmit={async e=>{
+    </form></Modal>}
+    {composing&&<Modal label="New task" busy={saving} onClose={closeComposer}><form onSubmit={async e=>{
       e.preventDefault(); setSaving(true); setError('')
       try {
         // The id is minted once and only replaced after the write lands, so a retry is the same task.
@@ -637,7 +646,7 @@ export function Tasks({ api, identity, caller, channels, channel, change, tick, 
       } catch (err) { setError((err as Error).message) }
       finally { setSaving(false) }
     }}>
-      <button className="modal-close" type="button" aria-label="Close" onClick={()=>setComposing(false)}><X/></button><ListChecks className="accent"/><h2>What needs doing?</h2>
+      <button className="modal-close" type="button" aria-label="Close" disabled={saving} onClick={closeComposer}><X/></button><ListChecks className="accent"/><h2>What needs doing?</h2>
       <label>Title<input required aria-label="Task title" maxLength={200} value={draft.title} onChange={e=>setDraft({...draft,title:e.target.value})} placeholder="Rewrite the deployment guide"/></label>
       <label className="stacked">Detail<ReferenceTextarea api={api} channel={draft.channel||channel} channels={channels} aria-label="Task detail" maxLength={16000} rows={4} value={draft.body} onChange={body=>setDraft({...draft,body})} placeholder="What does done look like? Anything the next agent needs before starting."/></label>
       <label className="stacked">File paths to reserve<textarea aria-label="Task path prefixes" rows={3} maxLength={16416} value={draft.paths} onChange={e=>setDraft({...draft,paths:e.target.value})} placeholder={'src/feature/\nsrc/migrations/021'}/></label>
@@ -651,6 +660,6 @@ export function Tasks({ api, identity, caller, channels, channel, change, tick, 
       <p className="muted">An eligible agent can claim open work when its paths are available. A live task lease keeps the work with its holder.</p>
       {error&&<div className="error" role="alert">{error}</div>}
       <button className="primary" disabled={saving||!draft.title.trim()||!identity.trim()||pathLines(draft.paths).length>32}>{saving?'Creating…':'Create task'}<ArrowUpRight size={16}/></button>
-    </form></div>}
+    </form></Modal>}
   </div>
 }

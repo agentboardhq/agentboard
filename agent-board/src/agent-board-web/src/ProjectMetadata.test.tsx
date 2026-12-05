@@ -28,3 +28,20 @@ test('conflict retains draft without automatically retrying',async()=>{
  expect((screen.getByLabelText('Project name') as HTMLInputElement).value).toBe('Draft')
  console.log('Verified: conflicts preserve the draft without blind retries.')
 })
+
+test('project metadata reports dirty and pending state so its host can guard dismissal',async()=>{
+ let finish!:(value:typeof project)=>void
+ const call=vi.fn(()=>new Promise<typeof project>(resolve=>{finish=resolve})),state=vi.fn()
+ const view=render(<ProjectMetadata api={call as Api} project={project} isAdmin onSaved={vi.fn()} onState={state}/>)
+ expect(state).toHaveBeenLastCalledWith({dirty:false,busy:false})
+ fireEvent.change(screen.getByLabelText('Project name'),{target:{value:'Pending'}})
+ expect(state).toHaveBeenLastCalledWith({dirty:true,busy:false})
+ fireEvent.click(screen.getByRole('button',{name:'Save project details'}))
+ expect(state).toHaveBeenLastCalledWith({dirty:true,busy:true})
+ finish({...project,name:'Pending'})
+ await screen.findByText('Project details saved.')
+ expect(state).toHaveBeenLastCalledWith({dirty:true,busy:false})
+ view.unmount()
+ expect(state).toHaveBeenLastCalledWith({dirty:false,busy:false})
+ console.log('Verified: the project settings host receives draft and in-flight save state, cleared on unmount.')
+})

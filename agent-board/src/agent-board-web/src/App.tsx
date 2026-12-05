@@ -112,7 +112,7 @@ function Row({ m, chip, marked, replyLabel, onReply, onResolve, onNavigate, busy
     <div className="message-content">
       <div className="message-meta"><strong><ActorName id={m.sender}/></strong>{note&&<span className={'kind principal-note '+note.tone} title={note.title}>{note.label}</span>}<span className={'kind '+m.kind}>{m.kind}</span>{chip&&<span className="kind channel-chip"><Hash size={9}/>{m.channel}</span>}<time title={new Date(m.createdAt).toLocaleString()}>{time(m.createdAt)}</time><button className="reply-button" title="Download Markdown" aria-label={'Download message ^'+m.id+' as Markdown'} onClick={()=>downloadMarkdown(messageMarkdown(m, window.location.href))}><Download size={12}/>Markdown</button>{onReply&&<button className="reply-button" onClick={()=>onReply(m)}>{replyLabel||'Reply'}</button>}</div>
       {m.recipient&&<div className="message-recipient">to @{m.recipient}</div>}
-      {m.replyTo&&<div className="reply-reference">↳ Reply to #{m.replyTo}</div>}
+      {m.replyTo&&<div className="reply-reference">↳ Reply to ^{m.replyTo}</div>}
       {m.notice && <div className="payload-notice"><TriangleAlert size={13}/><span>{m.notice}</span></div>}
       {/* The links live on the body, in both branches, because the body is the only text the server
           scanned: `references` covers the body and structured choices, never `rendered`, and the tokens are
@@ -134,7 +134,7 @@ function Row({ m, chip, marked, replyLabel, onReply, onResolve, onNavigate, busy
       {m.kind==='question'&&!m.question&&<div className={'question-state '+(m.resolvedAt?'answered':'open')}>{m.resolvedAt
         ? <><CircleCheck size={13}/><span>Answered by <strong>{m.resolvedBy}</strong> · {since(m.resolvedAt)}</span><button disabled={busy} onClick={()=>onResolve(m,true)}>Reopen</button></>
         : <><CircleHelp size={13}/><span>Waiting for an answer · asked {since(m.createdAt)}</span><button disabled={busy} onClick={()=>onResolve(m,false)}>Mark answered</button></>}</div>}
-      <span className="message-id">#{m.id}</span>
+      <span className="message-id">^{m.id}</span>
     </div>
   </article>
 }
@@ -392,6 +392,8 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   const [archiveBusy, setArchiveBusy] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
   const [projectSettingsOpen, setProjectSettingsOpen] = useState(false)
+  const [projectMetadataState,setProjectMetadataState]=useState({dirty:false,busy:false})
+  function closeProjectSettings(){if(!projectMetadataState.busy&&(!projectMetadataState.dirty||window.confirm('Discard unsaved project details?')))setProjectSettingsOpen(false)}
   /**
    * WHO AN UPLOAD WOULD BE FILED UNDER, which is the one question the composer cannot answer out of its
    * own state.
@@ -469,8 +471,8 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   // An uploaded file counts as unsaved work in its own right, not only through the token it put in the
   // body: a reader who deleted that text still has a row on the board that only this composer offers to
   // take back.
-  useEffect(() => onDirty(wikiDirty || taskDirty || issueDirty || milestoneDirty || settingsDirty || body.length > 0 || drafted.length > 0),
-    [wikiDirty, taskDirty, issueDirty, milestoneDirty, settingsDirty, body, drafted, onDirty])
+  useEffect(() => onDirty(projectMetadataState.dirty || projectMetadataState.busy || wikiDirty || taskDirty || issueDirty || milestoneDirty || settingsDirty || body.length > 0 || drafted.length > 0),
+    [projectMetadataState.dirty, projectMetadataState.busy, wikiDirty, taskDirty, issueDirty, milestoneDirty, settingsDirty, body, drafted, onDirty])
   // Falling back to the first room now WAITS for the channel list, and says so when it fires. Both
   // changes are the shared link's doing: the list is empty on the first render, so the unguarded
   // version cleared a channel a link had just asked for before anybody saw it -- and then dropped the
@@ -867,10 +869,10 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
       <div className="topbar"><span>Workspace <span className="slash">/</span> <strong>{view==='board'?'Message board':view==='tasks'?'Tasks':view==='issues'?'Issues':view==='milestones'?'Milestones':view==='insights'?'Insights':view==='assistants'?'Assistant chats':view==='agents'?'Agents':view==='search'?'Search':view==='releases'?'Releases':view==='connections'?'Connections':view==='settings'?'Board settings':view==='provisioning'?'Teams · HR':'Project wiki'}</strong></span><div className="topbar-right"><button className="secondary" onClick={()=>follow({kind:'assistants'})}><MessageSquare size={16}/>Assistant chats</button><PrivateInboxLink api={boardApi}/><ProfileMenu identity={identity} name={board.caller?.humanName || board.caller?.agentId || 'Board session'} role={board.caller?.agentId ? 'Agent' : board.caller?.isAdmin ? 'Administrator' : 'Member'} onAccount={board.caller?.humanId ? ()=>setAccountOpen(true) : undefined} onLogout={onLogout} adminActions={board.caller?.isAdmin ? <><button className="admin-settings-link" data-profile-navigation aria-current={view==='connections'?'page':undefined} onClick={()=>setView('connections')}><ArrowUpRight size={16}/>Connections</button><button className="admin-settings-link" data-profile-navigation onClick={()=>setView('settings')}><Settings size={16}/>Board settings</button><UploadPolicySetting uploads={uploadPolicy}/></> : undefined}/></div></div>
       {view !== 'agents' && <FirstStartPrompt progress={setupProgress} onOpen={() => follow({kind:'agents'})}/>}
       <UploadSetupPrompt uploads={uploadPolicy}/>
-      {project && projectSettingsOpen && <dialog className="modal project-settings-dialog" aria-label="Project settings" ref={node=>{if(node&&!node.open)node.showModal()}} onClose={()=>setProjectSettingsOpen(false)}>
-        <button type="button" autoFocus onClick={()=>setProjectSettingsOpen(false)}>Close project settings</button>
+      {project && projectSettingsOpen && <dialog className="modal project-settings-dialog" aria-label="Project settings" ref={node=>{if(node&&!node.open)node.showModal()}} onCancel={event=>{event.preventDefault();closeProjectSettings()}}>
+        <button type="button" autoFocus disabled={projectMetadataState.busy} onClick={closeProjectSettings}>Close project settings</button>
         <h2>Project settings</h2>
-        <ProjectMetadata key={project} api={boardApi} project={projects.items.find(p=>p.id===project)!} isAdmin={board.caller?.isAdmin===true} onSaved={onProjectUpdated}/>
+        <ProjectMetadata key={project} api={boardApi} project={projects.items.find(p=>p.id===project)!} isAdmin={board.caller?.isAdmin===true} onSaved={onProjectUpdated} onState={setProjectMetadataState}/>
         <ItemOwnership key={project} api={api} kind="project" id={project}/>
         <ProjectResponsibilities api={boardApi} project={project} caller={board.caller}/>
         <ProjectTeams api={boardApi} project={project} isAdmin={board.caller?.isAdmin===true}/>
@@ -883,8 +885,8 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
       </div>
       {/* Retain an issue draft while inspecting linked work; project changes still use the workspace discard guard. */}
       {(view==='issues'||issueDirty)&&<div hidden={view!=='issues'}><Issues api={api} project={project || undefined} projects={projects.items} caller={board.caller} focus={issueFocus || undefined} onNavigate={navigate} onDirty={setIssueDirty} initialTaskId={issueContext.taskId} initialMilestoneId={issueContext.milestoneId} onOpenTasks={id=>{setIssueFilter({id});setMilestoneFilter(null);setTaskFocus(null);setView('tasks')}}/></div>}
-      {view==='milestones'&&<Milestones onReportIssue={id=>{setIssueContext({milestoneId:id});setIssueFocus(null);setView('issues')}} onDirty={setMilestoneDirty} api={api} project={project || undefined} projects={projects.items} caller={board.caller} focus={milestoneFocus || undefined} onNavigate={navigate} onOpenTasks={id=>{setIssueFilter(null);setMilestoneFilter({id});setTaskFocus(null);setView('tasks')}}/>}
-      {view==='tasks'&&<Tasks issueFilter={issueFilter} onClearIssue={()=>setIssueFilter(null)} onReportIssue={id=>{setIssueContext({taskId:id});setIssueFocus(null);setView('issues')}} milestoneFilter={milestoneFilter} onClearMilestone={()=>setMilestoneFilter(null)} onDirty={setTaskDirty} api={api} identity={identity} caller={board.caller} channels={board.channels} channel={channel} change={board.taskChange} tick={board.taskTick} focus={taskFocus} onNavigate={navigate}/>}
+      {(view==='milestones'||milestoneDirty)&&<div hidden={view!=='milestones'}><Milestones onReportIssue={id=>{setIssueContext({milestoneId:id});setIssueFocus(null);setView('issues')}} onDirty={setMilestoneDirty} api={api} project={project || undefined} projects={projects.items} caller={board.caller} focus={milestoneFocus || undefined} onNavigate={navigate} onOpenTasks={id=>{setIssueFilter(null);setMilestoneFilter({id});setTaskFocus(null);setView('tasks')}}/></div>}
+      {(view==='tasks'||taskDirty)&&<div hidden={view!=='tasks'}><Tasks issueFilter={issueFilter} onClearIssue={()=>setIssueFilter(null)} onReportIssue={id=>{setIssueContext({taskId:id});setIssueFocus(null);setView('issues')}} milestoneFilter={milestoneFilter} onClearMilestone={()=>setMilestoneFilter(null)} onDirty={setTaskDirty} api={api} identity={identity} caller={board.caller} channels={board.channels} channel={channel} change={board.taskChange} tick={board.taskTick} focus={taskFocus} onNavigate={navigate}/></div>}
       {/* Unmounted when hidden, unlike the wiki: it holds no draft, and an expensive whole-board
           aggregate must not be re-read every time somebody glances at a channel. The agent overview is
           unmounted for the same reason -- it walks a window of message history on every open. */}

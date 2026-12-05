@@ -93,6 +93,9 @@ vi.mock('./api', async importOriginal => {
       references: [{ kind: 'file', token: '!file-9c1a4b0e77d2', target: 'file-9c1a4b0e77d2', exists: true,
         label: 'digest-render.png' }] })]
   const answer = (path: string): unknown => {
+    if (/^\/projects\/[^/]+\/roles/.test(path)) return {items:[]}
+    if (/^\/projects\/[^/]+\/teams/.test(path)) return {version:0,teamIds:[]}
+    if (path==='/roles') return {roles:[]}
     if (path.startsWith('/projects')) return { items: [{ id: 'agentboard', name: 'AgentBoard', description: '' },
       { id: 'demo-project', name: 'demo-project', description: '' }], visibility: 'all', notice: '', projectMode: {mode: dedicatedProject ? 'single' : 'multi', project: dedicatedProject, version:0, notice:''} } satisfies ProjectList
     if (path.startsWith('/instructions/effective')) return {shared:{scope:'board',version:2,markdown:'Shared test rules'},agent:null,markdown:'Shared test rules',notice:'Behavior, not permission',reviewNotice:'Review explicitly',needsReview:false,adoptions:[]}
@@ -133,6 +136,8 @@ vi.mock('./api', async importOriginal => {
         scope: { project: 'agentboard', visibility: 'shared', excludedMatches: questions ? excludedQuestions : 0 },
       } satisfies MessagePage
     }
+    if (path.startsWith('/milestones')) return {items:[],hasMore:false,nextCursor:null}
+    if (path.startsWith('/ownership/actors')) return []
     if (path.startsWith('/issues')) {
       const issue={id:7,project:'agentboard',title:'Export failure',description:'Report retained independently of task execution',status:'reported',severity:'high',version:1,canEdit:false,taskIds:[26],milestoneIds:[]}
       return path.startsWith('/issues/7')?{issue,events:[],historyLimit:100}:{items:[issue],hasMore:false,nextCursor:7}
@@ -200,6 +205,8 @@ vi.mock('./api', async importOriginal => {
 const token = 'f'.repeat(64)
 
 beforeEach(() => {
+  HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')}; HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')}
+
   archivedChannel = false
   humanCaller = null
   dedicatedProject = null
@@ -1028,4 +1035,43 @@ test('header shortcut opens assistant chats instead of the obsolete worker statu
     expect(parseRoute(location.hash)?.kind).toBe('assistants')
     console.log('Verified: the header opens a shareable assistant-chat route without legacy host-status reports.')
   } finally { vi.unstubAllGlobals() }
+})
+
+test('task creation drafts survive a visit to another workspace section',async()=>{
+ await open('#tasks?in=agentboard')
+ fireEvent.click(await screen.findByRole('button',{name:'New task'}))
+ fireEvent.change(screen.getByLabelText('Task title'),{target:{value:'Keep my task draft'}})
+ fireEvent.click(screen.getByRole('button',{name:'Agents'}))
+ await screen.findByRole('heading',{name:'Agents'})
+ fireEvent.click(within(document.querySelector('aside')!).getByRole('button',{name:/^Tasks/}))
+ expect((screen.getByLabelText('Task title') as HTMLInputElement).value).toBe('Keep my task draft')
+ console.log('Verified: section navigation preserves a task creation draft.')
+})
+
+test('milestone creation survives section navigation and returning to the list route',async()=>{
+ await open('#milestones?in=agentboard')
+ fireEvent.click(await screen.findByRole('button',{name:'New milestone'}))
+ fireEvent.change(screen.getByLabelText('Title'),{target:{value:'Retained milestone'}})
+ fireEvent.click(screen.getByRole('button',{name:'Agents'}))
+ await screen.findByRole('heading',{name:'Agents'})
+ fireEvent.click(within(document.querySelector('aside')!).getByRole('button',{name:'Milestones'}))
+ expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Retained milestone')
+ console.log('Verified: milestone drafts survive section navigation and the list route.')
+})
+test('project settings dismissal keeps an unsaved draft unless discard is confirmed',async()=>{
+ const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
+ await open('#tasks?in=agentboard')
+ await screen.findByText('Task 26')
+ fireEvent.click(await screen.findByRole('button',{name:'Project settings'}))
+ fireEvent.change(await screen.findByLabelText('Project name'),{target:{value:'Unfinished rename'}})
+ fireEvent.click(screen.getByRole('button',{name:'Close project settings'}))
+ expect((screen.getByLabelText('Project name') as HTMLInputElement).value).toBe('Unfinished rename')
+ fireEvent(screen.getByRole('dialog',{name:'Project settings'}),new Event('cancel',{cancelable:true}))
+ expect(confirm).toHaveBeenCalledTimes(2)
+ expect(screen.getByRole('dialog',{name:'Project settings'})).toBeTruthy()
+ confirm.mockReturnValue(true)
+ fireEvent.click(screen.getByRole('button',{name:'Close project settings'}))
+ expect(screen.queryByRole('dialog',{name:'Project settings'})).toBeNull()
+ confirm.mockRestore()
+ console.log('Verified: Close and Escape protect project metadata until explicit discard.')
 })
