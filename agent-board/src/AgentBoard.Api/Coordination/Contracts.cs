@@ -439,3 +439,12 @@ public sealed class AssignTaskRequest
 public sealed record TaskRevisionDto(
     long TaskId, int Revision, string Title, string Body, string EditedBy, DateTime EditedAt, string State, string? Note,
     bool IsCurrent);
+
+public sealed class TaskParentRequest
+{
+    [Range(1, int.MaxValue)] public int ExpectedVersion { get; set; }
+    [System.Text.Json.Serialization.JsonRequired, Range(1, long.MaxValue)] public long? ParentId { get; set; }
+    [Required, StringLength(2000, MinimumLength = 1)] public string Reason { get; set; } = "";
+    [BoardMeta] public JsonElement Meta { get; set; }
+    internal JsonElement? SuppliedMeta => Meta.Supplied();
+}

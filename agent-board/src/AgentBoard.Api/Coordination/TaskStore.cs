@@ -347,6 +347,7 @@ public sealed partial class TaskStore(NpgsqlDataSource db, IHttpContextAccessor 
         // commit, and throws to refuse -- the transaction is then disposed with nothing written.
         if (workGiverGate is not null) await workGiverGate(connection, transaction, ct);
         await LockPathsAsync(connection, transaction, ct);
+        await LockHierarchyAsync(connection, transaction, ct);
         await using var gate = new NpgsqlCommand("SELECT pg_advisory_xact_lock(826403)", connection, transaction);
         await gate.ExecuteNonQueryAsync(ct);
         await using var previous = new NpgsqlCommand($"SELECT {Columns()} FROM tasks t WHERE t.created_by=$1 AND t.client_task_id=$2", connection, transaction);
@@ -356,7 +357,7 @@ public sealed partial class TaskStore(NpgsqlDataSource db, IHttpContextAccessor 
         {
             // Assignee is not compared: the task may legitimately have been claimed since the first create.
             // The team is, because nothing ever rewrites it, so a differing one is a different request. The
-            // parent is for the same reason; delegation is not, because a claim or a release rewrites it.
+            // original parent is checked separately; delegation changes on claim/release.
             // notBefore and dueAt join the compared set: no route rewrites either, so a retry naming a
             // different one is a different plan. blockedBy deliberately does not, because dependencies
             // *are* mutable -- comparing them would turn an ordinary retry into a 409 the moment somebody
@@ -369,9 +370,14 @@ public sealed partial class TaskStore(NpgsqlDataSource db, IHttpContextAccessor 
             // failure than storing the first attempt's. First write wins; the retry reads it back.
             if (existing.Channel != input.Channel || existing.Title != input.Title.Trim()
                 || existing.Body != input.Body.Trim() || existing.AssigneeTeam != assigneeTeam
-                || existing.ParentId != input.ParentId
                 || existing.NotBefore != input.NotBeforeUtc || existing.DueAt != input.DueAtUtc)
                 throw new CoordinationConflictException("This clientTaskId was already used with different content.");
+            // The immutable creation parent preserves retries after a legitimate hierarchy move.
+            await using var original = new NpgsqlCommand("SELECT creation_parent_id IS NOT DISTINCT FROM $2 FROM tasks WHERE id=$1", connection, transaction);
+            original.Parameters.AddWithValue(existing.Id);
+            original.Parameters.Add(new() { NpgsqlDbType = NpgsqlDbType.Bigint, Value = (object?)input.ParentId ?? DBNull.Value });
+            if (await original.ExecuteScalarAsync(ct) is not true)
+                throw new CoordinationConflictException("This clientTaskId was already used with a different parent.");
             return (existing, false);
         }
         // The foreign key proves the team exists, not that it is still running. Archiving says the
@@ -393,11 +399,11 @@ public sealed partial class TaskStore(NpgsqlDataSource db, IHttpContextAccessor 
         await using var cmd = new NpgsqlCommand($"""
             WITH created AS (
                 INSERT INTO tasks(channel,title,body,created_by,client_task_id,assignee,assignee_team,state,
-                    lease_expires_at,parent_id,delegation,depth,not_before,due_at,meta,path_prefixes,priority,created_at,updated_at)
+                    lease_expires_at,parent_id,delegation,depth,not_before,due_at,meta,path_prefixes,priority,created_at,updated_at,creation_parent_id)
                 VALUES ($1,$2,$3,$4,$5,$6,$7,
                     CASE WHEN $6::text IS NULL THEN 'open' ELSE 'claimed' END,
                     CASE WHEN $6::text IS NULL THEN NULL ELSE statement_timestamp() + ($8::int * interval '1 second') END,
-                    $9,$10,$11,$12,$13,$14,$15,$16,statement_timestamp(),statement_timestamp())
+                    $9,$10,$11,$12,$13,$14,$15,$16,statement_timestamp(),statement_timestamp(),$9)
                 RETURNING {Raw}
             ),
             -- The 'created' event carries no meta of its own: the creation's provenance is the task's
@@ -445,9 +451,8 @@ public sealed partial class TaskStore(NpgsqlDataSource db, IHttpContextAccessor 
     /// <summary>
     /// Validates the parent and returns the child's depth. FOR UPDATE, because these checks are only worth
     /// making if the parent cannot finish between the check and the insert: a concurrent complete or cancel
-    /// of the parent blocks here until this transaction commits, and then sees the new child. The opposite
-    /// order still leaks - a cancel already in flight computed its cascade from its own snapshot - which is
-    /// why <see cref="ClaimAsync"/> re-tests the parent in its own predicate rather than trusting this.
+    /// of the parent cannot pass this transaction. The hierarchy advisory lock also serializes the
+    /// snapshots used by cancellation and movement; row locks alone do not refresh a waiting cascade.
     /// </summary>
     private static async Task<short> ParentDepthAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
         long parentId, string delegation, string? assignee, string creator, bool isAdmin, CancellationToken ct)
@@ -828,6 +833,7 @@ public sealed partial class TaskStore(NpgsqlDataSource db, IHttpContextAccessor 
         // Keep the transition and its event in the same transaction as the session decision.
         await using var connection = await db.OpenConnectionAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);
+        await LockHierarchyAsync(connection, transaction, ct);
         await using var cmd = new NpgsqlCommand(sql, connection, transaction);
         cmd.Parameters.AddWithValue(id);
         cmd.Parameters.AddWithValue(agent);
@@ -848,8 +854,8 @@ public sealed partial class TaskStore(NpgsqlDataSource db, IHttpContextAccessor 
     /// Cancel cascades where completion refuses to. Abandoning a decomposition abandons its pieces, and
     /// leaving them behind would strand work under a parent that can never be claimed again. The whole
     /// subtree goes, not just the direct children, so a cancelled middle layer cannot leave grandchildren
-    /// hanging off it; the recursion terminates because parent_id is never rewritten, so a row can only
-    /// ever point at an older row. <c>subtree</c> is computed from this statement's snapshot and the
+    /// hanging off it. Audited moves and creation preserve an acyclic tree under the hierarchy lock.
+    /// <c>subtree</c> is computed after that lock and the
     /// cascade is gated on <c>EXISTS (SELECT 1 FROM updated)</c>, so a refused cancel closes nothing. Each
     /// child gets its own 'cancelled' event naming the parent, because "why did my subtask vanish" has to
     /// be answerable from the log alone. The returned openChildren is 0 by construction: the cascade in
@@ -862,6 +868,7 @@ public sealed partial class TaskStore(NpgsqlDataSource db, IHttpContextAccessor 
         // were written: one statement, as before, and nothing else joins it.
         await using var connection = await db.OpenConnectionAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);
+        await LockHierarchyAsync(connection, transaction, ct);
         await using var cmd = new NpgsqlCommand($"""
             WITH RECURSIVE subtree AS (
                 SELECT id FROM tasks WHERE parent_id=$1

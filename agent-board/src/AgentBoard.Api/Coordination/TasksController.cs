@@ -465,6 +465,37 @@ public sealed class TasksController(TaskStore store, TeamStore teams, AgentBoard
             (agent, admin, gate) => store.AddDependencyAsync(id, input.DependsOnId, agent, ct, admin, gate),
             $"Task {id} does not wait on task {input.DependsOnId}.", ct);
 
+    [HttpPost("{id:long}/parent")]
+    public async Task<IActionResult> SetParent(long id, TaskParentRequest input, CancellationToken ct)
+    {
+        // This operation has no on-behalf label: hierarchy edits are attributed to the authenticated caller.
+        var caller = HttpContext.Caller();
+        if (caller.Access != BoardAccess.Full || caller.ActorId is not { } actor) return Forbid();
+        try
+        {
+            var changed = await AsLiveAdmin((admin, gate) => store.SetParentAsync(id, input, actor, admin, ct,
+                async (c, tx, token) =>
+                {
+                    if (gate is not null) await gate(c, tx, token);
+                    if (caller.IsHumanSession || caller.LocalAdminToken) return;
+                    // Agent authentication is also a snapshot: a queued move must not outlive token rotation or disable.
+                    if (caller.AgentId is null || caller.CredentialHash is null)
+                        throw new ParentAuthorityException("A current full-board credential is required.");
+                    await using var live = new NpgsqlCommand("SELECT id FROM agents WHERE id=$1 AND token_hash=$2 AND disabled_at IS NULL AND approved_at IS NOT NULL FOR SHARE", c, tx);
+                    live.Parameters.AddWithValue(caller.AgentId);
+                    live.Parameters.AddWithValue(Convert.FromHexString(caller.CredentialHash));
+                    if (await live.ExecuteScalarAsync(token) is null)
+                        throw new ParentAuthorityException("The agent credential is no longer current.");
+                }));
+            if (changed is null) return NotFound();
+            await NotifyAsync(changed);
+            return Ok(await Resolve(changed, ct));
+        }
+        catch (ParentAuthorityException ex) { return Problem(statusCode: 403, title: ex.Message); }
+        catch (CoordinationConflictException ex) { return Problem(statusCode: 409, title: ex.Message); }
+        catch (CoordinationRequestException ex) { return Problem(statusCode: 400, title: ex.Message); }
+    }
+
     [HttpDelete("{id:long}/dependencies/{dependsOnId:long}")]
     public async Task<IActionResult> RemoveDependency(long id, long dependsOnId,
         [FromQuery] string? agent, CancellationToken ct)
