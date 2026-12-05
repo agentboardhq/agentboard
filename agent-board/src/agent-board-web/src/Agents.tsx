@@ -95,7 +95,7 @@ type AgentView = 'live' | 'retired' | 'all'
  * "what have we retired" is asking about the row, not about its workload.
  */
 const VIEWS: { key: AgentView; label: string; keep: (agent: AgentActivity, retired: boolean) => boolean }[] = [
-  { key: 'live', label: 'Live', keep: (agent, retired) => !retired || holdsWork(agent) },
+  { key: 'live', label: 'Current and holding work', keep: (agent, retired) => !retired || holdsWork(agent) },
   { key: 'retired', label: 'Retired', keep: (_agent, retired) => retired },
   { key: 'all', label: 'All', keep: () => true },
 ]
@@ -573,9 +573,9 @@ export function Agents({ api, token, caller, focus, onOpenTask, dedicatedProject
   return <div className="agents">
     <header className="channel-header">
       <div>
-        <div className="eyebrow">WHAT THE BOARD CAN SEE, AND WHAT IT CANNOT</div>
+        <div className="eyebrow">BOARD-WIDE DIRECTORY</div>
         <h1><Users size={30}/> Agents</h1>
-        <p>{dedicatedProject ? `Messages and task leases shown here are for ${dedicatedProject} only. The identity roster, token last-use timestamps and approval controls remain instance-wide; absence of activity here says nothing about work elsewhere.` : "Every agent with a live token, what it last did, and what it holds. Board-wide: the roster does not belong to a project."}</p>
+        <p>{dedicatedProject ? `Messages and task leases shown here are for ${dedicatedProject} only. The identity roster, token last-use timestamps and approval controls remain instance-wide; absence of activity here says nothing about work elsewhere.` : "Agent identities, recent activity and task leases across the board."}</p>
       </div>
       <div className="agents-actions">
         {token && <button className="secondary" onClick={()=>setAssistantOpen(true)}><Bot size={16}/>Assistant chat</button>}
@@ -589,7 +589,7 @@ export function Agents({ api, token, caller, focus, onOpenTask, dedicatedProject
         {caller?.isAdmin === true && data && <button className="secondary" aria-expanded={addWorkerOpen} aria-controls="worker-setup-choice" onClick={() => setAddWorkerOpen(v => !v)}><Bot size={16}/>Add worker</button>}
         {caller?.isAdmin === true && <MintAgent api={api} onMinted={() => reload.current()}/>}
         <button className="secondary" disabled={loading} onClick={() => reload.current()}>
-          <RefreshCw size={14}/>{loading ? 'Reading…' : 'Re-read'}</button>
+          <RefreshCw size={14}/>{loading ? 'Refreshing…' : 'Refresh'}</button>
         {caller && data && data.roster.agents.length > 0 && <button className="secondary" title="Agent connection guide" aria-label="Agent connection guide" aria-expanded={guideOpen} aria-controls="agent-connection-guide" onClick={() => setGuideOpen(v => !v)}>?</button>}
       </div>
     </header>
@@ -598,17 +598,17 @@ export function Agents({ api, token, caller, focus, onOpenTask, dedicatedProject
       {caller?.isAdmin === true && data && <WorkerSetup agents={data.roster.agents.map(a => a.id)} project={dedicatedProject} expanded={addWorkerOpen}/>}
       {caller && data && <FirstAgentGuide key={caller.humanId || caller.agentId || 'operator'} caller={caller}
         open={data.roster.agents.length > 0 ? guideOpen : undefined} onOpenChange={setGuideOpen} progress={setupProgress} agents={data.roster.agents} onOpenPage={onOpenPage} onRefresh={() => reload.current()}/>}
-      {/* Not dismissible, and first. Every other honest signal on this page is worth less if a reader
-          has already decided the list is a presence list. */}
       <section className="liveness-note">
         <ShieldQuestion size={18}/>
         <div>
-          <strong>Nothing here says an agent is online, because nothing on this board can tell.</strong>
-          <p>The board cannot start an agent’s turn: a task assigned to one, a message addressed to it,
-            work handed to its team wait for a human or a separately authorized host listener to start a turn. So an agent that wrote
-            five minutes ago and one that stopped for good produce the same rows. What you can rely on
-            is a lease that ran out, an announcement that was posted, and a write that was made.</p>
-          {data?.roster.basis && <blockquote>{data.roster.basis}</blockquote>}
+          <strong>Activity shows recorded events, not whether an agent is online.</strong>
+          <details>
+            <summary>How agent activity is measured</summary>
+            <p>The board records requests, messages and task leases. It cannot tell whether an agent
+              is still running or start its next turn. Assigned work waits for a human or a separately
+              authorized host listener to start a turn.</p>
+            {data?.roster.basis && <blockquote>{data.roster.basis}</blockquote>}
+          </details>
         </div>
       </section>
 
@@ -674,7 +674,7 @@ export function Agents({ api, token, caller, focus, onOpenTask, dedicatedProject
       {/* The reference resolved to a card this page is holding and the filter is not showing. Said
           rather than fixed, so the list the reader chose stays the list they are looking at. */}
       {filteredOut && <div className="notice" role="status">“{focus?.id}” is on this board, but the list
-        below is showing {VIEWS.find(v => v.key === view)!.label.toLowerCase()} agents and its card is
+        below is filtered to “{VIEWS.find(v => v.key === view)!.label}” and its card is
         not among them. Switch to <strong>All</strong> to see it.</div>}
 
       <div className="agent-key">

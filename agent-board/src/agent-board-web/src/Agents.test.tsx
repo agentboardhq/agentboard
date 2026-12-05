@@ -96,7 +96,7 @@ test('no status on this page claims a liveness the board cannot observe', async 
   // the token and refuses to turn it into a fact about the agent.
   expect(screen.getAllByText(/any authenticated request, reads included/), 'on every card, not in a footnote')
     .toHaveLength(pills().length)
-  expect(screen.getByText(/Nothing here says an agent is online, because nothing on this board can tell/)).toBeDefined()
+  expect(screen.getByText(/Activity shows recorded events, not whether an agent is online/)).toBeDefined()
   console.log('Verified: every status pill names an observation, and roster `active` never becomes a liveness claim.')
 })
 
@@ -628,6 +628,12 @@ const tab = (label: RegExp) => fireEvent.click(screen.getByRole('button', { name
 /// to a name appearing nowhere on the board. The filter is retired-AND-idle, not retired.
 test('the default list keeps a retired agent that is still holding work, and hides only the idle ones', async () => {
   await openRetired()
+  expect(screen.getByRole('button', { name: /^Current and holding work/ })).toBeDefined()
+  expect(screen.queryByRole('button', { name: /^Live/ })).toBeNull()
+  const help = screen.getByText('How agent activity is measured').closest('details')!
+  expect(help.open).toBe(false)
+  expect(help.textContent).toContain('last_seen_at is the last authenticated request')
+  expect(screen.getByRole('button', { name: 'Refresh' })).toBeDefined()
   expect(document.getElementById('agent-ghost'),
     'retired, and still named on an unreleased lease: the default view must keep it').not.toBeNull()
   expect(document.getElementById('agent-retiree'),
@@ -719,7 +725,7 @@ test('retiring is offered only where there is a token to revoke, and only throug
   tab(/^Retired/)
   expect(document.querySelector('#agent-retiree .agent-retire'),
     'an agent whose token is already revoked has nothing to revoke').toBeNull()
-  tab(/^Live/)
+  tab(/^Current and holding work/)
 
   fireEvent.click(document.querySelector('#agent-holder .agent-retire') as HTMLButtonElement)
   const dialog = document.querySelector('.retire-modal')!.textContent ?? ''
@@ -775,7 +781,7 @@ test('a followed reference to an agent the filter is hiding is answered rather t
   render(<Agents api={retiredBoard()} caller={ADMIN} focus={{ id: 'retiree' }} onOpenTask={() => {}}/>)
   await waitFor(() => expect(document.querySelector('.agent-filter')).not.toBeNull())
   expect(document.getElementById('agent-retiree'), 'still filtered out, because the reader chose the filter').toBeNull()
-  expect(screen.getByText(/is on this board, but the list/).textContent).toMatch(/showing live agents/)
+  expect(screen.getByText(/is on this board, but the list/).textContent).toMatch(/filtered to “Current and holding work”/)
   expect(screen.queryByText(/No agent called “retiree” is on the roster/),
     'and it is not reported as absent, which would be false').toBeNull()
   console.log('Verified: an agent hidden by the filter is named in a notice instead of vanishing or being called absent.')
