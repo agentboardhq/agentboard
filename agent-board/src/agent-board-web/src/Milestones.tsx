@@ -85,6 +85,7 @@ function MilestoneEditor({api,record,project,projects,onClose,onSaved,onDirty}:{
   const [draft,setDraft]=useState({title:record?.title??'',project:record?.project??project??'',acceptanceCriteria:record?.acceptanceCriteria??'',ownerId:record?.ownerId??'',targetDate:record?.targetDate?.slice(0,10)??'',status:record?.status??'open',acceptanceNote:record?.acceptanceNote??''})
   const [taskText,setTaskText]=useState(record?.taskIds.join(', ')??''),[actors,setActors]=useState<Actor[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState(false),[current,setCurrent]=useState(record)
   const [clientId]=useState(newId),alive=useRef(true)
+  const [detailsSaved,setDetailsSaved]=useState(false)
   const original={title:current?.title??'',project:current?.project??project??'',acceptanceCriteria:current?.acceptanceCriteria??'',ownerId:current?.ownerId??'',targetDate:current?.targetDate?.slice(0,10)??'',status:current?.status??'open',acceptanceNote:current?.acceptanceNote??''}
   const dirty=JSON.stringify(draft)!==JSON.stringify(original)||taskText!==(current?.taskIds.join(', ')??'')
   useEffect(()=>{onDirty?.(dirty||busy)},[dirty,busy,onDirty])
@@ -111,10 +112,15 @@ function MilestoneEditor({api,record,project,projects,onClose,onSaved,onDirty}:{
         const body={title:draft.title,acceptanceCriteria:draft.acceptanceCriteria,ownerId:draft.ownerId||null,targetDate:draft.targetDate||null,...(current?{expectedVersion:current.version,status:draft.status,acceptanceNote:draft.acceptanceNote||null}:{clientMilestoneId:clientId,project:draft.project})}
         next=await api<Milestone>('/milestones'+(current?'/'+current.id:''),{method:current?'PUT':'POST',body:JSON.stringify(body)})
       }
-      if(alive.current){if(links){setCurrent(next);setTaskText(next.taskIds.join(', '))}else onSaved(next)}
+      if(alive.current){
+        if(links){setCurrent(next);setTaskText(next.taskIds.join(', '))}
+        // Details and task membership are separate writes; closing here would silently drop the latter.
+        else if(current&&taskText!==current.taskIds.join(', ')){setCurrent(next);setDetailsSaved(true)}
+        else onSaved(next)
+      }
     }catch(e){if(alive.current)setError((e as Error).message)}finally{if(alive.current)setBusy(false)}
   }
-  return <div><h2>{current?'Edit milestone':'New milestone'}</h2>{error&&<div role="alert"><p>{error}</p><p>Your input is retained. Review the error before retrying.{current?' Reloading discards unsaved edits and fetches the latest version.':''}</p>{current&&<button disabled={busy} onClick={()=>void reload()}>Discard edits and reload</button>}</div>}
+  return <div><h2>{current?'Edit milestone':'New milestone'}</h2>{detailsSaved&&<p role="status">Milestone details saved. Task links are saved separately below.</p>}{error&&<div role="alert"><p>{error}</p><p>Your input is retained. Review the error before retrying.{current?' Reloading discards unsaved edits and fetches the latest version.':''}</p>{current&&<button disabled={busy} onClick={()=>void reload()}>Discard edits and reload</button>}</div>}
     <form className="milestone-form" onSubmit={e=>{e.preventDefault();void save()}}>
       <label>Project<select required disabled={!!current||!!project||busy} value={draft.project} onChange={e=>field('project',e.target.value)}><option value="">Choose a project</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
       <label>Title<input required maxLength={200} disabled={busy} value={draft.title} onChange={e=>field('title',e.target.value)}/></label>
