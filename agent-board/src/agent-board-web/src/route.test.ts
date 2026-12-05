@@ -214,6 +214,16 @@ test('HR sections and runtime administration have flat shareable routes',()=>{
  }
  expect(parseRoute('#runtime?in=demo')).toEqual({kind:'runtime'})
  expect(parseRoute('#provisioning')).toEqual({kind:'provisioning'})
- for(const value of ['#hr/plans/members','#hr/unknown','#runtime/approvals'])expect(parseRoute(value)).toBeNull()
+ for(const value of ['#hr/plans/members','#hr/unknown','#runtime/unknown'])expect(parseRoute(value)).toBeNull()
  console.log('Verified: HR sections and runtime administration are flat destinations, with the original Teams/HR entry retained.')
+})
+
+test('runtime approvals, allowances and reports have distinct scoped addresses',()=>{
+ for(const target of ['allowances','reports']){
+  const route={kind:'runtime' as const,target}
+  expect(parseRoute(routeHref(route,'demo'))).toEqual(route)
+ }
+ expect(parseRoute('#runtime')).toEqual({kind:'runtime'})
+ expect(parseRoute('#runtime/reports/history')).toBeNull()
+ console.log('Verified: runtime sections are independently addressable without introducing nested navigation or changing legacy runtime links.')
 })

@@ -18,14 +18,14 @@
 // other is the list that row lives on.
 
 /** The kinds this client can open. Exactly the set `references.tsx` is willing to render as a link. */
-export type Thing = 'issue' | 'milestone' | 'task' | 'message' | 'channel' | 'page' | 'agent' | 'worker' | 'project-settings' | 'hr' | 'team'
+export type Thing = 'issue' | 'milestone' | 'task' | 'message' | 'channel' | 'page' | 'agent' | 'worker' | 'project-settings' | 'hr' | 'team' | 'runtime'
 /** The views that are not a thing, and so have nothing to point at. */
 export type Place = 'issues' | 'milestones' | 'tasks' | 'wiki' | 'insights' | 'questions' | 'assistants' | 'agents' | 'search' | 'releases' | 'connections' | 'provisioning' | 'settings' | 'people' | 'uploads' | 'runtime'
 export const AGENT_SECTIONS = ['overview', 'work', 'access', 'instructions'] as const
 export type AgentSection = typeof AGENT_SECTIONS[number]
 export type Route = { kind: 'agent'; target: string; section?: AgentSection } | { kind: Exclude<Thing, 'agent'>; target: string } | { kind: Place; target?: undefined }
 
-const THINGS: readonly string[] = ['issue', 'milestone', 'task', 'message', 'channel', 'page', 'agent', 'worker', 'project-settings', 'hr', 'team']
+const THINGS: readonly string[] = ['issue', 'milestone', 'task', 'message', 'channel', 'page', 'agent', 'worker', 'project-settings', 'hr', 'team', 'runtime']
 /** `releases` is a Place and not a Thing even though every note it lists is a wiki page with a path.
  *  `#page/releases/0-5-0` already opens one note in the wiki and always will; this names the view that
  *  puts the running version's notes first, which is a way of reading those pages rather than a second
@@ -80,6 +80,7 @@ function parts(hash: string) {
  * act on and refuses to parse back.</p>
  */
 export function toRoute(kind: string, target: string): Route | null {
+  if(kind==='runtime')return !target?{kind:'runtime'}:['allowances','reports'].includes(target)?{kind:'runtime',target}:null
   if(kind==='team')return /^[a-z0-9][a-z0-9-]{0,63}$/.test(target)?{kind:'team',target}:null
   if(kind==='hr')return ['teams','plans','recruitment'].includes(target)?{kind:'hr',target}:null
   if(kind==='project-settings')return !target||['general','teams','responsibilities'].includes(target)?{kind:'project-settings',target:target||'general'}:null
