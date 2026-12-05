@@ -111,7 +111,6 @@ test('acknowledged instruction save has read-only recovery after readback failur
  console.log('Verified: acknowledged instruction saves retain a success receipt and retry only the failed read, never the mutation.')
 })
 
-
 test('inactive instruction portals disappear without resetting the editor or rereading its bundle',async()=>{
  const api=vi.fn().mockResolvedValue({...bundle,needsReview:false});const props={api:api as Api,agentId:'a',isAdmin:true}
  const view=render(<Instructions {...props}/>)

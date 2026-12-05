@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { WorkerSetup } from './WorkerSetup'
 
 afterEach(cleanup)
@@ -41,4 +41,27 @@ test('closing and reopening Add worker preserves the chosen harness and its draf
   expect((screen.getByRole('combobox', { name: 'Worker harness' }) as HTMLSelectElement).value).toBe('claude')
   expect(scope().value).toBe('Keep this reviewed scope')
   console.log('Verified: closing setup hides its controls without discarding the selected harness or draft.')
+})
+
+
+test('login and review choices retain setup even without typed scope and explicit discard resets both harnesses',()=>{
+ const dirty=vi.fn()
+ render(<WorkerSetup agents={['trial-worker']} project="demo" expanded onDirty={dirty}/>)
+ expect(dirty).toHaveBeenLastCalledWith(false)
+ fireEvent.change(screen.getByRole('combobox',{name:'Account login'}),{target:{value:'now'}})
+ expect(dirty).toHaveBeenLastCalledWith(true)
+ fireEvent.click(screen.getByRole('button',{name:'Discard setup drafts'}))
+ expect(dirty).toHaveBeenLastCalledWith(false)
+ expect((screen.getByRole('combobox',{name:'Account login'}) as HTMLSelectElement).value).toBe('later')
+ fireEvent.click(screen.getByRole('checkbox'))
+ expect(dirty).toHaveBeenLastCalledWith(true)
+ choose('claude')
+ fireEvent.change(scope(),{target:{value:'Claude draft'}})
+ fireEvent.click(screen.getByRole('button',{name:'Discard setup drafts'}))
+ expect(dirty).toHaveBeenLastCalledWith(false)
+ expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(false)
+ expect(project().value).toBe('demo')
+ choose('claude')
+ expect(scope().value).toBe('')
+ console.log('Verified: login/review-only changes report a draft and explicit discard resets both harness drafts while preserving the project default.')
 })

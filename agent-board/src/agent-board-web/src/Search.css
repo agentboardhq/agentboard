@@ -48,3 +48,9 @@
 .parsed-to-nothing p{margin-top:10px}
 
 @media(max-width:760px){.search-body{padding:0 18px 18px}.hit-head time{margin-left:0}}
+
+.search-help{font-size:12px;line-height:1.6;max-width:100%}
+.search-help summary{cursor:pointer;color:var(--board-accent)}
+.search-help p{margin:8px 0;overflow-wrap:anywhere}
+.search-scope{overflow-wrap:anywhere}
+.search-field input{min-width:0}

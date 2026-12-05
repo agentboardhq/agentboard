@@ -80,7 +80,7 @@ export function Wiki({ activeView=true, api, project, identity, caller, change, 
   /** A page somebody followed a `/projects/orion/brief` reference to, fresh per click. */
   goTo?: { path: string } | null
   /** The path this view is showing, so the address bar can name the page rather than the wiki. */
-  onOpen?: (path: string) => void
+  onOpen?: (path: string, history: 'push' | 'replace') => void
   onNavigate?: Navigate }) {
   const [pages, setPages] = useState<WikiSummary[]>([])
   /** How many pages the project scope is keeping out of the tree, as the server counted them. The tree
@@ -114,6 +114,9 @@ export function Wiki({ activeView=true, api, project, identity, caller, change, 
   const [historical, setHistorical] = useState(false)
   const [loading, setLoading] = useState(false)
   const [reload, setReload] = useState(0)
+  // Route changes may overtake reads; obsolete completions must not replace the new page or draft.
+  const pageRequest=useRef(0)
+  useEffect(()=>()=>{++pageRequest.current},[api])
   /** What this board says it is running, for the byline's `verifiedAgainst` line. Null before the read
    *  answers and null forever if it never does -- {@link verifiedLine} is written to survive both. */
   const [running, setRunning] = useState<string | null>(null)
@@ -184,7 +187,7 @@ export function Wiki({ activeView=true, api, project, identity, caller, change, 
     window.addEventListener('beforeunload',warn)
     return () => window.removeEventListener('beforeunload',warn)
   }, [dirty])
-  function mayLeave() { if(ownershipDirty){setError('Save or close the ownership editor before changing this page.');if(page)onOpen?.(page.path);return false} return !dirty || confirm('Discard your unsaved wiki changes?') }
+  function mayLeave() { if(ownershipDirty){setError('Save or close the ownership editor before changing this page.');if(page)onOpen?.(page.path,'replace');return false} return !dirty || confirm('Discard your unsaved wiki changes?') }
 
   /**
    * Reads a path, following redirect stubs to the page they point at. `movedTo` is maintained by the
@@ -206,36 +209,44 @@ export function Wiki({ activeView=true, api, project, identity, caller, change, 
     }
     throw new Error('Redirects from ' + path + ' are more than ' + HOPS + ' pages deep. Open the stub to point it straight at the page.')
   }
-  async function open(path: string, version?: number, raw?: boolean) {
+  async function open(path: string, version?: number, raw?: boolean, history: 'push'|'replace' = 'push') {
     if(ownershipOpen&&page?.path===path&&!version&&!raw)return
-    if (!mayLeave() || loading || saving) return
+    if (saving || !mayLeave()) {
+      if(history==='replace')onOpen?.(page?.path||'','replace')
+      return
+    }
+    const request=++pageRequest.current
+    if(!path){setPage(null);setDraft({path:'',title:'',markdown:''});setEditing(false);setHistorical(false);setGone(null);setMissing('');setError('');setLoading(false);onOpen?.('','replace');return}
     setLoading(true); setError(''); setGone(null); setMissing(''); setHint(null); setMove(null)
     // Announced BEFORE the read as well as after it. A path that turns out to be missing or deleted
     // still puts this view's own offer on screen about that path, and an address bar still naming the
     // previous page would be a quiet lie about what the reader is looking at -- the one thing a
     // shareable URL may never be. A redirect announces again, so what gets shared is the page they
     // landed on and not the stub that sent them there.
-    onOpen?.(path)
+    onOpen?.(path,version?'replace':history)
     try {
       const { result, origin } = await read(path, version, raw)
+      if(request!==pageRequest.current)return
       setPage(result);setDraft(result);setFrom(origin);setEditing(false);setHistorical(!!version);setPreview(false);setRevisions(null)
-      if (result.path !== path) onOpen?.(result.path)
+      if (result.path !== path) onOpen?.(result.path,'replace')
     } catch (err) {
+      if(request!==pageRequest.current)return
       setPage(null);setFrom('');setRevisions(null)
       // A 404 here is the start of a conversation, not a dead end: a deleted page can be restored and
       // an absent one can be written, so both get an offer instead of a red box.
       if (err instanceof ApiError && err.status === 404 && err.message.includes('outside the selected project'))
         setError('This page belongs to another project. Select All projects or its project to follow the link.')
-      else if (err instanceof ApiError && err.status === 404 && PATH.test(path)) await offer(path, err)
+      else if (err instanceof ApiError && err.status === 404 && PATH.test(path)) await offer(path, err, request)
       else setError((err as Error).message)
     }
-    finally { setLoading(false) }
+    finally { if(request===pageRequest.current)setLoading(false) }
   }
   /** Turns the two 404s apart: the delete 404 carries a detail, and the row carries the restore version. */
-  async function offer(path: string, err: ApiError) {
+  async function offer(path: string, err: ApiError, request:number) {
     const row = err.detail
       ? (await api<WikiSummaryPage>('/wiki' + query({ pathPrefix: path, limit: 1, includeDeleted: true })).catch(() => null))?.items.find(p => p.path === path)
       : undefined
+    if(request!==pageRequest.current)return
     if (row?.deletedAt) setGone({ row, detail: err.detail || '' }); else setMissing(path)
   }
   // Every lifecycle conflict comes back as a title written for a person to read -- which page blocks the
@@ -243,12 +254,14 @@ export function Wiki({ activeView=true, api, project, identity, caller, change, 
   const fail = (err: unknown) => setError((err as Error).message)
   function create(path = '') {
     if (!mayLeave() || saving) return
+    ++pageRequest.current;setLoading(false)
     setPage(null);setDraft({path,title:'',markdown:''});setEditing(true);setPreview(false);setRevisions(null);setHistorical(false);setError('');setGone(null);setMissing('');setFrom('')
   }
   async function save() {
     setSaving(true); setError('')
     try {
       const saved = await api<WikiPage>('/wiki/page',{method:'PUT',body:JSON.stringify({path:draft.path,title:draft.title,markdown:draft.markdown,updatedBy:author,expectedVersion:page?.version || 0})})
+      onOpen?.(saved.path,page?'replace':'push')
       setPage(saved);setDraft(saved);setEditing(false);setRevisions(null);setReload(n=>n+1)
     } catch(err) { fail(err) }
     finally { setSaving(false) }
@@ -266,6 +279,7 @@ export function Wiki({ activeView=true, api, project, identity, caller, change, 
     setSaving(true); setError('')
     try {
       const back = await api<WikiPage>('/wiki/page/restore',{method:'POST',body:JSON.stringify({path:target.path,expectedVersion:target.version,updatedBy:author})})
+      onOpen?.(back.path,'replace')
       setGone(null);setPage(back);setDraft(back);setHistorical(false);setFrom('');setReload(n=>n+1)
     } catch(err) { fail(err) }
     finally { setSaving(false) }
@@ -275,6 +289,7 @@ export function Wiki({ activeView=true, api, project, identity, caller, change, 
     setSaving(true); setError('')
     try {
       const moved = await api<WikiPage>('/wiki/move',{method:'POST',body:JSON.stringify({fromPath:page.path,toPath:move.to.trim(),expectedVersion:page.version,updatedBy:author,includeDescendants:move.descendants})})
+      onOpen?.(moved.path,'replace')
       setPage(moved);setDraft(moved);setFrom(page.path);setMove(null);setRevisions(null);setReload(n=>n+1)
     } catch(err) { fail(err) }
     finally { setSaving(false) }
@@ -287,7 +302,7 @@ export function Wiki({ activeView=true, api, project, identity, caller, change, 
   // A `/projects/orion/brief` somebody clicked in a message. It goes through the same `open` as a
   // click in the tree, so a reference to a moved page follows its redirect and a reference to a
   // deleted one gets the restore offer -- the two answers this view already knows how to give.
-  useEffect(() => { if (goTo) void latest.current.open(goTo.path) }, [goTo])
+  useEffect(() => { if (goTo) void latest.current.open(goTo.path,undefined,undefined,'replace') }, [goTo])
   useEffect(() => {
     const here = latest.current.page?.path
     // The version already on screen is this event's own echo: our writes broadcast back to us.
@@ -296,10 +311,10 @@ export function Wiki({ activeView=true, api, project, identity, caller, change, 
     if (moved) {
       const next = change.toPath + here.slice(change.fromPath!.length)
       if (latest.current.dirty) setHint({ text: 'This page moved to ' + next + '. Your draft is untouched.', path: next })
-      else void latest.current.open(next)
+      else void latest.current.open(next,undefined,undefined,'replace')
     } else if (change.path === here && change.action !== 'save') {
       if (latest.current.dirty) setHint({ text: 'Someone ' + change.action + 'd this page. Your draft is untouched.', path: here })
-      else void latest.current.open(here)
+      else void latest.current.open(here,undefined,undefined,'replace')
     }
   }, [change])
   useEffect(() => {
@@ -308,7 +323,7 @@ export function Wiki({ activeView=true, api, project, identity, caller, change, 
     // answer changed, which is how a missed delete, restore or create heals on the reconcile tick.
     const path = latest.current.gone?.row.path || latest.current.missing
     const row = path ? pages.find(p => p.path === path) : undefined
-    if (path && (latest.current.missing ? !!row : row && !row.deletedAt)) void latest.current.open(path)
+    if (path && (latest.current.missing ? !!row : row && !row.deletedAt)) void latest.current.open(path,undefined,undefined,'replace')
   }, [pages])
 
   const newer = page && !historical && pages.some(p=>p.path===page.path && p.version>page.version)

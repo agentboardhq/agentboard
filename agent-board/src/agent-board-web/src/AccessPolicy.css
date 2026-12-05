@@ -1,0 +1,10 @@
+/* Access decisions need reading space even inside compact agent cards; keep the outer roster density unchanged. */
+.settings-form.access-policy{min-width:0;font-size:14px;line-height:1.55;color:var(--board-text);overflow-wrap:anywhere}
+.access-policy :is(h4,summary){font-size:16px;line-height:1.5;font-weight:600;margin-bottom:12px}
+.access-policy summary{align-items:center;gap:8px;min-height:40px}
+.access-policy summary svg{flex-shrink:0}
+.access-policy>button.secondary{margin:12px 0}
+.access-policy label{font-size:14px;min-width:0}
+.access-policy :is(input,select){max-width:100%}
+.access-policy form{margin-top:12px}
+.access-policy small{font-size:12px}

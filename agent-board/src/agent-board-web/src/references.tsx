@@ -23,17 +23,10 @@ import { ApiError, type Api, type AttachmentBytes, type BoardReference, type Boa
 import './references.css'
 import { ReferencePreview } from './ReferencePreview'
 
-/**
- * What a click on a reference should do. The kinds this app has nowhere to send a reader -- `team`,
- * which has no view here -- are filtered out before this is called, so a handler never has to ask
- * whether it can honour what it was given.
- */
+/** Follow a resolved reference to its existing client view. */
 export type Navigate = (reference: BoardReference) => void
 
-/** The kinds this client can actually show. See {@link Chip} for what the remaining one renders as.
- *  `agent` joined this set when the agent overview landed: it was inert only because there was nowhere
- *  to send a reader, which is a fact about this app and stopped being true. */
-const REACHABLE = new Set(['issue', 'milestone', 'task', 'message', 'channel', 'page', 'agent'])
+const REACHABLE = new Set(['issue', 'milestone', 'task', 'message', 'channel', 'page', 'agent', 'team'])
 
 // Everything below mirrors TextReferences.Scanner character for character. It is copied rather than
 // re-derived precisely because a client boundary rule of our own invention would disagree with the
@@ -124,7 +117,7 @@ function describe(r: BoardReference): string {
  * order -- in the warning colour and with the same triangle the wiki already uses for a path with no
  * page behind it.</p>
  *
- * <p><b>Inert</b> is a team: the board has the row, this client has no view of it. It renders as
+ * <p><b>Inert</b> means this surface has no navigation handler for the resolved reference. It renders as
  * resolved, carrying its description in the tooltip, and is not a link, because offering one would be a
  * promise this app cannot keep. It must not look missing, because it is not. An agent used to render
  * this way for exactly the same reason, and stopped when it got a view -- which is the point of keeping
@@ -254,7 +247,7 @@ function FileBlock({ reference }: { reference: BoardReference }) {
   // emphatically not an empty space, which reads as nothing at all.
   if (!reference.exists) return <PlainChip reference={reference}/>
   // No source on this surface. It resolved and this client simply cannot show it here, which is what
-  // `inert` already means for a team.
+  // an inert reference means on a non-navigable surface.
   if (!source) return <span className="reference inert" title={describe(reference)}>{name}</span>
   if (content.status === 'loading') return <span className="reference-file">
     <span className="reference-file-frame"><FileImage size={15}/><span>Loading {name}…</span></span></span>

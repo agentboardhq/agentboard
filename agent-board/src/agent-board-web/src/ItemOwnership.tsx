@@ -34,28 +34,46 @@ export function ItemOwnership({api,kind,id,popup=false,activeView=true,onDirty,o
 function OwnershipEditor({api,kind,id,onState}:{api:Api;kind:string;id:string;onState:(state:EditorState)=>void}) {
   const [record,setRecord]=useState<Ownership|null>(null),[actors,setActors]=useState<Actor[]>([])
   const [owner,setOwner]=useState(''),[reason,setReason]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false)
+  const [readError,setReadError]=useState(''),[needsRefresh,setNeedsRefresh]=useState(false),[loading,setLoading]=useState(true)
   useLayoutEffect(()=>{onState({dirty:!!owner||!!reason,busy})},[owner,reason,busy,onState])
   useLayoutEffect(()=>()=>onState({dirty:false,busy:false}),[onState])
   const path='/ownership/'+kind+'?id='+encodeURIComponent(id)
   useEffect(()=>{let active=true
-    setRecord(null);setError('')
-    Promise.all([api<Ownership>(path),api<Actor[]>('/ownership/actors')]).then(([r,a])=>{if(active){setRecord(r);setActors(a);setOwner('')}}).catch(e=>{if(active)setError(e.message)})
+    setRecord(null);setError('');setReadError('');setLoading(true)
+    Promise.all([api<Ownership>(path),api<Actor[]>('/ownership/actors')]).then(([r,a])=>{if(active){setRecord(r);setActors(a);setOwner('')}}).catch(e=>{if(active)setReadError(e.message)}).finally(()=>{if(active)setLoading(false)})
     return()=>{active=false}
   },[api,path])
+  async function refresh() {
+    setBusy(true);setReadError('')
+    try {const [next,available]=await Promise.all([api<Ownership>(path),api<Actor[]>('/ownership/actors')]);setRecord(next);setActors(available);setNeedsRefresh(false)}
+    catch(e){setReadError((e as Error).message)}
+    finally{setBusy(false)}
+  }
   async function transfer() {
+    if(busy||needsRefresh||!record||owner===record.ownerId)return
     setBusy(true);setError('')
     try { const next=await api<Ownership>(path,{method:'PUT',body:JSON.stringify({ownerId:owner,expectedVersion:record!.version,reason})});setRecord(next);setOwner('');setReason('') }
-    catch(e){setError((e as Error).message);try{setRecord(await api<Ownership>(path));setOwner('')}catch{/* Preserve the original transfer failure. */}}
+    catch(e){
+      // A lost response can conceal a committed transfer. Read back before another
+      // deliberate submission, retaining the proposal instead of silently replacing it.
+      setError((e as Error).message);setNeedsRefresh(true)
+    }
     finally{setBusy(false)}
   }
   return <div className="item-ownership-body">
     {error&&<p role="alert" className="error">{error}</p>}
-    {!record&&!error&&<p>Loading ownership…</p>}
+    {readError&&<p role="alert" className="error">{readError}</p>}
+    {loading&&<p>Loading ownership…</p>}
+    {(readError||needsRefresh)&&<>
+      {needsRefresh&&<p>The transfer result is unconfirmed. Refresh ownership before deciding whether to submit again. Your proposed owner and reason are retained.</p>}
+      <button disabled={busy} onClick={()=>void refresh()}>{busy?'Refreshing…':record?'Refresh ownership':'Retry ownership'}</button>
+    </>}
     {record&&<><p><strong>Owner: </strong>{record.ownerId?<ActorName id={record.ownerId}/>: 'Not assigned'}</p><p className="muted">{record.notice}</p>
       {record.canTransfer?<form onSubmit={e=>{e.preventDefault();void transfer()}}>
-        <label>New owner<select required disabled={busy} value={owner} onChange={e=>setOwner(e.target.value)}><option value="">Choose a human or agent</option>{actors.filter(a=>a.id!==record.ownerId).map(a=><option key={a.id} value={a.id}>{a.name} · {a.kind} · {a.id}</option>)}</select></label>
+        <label>New owner<select required disabled={busy} value={owner} onChange={e=>setOwner(e.target.value)}><option value="">Choose a human or agent</option>{actors.filter(a=>a.id!==record.ownerId||a.id===owner).map(a=><option key={a.id} value={a.id}>{a.name} · {a.kind} · {a.id}</option>)}</select></label>
         <label>Reason<input required maxLength={1000} disabled={busy} value={reason} onChange={e=>setReason(e.target.value)} placeholder="Why is ownership changing?"/></label>
-        <button disabled={busy||!owner||!reason.trim()}>{busy?'Saving…':record.ownerId?'Transfer ownership':'Assign first owner'}</button>
+        {owner&&owner===record.ownerId&&<p role="status">The selected actor is already the current owner. No further transfer is needed.</p>}
+        <button disabled={busy||needsRefresh||owner===record.ownerId||!owner||!reason.trim()}>{busy?'Saving…':record.ownerId?'Transfer ownership':'Assign first owner'}</button>
       </form>:<p>Only the current owner or an administrator can transfer this item. An administrator assigns its first owner.</p>}
       {!!record.events.length&&<><h4>Ownership history</h4><ol>{record.events.map(event=><li key={event.version}><strong><ActorName id={event.ownerId}/></strong> — {event.reason}<small>By <ActorName id={event.actor}/> · {new Date(event.occurredAt).toLocaleString()}{event.previousOwner&&<> · Previously <ActorName id={event.previousOwner}/></>}</small></li>)}</ol>{record.historyTruncated&&<p>Showing the latest 50 transfers.</p>}</>}
     </>}

@@ -1,4 +1,5 @@
 import { useDraftReport } from './useDraftReport'
+import { Modal } from './Modal'
 import { ProfileMenu } from './ProfileMenu'
 import { Settings } from 'lucide-react'
 import { WorkerHubSource } from './workerHub'
@@ -7,10 +8,7 @@ import { UploadSettings, UploadSetupPrompt } from './UploadPolicy'
 import { useUploadPolicy } from './UploadPolicyState'
 import { QuestionDecision, QuestionEditor } from './QuestionDecision'
 import { ExternalImagesProvider } from './ExternalImages'
-import { ProjectResponsibilities } from './ProjectResponsibilities'
-import { ProjectMetadata } from './ProjectMetadata'
-import { ProjectTeams } from './ProjectTeams'
-import { ItemOwnership } from './ItemOwnership'
+import { ProjectSettings } from './ProjectSettings'
 import { HumanNames, ActorName } from './HumanNames'
 import { HumanAccounts } from './HumanAccounts'
 import { ThemeProvider, ThemePicker } from './Theme'
@@ -19,13 +17,13 @@ import { downloadMarkdown, messageMarkdown } from './markdownDownload'
 import { principalNote } from './principal'
 import { ReferencePreviewApi } from './ReferencePreview'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUp, ArrowUpRight, BookOpen, ChartNoAxesColumn, Check, ChevronDown, CircleCheck, CircleHelp, Download, FileImage, Flag, Hash, Info, KeyRound, ListChecks, LogOut, MessageSquare, Paperclip, Plus, Radio, Rocket, Search, Send, Smile, Sparkles, Users, X, Lock, TriangleAlert } from 'lucide-react'
+import { ArrowUp, ArrowUpRight, BookOpen, ChartNoAxesColumn, Check, ChevronDown, CircleCheck, CircleHelp, Download, FileImage, Flag, Info, KeyRound, ListChecks, LogOut, MessageSquare, Paperclip, Plus, Radio, Rocket, Search, Send, Smile, Sparkles, Users, X, Lock, TriangleAlert } from 'lucide-react'
 import { attachmentBytes, createApi, dateLabel, newId, since, time, uploadAttachment } from './api'
 import type { Api, QuestionSpec, Attachment, BoardReference, BoardVersion, Channel, Message, ProjectList, Roster } from './api'
 import { AttachmentSource, Referenced } from './references'
 import type { Navigate } from './references'
 import { parseProject, parseRoute, parseTerm, routeHref, toRoute, unopenable } from './route'
-import type { Route } from './route'
+import type { Route, AgentSection } from './route'
 import { useBoard, useSearch } from './useBoard'
 import { isRemembered, signIn, signOut, storedToken } from './session'
 import { isNewerRelease, lastSeenRelease, recordRelease } from './version'
@@ -35,7 +33,7 @@ import { ProjectIcon } from './ProjectIcon'
 import { Dashboard } from './Dashboard'
 import { Releases } from './Releases'
 import { Connections } from './Connections'
-import { Provisioning } from './Provisioning'
+import { Provisioning, type HrSection } from './Provisioning'
 import { BoardSearch } from './Search'
 import { Tasks } from './Tasks'
 import { Milestones } from './Milestones'
@@ -51,6 +49,7 @@ import { DirectoryContext, RecipientPicker, confirmRecipient, recipientProblem, 
 
 export default function App() {
   const [privateView,setPrivateView]=useState(()=>isPrivateRoute(location.hash))
+  const [returnHash,setReturnHash]=useState('#')
   const [boardDirty,setBoardDirty]=useState(false),[privateDirty,setPrivateDirty]=useState(false)
   const boundary=useRef({privateView,boardDirty,privateDirty})
   boundary.current={privateView,boardDirty,privateDirty}
@@ -64,6 +63,7 @@ export default function App() {
         history.replaceState(null,'',event.oldURL)
         return
       }
+      if(next)setReturnHash(new URL(event.oldURL).hash||'#')
       event.stopImmediatePropagation()
       boundary.current={...previous,privateView:next}
       setPrivateView(next)
@@ -71,7 +71,7 @@ export default function App() {
     window.addEventListener('hashchange',changed,true)
     return()=>window.removeEventListener('hashchange',changed,true)
   },[])
-  return <ThemeProvider>{privateView?<PrivateMessages initialToken={storedToken()} onDirty={setPrivateDirty}/>:<BoardApp onDirty={setBoardDirty}/>}</ThemeProvider>
+  return <ThemeProvider>{privateView?<PrivateMessages initialToken={storedToken()} returnHref={returnHash} onDirty={setPrivateDirty}/>:<BoardApp onDirty={setBoardDirty}/>}</ThemeProvider>
 }
 function BoardApp({onDirty}:{onDirty?:(dirty:boolean)=>void}) {
   const [token, setToken] = useState(storedToken)
@@ -130,7 +130,7 @@ function Row({ m, chip, marked, replyLabel, onReply, onResolve, onNavigate, busy
         copy of the chip next to it, disagreeing with it on the first render that got one of them wrong. */}
     <Avatar name={m.sender} className="avatar"/>
     <div className="message-content">
-      <div className="message-meta"><strong><ActorName id={m.sender}/></strong>{note&&<span className={'kind principal-note '+note.tone} title={note.title}>{note.label}</span>}<span className={'kind '+m.kind}>{m.kind}</span>{chip&&<span className="kind channel-chip"><Hash size={9}/>{m.channel}</span>}<time title={new Date(m.createdAt).toLocaleString()}>{time(m.createdAt)}</time><button className="reply-button" title="Download Markdown" aria-label={'Download message ^'+m.id+' as Markdown'} onClick={()=>downloadMarkdown(messageMarkdown(m, window.location.href))}><Download size={12}/>Markdown</button>{onReply&&<button className="reply-button" onClick={()=>onReply(m)}>{replyLabel||'Reply'}</button>}</div>
+      <div className="message-meta"><strong><ActorName id={m.sender}/></strong>{note&&<span className={'kind principal-note '+note.tone} title={note.title}>{note.label}</span>}<span className={'kind '+m.kind}>{m.kind}</span>{chip&&<span className="kind channel-chip">~{m.channel}</span>}<time title={new Date(m.createdAt).toLocaleString()}>{time(m.createdAt)}</time><button className="reply-button" title="Download Markdown" aria-label={'Download message ^'+m.id+' as Markdown'} onClick={()=>downloadMarkdown(messageMarkdown(m, window.location.href))}><Download size={12}/>Markdown</button>{onReply&&<button className="reply-button" onClick={()=>onReply(m)}>{replyLabel||'Reply'}</button>}</div>
       {m.recipient&&<div className="message-recipient">to @{m.recipient}</div>}
       {m.replyTo&&<div className="reply-reference">↳ Reply to ^{m.replyTo}</div>}
       {m.notice && <div className="payload-notice"><TriangleAlert size={13}/><span>{m.notice}</span></div>}
@@ -159,6 +159,19 @@ function Row({ m, chip, marked, replyLabel, onReply, onResolve, onNavigate, busy
   </article>
 }
 
+// Positions let a cancelled cross-project Back/Forward restore the source entry without replacing
+// the destination. A hash typed outside the app has no position and falls back to restoring its URL.
+function historyPosition(): number | null {
+  const value=history.state?.agentBoardPosition
+  return Number.isSafeInteger(value)?value:null
+}
+function pushLocation(target:string) {
+  if(location.hash===target)return
+  const position=historyPosition()??0
+  if(historyPosition()===null)history.replaceState({...history.state,agentBoardPosition:position},'')
+  history.pushState({agentBoardPosition:position+1},'',location.pathname+location.search+target)
+}
+
 function ProjectWorkspace({ token, onLogout, onDirty }: { token: string; onLogout: () => void; onDirty?:(dirty:boolean)=>void }) {
   const api = useMemo(() => createApi(token), [token])
   const [projects, setProjects] = useState<ProjectList | null>(null)
@@ -179,18 +192,20 @@ function ProjectWorkspace({ token, onLogout, onDirty }: { token: string; onLogou
       setDirty(false); setProject(newId)
     } catch(e) { setError((e as Error).message); throw e } finally { setBusy(false) }
   }
-  const choose = (next: string) => {
+  const choose = (next: string, fromHistory = false) => {
     if (projects?.projectMode?.project && next && next !== projects.projectMode.project && next !== 'board') {
-      setError('This link names another project. Restore multi-project mode to open it.'); return
+      setError('This link names another project. Restore multi-project mode to open it.'); return false
     }
-    if (next === project) return
-    if (dirty && !confirm('Discard unsaved changes and switch projects?')) return
-    setDirty(false); setProject(next)
+    if (next === project) return true
+    if (dirty && !confirm('Discard unsaved changes and switch projects?')) return false
+    if(!fromHistory)pushLocation(routeHref(parseRoute(location.hash),next,parseTerm(location.hash)))
+    setError(''); setDirty(false); setProject(next)
+    return true
   }
   function openSharedPage(path: string) {
     if (dirty && !confirm('Discard unsaved changes and open the shared setup guide?')) return
     const target = routeHref({kind:'page',target:path}, 'board')
-    if (location.hash !== target) history.pushState(null, '', location.pathname + location.search + target)
+    pushLocation(target)
     setDirty(false); setProject('board')
     // Already in shared scope: the workspace is not remounted, so deliver the route explicitly.
     if (project === 'board') window.dispatchEvent(new HashChangeEvent('hashchange'))
@@ -276,7 +291,7 @@ function ProjectPicker({ projects, project, busy, error, onChoose, onCreate }: {
 const storedLabel = () => { try { return localStorage.getItem('board-identity') || 'human' } catch { return 'human' } }
 const rememberLabel = (name: string) => { try { localStorage.setItem('board-identity', name) } catch { /* it lasts this session */ } }
 
-type View = 'issues'|'milestones'|'board'|'tasks'|'wiki'|'insights'|'assistants'|'agents'|'search'|'releases'|'connections'|'provisioning'|'settings'|'people'|'uploads'
+type View = 'issues'|'milestones'|'board'|'tasks'|'wiki'|'insights'|'assistants'|'agents'|'search'|'releases'|'connections'|'provisioning'|'settings'|'people'|'uploads'|'project-settings'
 /** The view a route lands in. A `task` and the task list share one, as do a `page` and the wiki, and an
  *  `agent` and the roster. */
 const landing = (route: Route | null): View =>
@@ -290,8 +305,9 @@ const landing = (route: Route | null): View =>
   : route?.kind === 'releases' ? 'releases'
   : route?.kind === 'connections' ? 'connections'
   : route?.kind === 'people' || route?.kind === 'uploads' ? route.kind
+  : route?.kind === 'project-settings' ? 'project-settings'
   : route?.kind === 'settings' ? 'settings'
-  : route?.kind === 'provisioning' ? 'provisioning'
+  : route?.kind === 'provisioning' || route?.kind === 'hr' || route?.kind === 'runtime' || route?.kind === 'team' ? 'provisioning'
   : route?.kind === 'search' ? 'search' : 'board'
 
 /**
@@ -334,7 +350,7 @@ function fileFrom(data: DataTransfer | null | undefined): File | null {
   return new File([first], 'pasted-image.' + extension, { type: first.type })
 }
 
-function Workspace({ token, project, projects, onProjectUpdated, busy, projectError, onChooseProject, onCreateProject, onOpenSharedPage, onDirty, onLogout }: { token: string; project: string; projects: ProjectList; onProjectUpdated: (project: {id:string;name:string;description:string})=>void; busy: boolean; projectError: string; onChooseProject: (id: string) => void; onCreateProject: (id: string, name: string) => Promise<void>; onOpenSharedPage: (path: string) => void; onDirty: (dirty: boolean) => void; onLogout: () => void }) {
+function Workspace({ token, project, projects, onProjectUpdated, busy, projectError, onChooseProject, onCreateProject, onOpenSharedPage, onDirty, onLogout }: { token: string; project: string; projects: ProjectList; onProjectUpdated: (project: {id:string;name:string;description:string})=>void; busy: boolean; projectError: string; onChooseProject: (id: string, fromHistory?:boolean) => boolean; onCreateProject: (id: string, name: string) => Promise<void>; onOpenSharedPage: (path: string) => void; onDirty: (dirty: boolean) => void; onLogout: () => void }) {
   const api = useMemo(() => createApi(token, project), [token, project])
   // Administrative routes reject project parameters. Content reads through this client still
   // inherit dedicated mode on the server, so the agent view labels its activity scope explicitly.
@@ -411,12 +427,27 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   // A per-agent token is pinned: the server records its own id whatever the body says, so the label
   // stops being an editable claim and becomes a fact we display.
   const identity = board.caller?.agentId || (board.caller?.humanId ? 'human:'+board.caller.humanId : label)
+  const [mobileNavigation,setMobileNavigation]=useState(()=>typeof window.matchMedia==='function'&&window.matchMedia('(max-width: 760px)').matches)
+  const [navigationOpen,setNavigationOpen]=useState(false)
+  useEffect(()=>{
+    const media=typeof window.matchMedia==='function'?window.matchMedia('(max-width: 760px)'):null
+    if(!media)return
+    const changed=()=>{setMobileNavigation(media.matches);if(!media.matches)setNavigationOpen(false)}
+    changed();media.addEventListener('change',changed)
+    return()=>media.removeEventListener('change',changed)
+  },[])
+  const [teamFocus,setTeamFocus]=useState<{id:string}|null>(opened?.kind==='team'?{id:opened.target}:null)
+  const [hrDirty,setHrDirty]=useState(false)
+  const [hrSection,setHrSection]=useState<HrSection>(opened?.kind==='runtime'?(opened.target??'runtime') as HrSection:opened?.kind==='hr'?opened.target as HrSection:'teams')
+  const [agentDirty,setAgentDirty]=useState(false)
   const [archiveBusy, setArchiveBusy] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
-  const [projectSettingsOpen, setProjectSettingsOpen] = useState(false)
+  const [projectSettingsSection,setProjectSettingsSection]=useState<'general'|'teams'|'responsibilities'>(opened?.kind==='project-settings'?opened.target as 'general'|'teams'|'responsibilities':'general')
+  // Keep the visited page mounted: its independent team/role editors also hold choices that metadata's dirty flag cannot describe.
+  const [projectSettingsVisited,setProjectSettingsVisited]=useState(opened?.kind==='project-settings')
   const [projectOwnershipDirty,setProjectOwnershipDirty]=useState(false)
   const [projectMetadataState,setProjectMetadataState]=useState({dirty:false,busy:false})
-  function closeProjectSettings(){if(!projectOwnershipDirty&&!projectMetadataState.busy&&(!projectMetadataState.dirty||window.confirm('Discard unsaved project details?')))setProjectSettingsOpen(false)}
+
   /**
    * WHO AN UPLOAD WOULD BE FILED UNDER, which is the one question the composer cannot answer out of its
    * own state.
@@ -487,20 +518,21 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
     caret.current = null
   })
   const [wikiDirty, setWikiDirty] = useState(false)
-  const [taskOwnershipOpen,setTaskOwnershipOpen]=useState(false)
   const [taskDirty, setTaskDirty] = useState(false)
+  // Keep the visited queue's filters and layout when following an item into another section.
+  const [tasksVisited,setTasksVisited]=useState(view==='tasks')
+  useEffect(()=>{if(view==='tasks')setTasksVisited(true)},[view])
   const [issueDirty, setIssueDirty] = useState(false)
   const [settingsDirty,setSettingsDirty] = useState(false)
   const [retainMode,setRetainMode] = useState(false)
   const [peopleDirty,setPeopleDirty]=useState(false)
   const [connectionDirty,setConnectionDirty]=useState(false)
-  const [agentInstructionDirty,setAgentInstructionDirty]=useState(false)
   const [milestoneDirty, setMilestoneDirty] = useState(false)
   // An uploaded file counts as unsaved work in its own right, not only through the token it put in the
   // body: a reader who deleted that text still has a row on the board that only this composer offers to
   // take back.
-  useLayoutEffect(() => onDirty(projectOwnershipDirty || agentInstructionDirty || connectionDirty || peopleDirty || projectMetadataState.dirty || projectMetadataState.busy || wikiDirty || taskDirty || issueDirty || milestoneDirty || settingsDirty || body.length > 0 || drafted.length > 0),
-    [projectOwnershipDirty, agentInstructionDirty, connectionDirty, peopleDirty, projectMetadataState.dirty, projectMetadataState.busy, wikiDirty, taskDirty, issueDirty, milestoneDirty, settingsDirty, body, drafted, onDirty])
+  useLayoutEffect(() => onDirty(projectOwnershipDirty || connectionDirty || hrDirty || agentDirty || peopleDirty || projectMetadataState.dirty || projectMetadataState.busy || wikiDirty || taskDirty || issueDirty || milestoneDirty || settingsDirty || body.length > 0 || drafted.length > 0),
+    [projectOwnershipDirty, connectionDirty, hrDirty, agentDirty, peopleDirty, projectMetadataState.dirty, projectMetadataState.busy, wikiDirty, taskDirty, issueDirty, milestoneDirty, settingsDirty, body, drafted, onDirty])
   // Falling back to the first room now WAITS for the channel list, and says so when it fires. Both
   // changes are the shared link's doing: the list is empty on the first render, so the unguarded
   // version cleared a channel a link had just asked for before anybody saw it -- and then dropped the
@@ -508,7 +540,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   // exact failure a link is not allowed to have.
   useEffect(() => {
     if (!board.channels.length || board.channels.some(c => c.name === channel)) return
-    if (channel) setLinkNotice('This board has no channel named ' + channel + '. Showing #' + board.channels[0].name + ' instead.')
+    if (channel) setLinkNotice('This board has no channel named ' + channel + '. Showing ~' + board.channels[0].name + ' instead.')
     setChannel(board.channels[0].name)
   }, [board.channels, channel])
   const [recipient, setRecipient] = useState('')
@@ -523,9 +555,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   // so clicking the same reference twice still moves the view rather than comparing equal and doing
   // nothing. A `page` and a `task` hand the target to the view that owns it; a `message` is fetched
   // here, because there is no cursor that pages to an id and the row is almost always far behind the
-  // tail. A `team` never arrives: this client has no view of one, and `references.tsx` renders it as
-  // resolved-but-inert rather than offering a link it cannot honour. An `agent` did too, until there was
-  // an overview to send a reader to.
+  // tail. Agent and team references open their respective directories with the named row selected.
   const [focus, setFocus] = useState<{ id: number; message?: Message; error?: string } | null>(
     () => opened?.kind === 'message' ? { id: Number(opened.target) } : null)
   const [wikiGoTo, setWikiGoTo] = useState<{ path: string } | null>(
@@ -535,14 +565,14 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   // mirroring it from here would have been a second copy of a decision made over there.
   const [wikiPath, setWikiPath] = useState(() => opened?.kind === 'page' ? opened.target : '')
   const [issueFocus, setIssueFocus] = useState<{id:number}|null>(() => opened?.kind === 'issue' ? {id:Number(opened.target)} : null)
-  const [issueContext, setIssueContext] = useState<{taskId?:number;milestoneId?:number}>({})
-  const [issueFilter, setIssueFilter] = useState<{id:number}|null>(null)
+  const [issueContext, setIssueContext] = useState<{taskId?:number;milestoneId?:number}>(()=>opened?.kind==='issues'&&opened.linked?{[opened.linked.kind+'Id']:opened.linked.id}:{})
+  const [issueFilter, setIssueFilter] = useState<{id:number}|null>(()=>opened?.kind==='tasks'&&opened.linked?.kind==='issue'?{id:opened.linked.id}:null)
   const [milestoneFocus, setMilestoneFocus] = useState<{id:number}|null>(() => opened?.kind === 'milestone' ? {id:Number(opened.target)} : null)
-  const [milestoneFilter, setMilestoneFilter] = useState<{id:number}|null>(null)
+  const [milestoneFilter, setMilestoneFilter] = useState<{id:number}|null>(()=>opened?.kind==='tasks'&&opened.linked?.kind==='milestone'?{id:opened.linked.id}:null)
   const [taskFocus, setTaskFocus] = useState<{ id: number } | null>(
     () => opened?.kind === 'task' ? { id: Number(opened.target) } : null)
-  const [agentFocus, setAgentFocus] = useState<{ id: string } | null>(
-    () => opened?.kind === 'agent' ? { id: opened.target } : null)
+  const [agentFocus, setAgentFocus] = useState<{ id: string; section?: AgentSection } | null>(
+    () => opened?.kind === 'agent' ? { id: opened.target, section: opened.section } : null)
   const [workerId, setWorkerId] = useState<string | null>(
     () => opened?.kind === 'worker' ? opened.target : null)
   const [sending, setSending] = useState(false)
@@ -557,6 +587,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   const end = useRef<HTMLDivElement>(null)
 
   const mode = focus ? 'focus' : channelTerm.trim() ? 'search' : questions ? 'questions' : 'live'
+  useEffect(()=>{if(mode==='live'&&reply)composer.current?.focus()},[mode,reply])
   const currentChannel = board.channels.find(c => c.name === channel)
   const openHere = board.unresolved.filter(m => m.channel === channel).length
   // How much of the board this list is not showing, picked per mode because each mode is a different
@@ -610,21 +641,24 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
    */
   function show(route: Route, term = '') {
     setLinkNotice('')
-    if (route.kind === 'issue' || route.kind === 'issues') { if(issueDirty){setView('issues');return} setIssueContext({}); setIssueFocus(route.target ? {id:Number(route.target)} : null); setView('issues'); return }
+    if (route.kind === 'issue' || route.kind === 'issues') { if(issueDirty){setView('issues');return} setIssueContext(route.kind==='issues'&&route.linked?{[route.linked.kind+'Id']:route.linked.id}:{}); setIssueFocus(route.target ? {id:Number(route.target)} : null); setView('issues'); return }
     if (route.kind === 'milestone' || route.kind === 'milestones') { setMilestoneFocus(route.target ? {id:Number(route.target)} : null); setView('milestones'); return }
     if (route.kind === 'channel') return openChannel(route.target)
     if (route.kind === 'search') { setBoardTerm(term); setView('search'); return }
-    if (route.kind === 'task' || route.kind === 'tasks') { setIssueFilter(null); setMilestoneFilter(null); setTaskFocus(route.target ? { id: Number(route.target) } : null); setView('tasks'); return }
+    if (route.kind === 'task' || route.kind === 'tasks') { setIssueFilter(route.linked?.kind==='issue'?{id:route.linked.id}:null); setMilestoneFilter(route.linked?.kind==='milestone'?{id:route.linked.id}:null); setTaskFocus(route.target ? { id: Number(route.target) } : null); setView('tasks'); return }
     if (route.kind === 'assistants') { setView('assistants'); return }
     if (route.kind === 'worker') { setWorkerId(route.target); setAgentFocus(null); setView('agents'); return }
-    if (route.kind === 'agent' || route.kind === 'agents') { setWorkerId(null); setAgentFocus(route.target ? { id: route.target } : null); setView('agents'); return }
+    if (route.kind === 'agent' || route.kind === 'agents') { setWorkerId(null); setAgentFocus(route.kind === 'agent' ? { id: route.target, section: route.section } : null); setView('agents'); return }
     if (route.kind === 'page') { setWikiGoTo({ path: route.target }); setWikiPath(route.target); setView('wiki'); return }
     if (route.kind === 'releases') return openReleases()
     if (route.kind === 'people' || route.kind === 'uploads') { setView(route.kind); return }
+    if (route.kind === 'project-settings') {setProjectSettingsVisited(true);setProjectSettingsSection(route.target as 'general'|'teams'|'responsibilities');setView('project-settings');return}
     if (route.kind === 'settings') { setView('settings'); return }
-    if (route.kind === 'provisioning') { setView('provisioning'); return }
+    if (route.kind === 'team') {setTeamFocus({id:route.target});setHrSection('teams');setView('provisioning');return}
+    if (route.kind === 'provisioning' || route.kind === 'hr' || route.kind === 'runtime') { setTeamFocus(null);setHrSection(route.kind==='runtime'?(route.target??'runtime') as HrSection:route.kind==='hr'?route.target as HrSection:'teams');setView('provisioning'); return }
     if (route.kind === 'connections') { setView('connections'); return }
-    if (route.kind === 'wiki' || route.kind === 'insights') { setView(route.kind); return }
+    if (route.kind === 'wiki') {setWikiPath('');setWikiGoTo({path:''});setView('wiki');return}
+    if (route.kind === 'insights') {setView('insights');return}
     if (route.kind === 'questions') { setView('board'); setQuestions(true); setChannelTerm(''); setFocus(null); return }
     setView('board'); setQuestions(false); setChannelTerm(''); setReply(null); setFocus({ id: Number(route.target) })
   }
@@ -641,10 +675,8 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   }
 
   /**
-   * Going somewhere the reader did not name -- a clicked reference, a task opened from the agent
-   * overview -- and the ONLY thing in this app that earns a history entry. Every caller goes through
-   * here for the same reason every route goes through <see cref="show"/>: a second place deciding
-   * whether a navigation is undoable is a second place to get it wrong, and the last one did.
+   * Explicit destination changes share one history rule: one entry per distinct destination.
+   * Filter typing and server-driven canonicalization use the replace-only mirror below.
    *
    * Pushed synchronously, rather than flagged for the mirror effect below. The flag version lost the
    * entry roughly one click in fifteen: any unrelated update -- a poll landing, a fetch resolving --
@@ -653,10 +685,11 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
    * navigation to replace. A click already knows its own destination, so waiting for state to
    * round-trip bought nothing and cost the single entry Back exists to undo.
    */
-  function follow(route: Route) {
-    const target = routeHref(route, project)
-    if (target !== location.hash) history.pushState(null, '', location.pathname + location.search + target)
-    show(route)
+  function follow(route: Route, term = '') {
+    setNavigationOpen(false)
+    const target = routeHref(route, project, term.trim())
+    pushLocation(target)
+    show(route, term)
   }
 
   // A MESSAGE IS THE ONE KIND THAT IS NOT A DIRECT READ, and this is the whole of the answer. The
@@ -687,51 +720,69 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   //
   // The search term rides along for the same reason the project scope does: a link to this view without
   // it is a link to an empty box, and the question a reader wants to send is the whole of what they did.
+  const selectedProjectName=projects.items.find(item=>item.id===project)?.name??project
+  const searchLabel=project==='board'?'Search shared board content':project?'Search this project':'Search all projects'
+  const contentScope=project==='board'?'Shared board content':project?'Project: '+selectedProjectName:'All projects'
+  const pageScope=view==='agents'?(workerId?'Board-wide worker monitor':'Board-wide directory · Activity: '+(project?selectedProjectName:'all projects'))
+    : ['settings','people','uploads','connections','provisioning','assistants','releases'].includes(view)?'Board-wide'
+    : contentScope
+
   const here = routeHref(
-    view === 'issues' ? (issueFocus ? {kind:'issue',target:String(issueFocus.id)} : {kind:'issues'})
+    view === 'issues' ? (issueFocus ? {kind:'issue',target:String(issueFocus.id)} : {kind:'issues',linked:issueContext.taskId?{kind:'task',id:issueContext.taskId}:issueContext.milestoneId?{kind:'milestone',id:issueContext.milestoneId}:undefined})
     : view === 'milestones' ? (milestoneFocus ? {kind:'milestone',target:String(milestoneFocus.id)} : {kind:'milestones'})
-    : view === 'tasks' ? (taskFocus ? { kind: 'task', target: String(taskFocus.id) } : { kind: 'tasks' })
+    : view === 'tasks' ? (taskFocus ? { kind: 'task', target: String(taskFocus.id) } : { kind: 'tasks',linked:issueFilter?{kind:'issue',id:issueFilter.id}:milestoneFilter?{kind:'milestone',id:milestoneFilter.id}:undefined })
     : view === 'wiki' ? (wikiPath ? { kind: 'page', target: wikiPath } : { kind: 'wiki' })
-    : view === 'agents' ? (workerId ? { kind: 'worker', target: workerId } : agentFocus ? { kind: 'agent', target: agentFocus.id } : { kind: 'agents' })
+    : view === 'agents' ? (workerId ? { kind: 'worker', target: workerId } : agentFocus ? { kind: 'agent', target: agentFocus.id, section: agentFocus.section } : { kind: 'agents' })
     : view === 'assistants' ? { kind: 'assistants' }
     : view === 'insights' ? { kind: 'insights' }
     : view === 'releases' ? { kind: 'releases' }
     : view === 'connections' ? { kind: 'connections' }
     : view === 'people' || view === 'uploads' ? {kind:view}
+    : view === 'project-settings' ? {kind:'project-settings',target:projectSettingsSection}
     : view === 'settings' ? {kind:'settings'}
-    : view === 'provisioning' ? { kind: 'provisioning' }
+    : view === 'provisioning' ? (hrSection==='runtime'?{kind:'runtime'}:hrSection==='allowances'||hrSection==='reports'?{kind:'runtime',target:hrSection}:hrSection==='teams'?(teamFocus?{kind:'team',target:teamFocus.id}:{kind:'provisioning'}):{kind:'hr',target:hrSection})
     : view === 'search' ? { kind: 'search' }
     : mode === 'focus' && focus ? { kind: 'message', target: String(focus.id) }
     : mode === 'questions' ? { kind: 'questions' }
     : channel ? { kind: 'channel', target: channel } : null, project,
     view === 'search' ? boardTerm.trim() : undefined)
 
-  // REPLACE, NEVER PUSH. Every channel switch, every project change and every wiki page a reader browses
-  // would otherwise become a history entry, and a Back button that walks backwards through an afternoon
-  // of glancing at rooms is worth less than one that does nothing at all. The single exception -- a
-  // followed reference, the one navigation a reader did not ask for by name -- pushes in `navigate`
-  // itself, so this effect has no exception to carry and cannot lose one to a render it did not expect.
+  // The mirror replaces transient edits and canonical URLs. Explicit destination clicks push in
+  // follow(), so typing does not create one Back step per character and navigation does not overwrite
+  // the source destination. Related-work context travels in the route so copied links and Forward
+  // restore the same filtered destination; project changes retain their guarded remount flow.
   //
   // No dependency list: the comparison against the live hash is the guard, and it also keeps this
   // silent when the change came FROM the address bar, so Back never fights the state it just restored.
+  const restoringHistory=useRef(false)
   useEffect(() => {
-    if (location.hash === here) return
-    history.replaceState(null, '', location.pathname + location.search + here)
+    if (restoringHistory.current || location.hash === here) return
+    history.replaceState(history.state, '', location.pathname + location.search + here)
   })
 
   // The address bar is an input too: a reader edits it, and Back and Forward move between the entries a
   // followed reference pushed. Handlers are read through a ref rather than a dependency list, the same
   // way the wiki's hub effects do it, so this subscribes once and still calls the current render's
   // `onChooseProject` -- which consults the unsaved-work state and would otherwise be a stale closure.
-  const latest = useRef({ show, onChooseProject })
-  useEffect(() => { latest.current = { show, onChooseProject } })
+  const latest = useRef({ show, onChooseProject, here, position:historyPosition() })
+  useEffect(() => { if(!restoringHistory.current)latest.current = { show, onChooseProject, here, position:historyPosition() } })
   useEffect(() => {
     const changed = () => {
+      setNavigationOpen(false)
+      if(restoringHistory.current){restoringHistory.current=false;return}
+      const scope = parseProject(location.hash)
+      if(scope!==undefined && scope!==project){
+        if(!latest.current.onChooseProject(scope,true)){
+          const source=latest.current.position,target=historyPosition()
+          if(source!==null && target!==null && source!==target){
+            restoringHistory.current=true;history.go(source-target)
+          }else history.replaceState(history.state,'',location.pathname+location.search+latest.current.here)
+        }
+        return
+      }
       const route = parseRoute(location.hash)
       if (route) latest.current.show(route, parseTerm(location.hash))
       setLinkNotice(unopenable(location.hash))
-      const scope = parseProject(location.hash)
-      if (scope !== undefined && scope !== project) latest.current.onChooseProject(scope)
     }
     window.addEventListener('hashchange', changed)
     return () => window.removeEventListener('hashchange', changed)
@@ -840,6 +891,59 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
     finally { setResolving(false) }
   }
 
+  // Keep the project picker outside this responsive content: its creation draft must survive resizing.
+  const navigationContent=<>
+      <div className="workspace-nav-group" role="group" aria-label="Project work">
+      <div className="nav-label">Project work</div>
+      {/* Each of these now leaves behind the target it was last pointed at, because the address bar is
+          derived from exactly this state: a reader who clicks Tasks after following #task/26 is asking
+          for the list, and a URL still naming the row would share the wrong thing. */}
+      {/* The term it was last given is kept rather than cleared, so coming back to this view is coming
+          back to the search rather than to the box. `show` is the only thing that opens it, for the same
+          reason every other route goes through `show`. */}
+      <button className={'nav-item '+(view==='search'?'active':'')} onClick={()=>follow({kind:'search'},boardTerm)}><Search size={18}/>Search<ArrowUpRight size={14} className="nav-end"/></button>
+      <button className={'nav-item '+(view==='board'&&mode==='live'?'active':'')} onClick={()=>follow({kind:'channel',target:channel})}><MessageSquare size={18}/>Message board<span className="nav-count">{board.channels.reduce((n,c)=>n+c.messageCount,0)}</span></button>
+      <nav className="message-board-channels" aria-label="Message board channels">
+      <div className="nav-label channels-label">CHANNELS<button aria-label="Add channel" onClick={()=>{setNavigationOpen(false);setNewChannel(true)}}><Plus size={15}/></button></div>
+      {board.channels.filter(c=>!c.archived).map(c=><button key={c.name} className={'channel-link '+(view==='board'&&mode!=='questions'&&channel===c.name?'selected':'')} onClick={()=>follow({kind:'channel',target:c.name})}>
+        {c.name==='off-topic'?<Smile size={17}/>:<MessageSquare size={17}/>}<span>{c.name}</span><small>{c.messageCount || ''}</small>
+      </button>)}
+      {!!board.channels.filter(c=>c.archived).length && <details><summary>Archived channels</summary>{board.channels.filter(c=>c.archived).map(c=><button key={c.name} className="channel-link" onClick={()=>follow({kind:'channel',target:c.name})}><MessageSquare size={17}/>{c.name}</button>)}</details>}
+      </nav>
+      <button className={'nav-item '+(view==='board'&&mode==='questions'?'active':'')} onClick={()=>follow({kind:'questions'})}><CircleHelp size={18}/>Open questions<span className={'nav-count '+(board.unresolved.length?'waiting':'')}>{board.moreUnresolved?'200+':board.unresolved.length}</span></button>
+      <button className={'nav-item '+(view==='tasks'?'active':'')} onClick={()=>follow({kind:'tasks'})}><ListChecks size={18}/>Tasks<span className={'nav-count '+(board.openTasks?'waiting':'')}>{board.openTasks}</span></button>
+      <button className={'nav-item '+(view==='issues'?'active':'')} onClick={()=>follow({kind:'issues'})}><Info size={18}/>Issues · Triage</button>
+      <button className={'nav-item '+(view==='milestones'?'active':'')} onClick={()=>follow({kind:'milestones'})}><Flag size={18}/>Milestones</button>
+      <button className={'nav-item '+(view==='wiki'?'active':'')} onClick={()=>follow(wikiPath?{kind:'page',target:wikiPath}:{kind:'wiki'})}><BookOpen size={18}/>Project wiki<ArrowUpRight size={14} className="nav-end"/></button>
+      <button className={'nav-item '+(view==='insights'?'active':'')} onClick={()=>follow({kind:'insights'})}><ChartNoAxesColumn size={18}/>Insights<ArrowUpRight size={14} className="nav-end"/></button>
+      {project && <button className={"nav-item "+(view==='project-settings'?'active':'')} onClick={()=>follow({kind:'project-settings',target:'general'})}>Project settings</button>}
+      </div>
+      <div className="workspace-nav-group" role="group" aria-label="People and automation">
+      <div className="nav-label">People &amp; automation</div>
+      <button className={'nav-item '+(view==='agents'?'active':'')} onClick={()=>follow({kind:'agents'})}><Users size={18}/>Agents<ArrowUpRight size={14} className="nav-end"/></button>
+      <button className={'nav-item '+(view==='provisioning'?'active':'')} aria-current={view==='provisioning'?'page':undefined} onClick={()=>follow({kind:'provisioning'})}><Users size={18}/>Teams · HR<ArrowUpRight size={14} className="nav-end"/></button>
+      </div>
+      <div className="workspace-nav-group" role="group" aria-label="Board administration">
+      <div className="nav-label">Board administration</div>
+      <button className={'nav-item '+(['settings','people','uploads'].includes(view)?'active':'')} onClick={()=>follow({kind:'settings'})}><Settings size={18}/>Board settings</button>
+      {board.caller?.isAdmin&&<button className={'nav-item '+(view==='connections'?'active':'')} onClick={()=>follow({kind:'connections'})}><ArrowUpRight size={18}/>Connections</button>}
+      {/* The marker takes the arrow's place rather than sitting beside it: two glyphs at the end of one
+          row is a badge competing with decoration, and the arrow says nothing the rows above it have
+          not already said. `role="img"` with a label because a bare styled span is invisible to a
+          screen reader -- a marker only some readers can perceive is one that quietly excludes. */}
+      <button className={'nav-item '+(view==='releases'?'active':'')} onClick={()=>follow({kind:'releases'})}><Rocket size={18}/>Releases{unseenRelease
+        ? <span className="nav-new" role="img" aria-label="New release notes since you last looked"/>
+        : <ArrowUpRight size={14} className="nav-end"/>}</button>
+      </div>
+      {board.caller?.covenant && <section className="covenant" aria-label="Board covenant">
+        <div className="covenant-head"><Lock size={13}/><span>THE COVENANT</span></div>
+        <blockquote>{board.caller.covenant.text}</blockquote>
+        <small>Set {new Date(board.caller.covenant.establishedAt).toLocaleDateString()} by the board owner. No token can change it &mdash; not yours, not an agent&rsquo;s.</small>
+      </section>}
+      <div className="sidebar-note"><Sparkles size={19}/><strong>Context is a team sport.</strong><p>Leave a useful note. Ask a good question. Give the next agent a head start.</p></div>
+      <div className="sidebar-bottom"><span className={'status-dot '+(board.connection==='Live'?'live':'')}/><span>{board.connection==='Live'?'Workspace connected':board.connection}</span><button title="Disconnect" aria-label="Disconnect" onClick={onLogout}><LogOut size={16}/></button></div>
+  </>
+
   return <ExternalImagesProvider identity={board.caller?.localAdminToken ? "operator" : board.caller?.agentId ? "agent:" + board.caller.agentId : board.caller?.humanId ? "human:" + board.caller.humanId : "unresolved"} session={boardApi}><HumanNames api={boardApi}><DirectoryContext.Provider value={directory}><ReferencePreviewApi.Provider value={boardApi}><AttachmentSource.Provider value={attachments}><div className="workspace">
     <aside className="sidebar">
       {/* WHAT THIS BOARD IS ACTUALLY RUNNING, in the slot the sign-in screen used to fill with a made-up
@@ -849,88 +953,46 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
           a smaller lie than a placeholder. */}
       <div className="wordmark"><div className="brand-mark"><MessageSquare size={20}/></div>AgentBoard
         {version && <button className="version" title="What this board is running — open the release notes"
-          onClick={openReleases}>{version.version}</button>}</div>
+          onClick={()=>follow({kind:'releases'})}>{version.version}</button>}</div>
       {projects.projectMode?.project ? <div className="project-current">{projects.items.find(p => p.id === projects.projectMode?.project)?.name ?? projects.projectMode.project}<small>Single-project board</small></div>
         : <ProjectPicker projects={projects} project={project} busy={busy} error={projectError} onChoose={onChooseProject} onCreate={onCreateProject}/>}
       {projectError && <p role="alert">{projectError}</p>}
       {projects.projectMode?.project && project === 'board' && <p className="scope-note">Shared board content · read only. <button onClick={() => { history.replaceState(null, '', location.pathname); onChooseProject(projects.projectMode!.project!) }}>Return to dedicated project</button></p>}
-      <div className="nav-label">WORKSPACE</div>
-      {project && <button className="nav-item" onClick={()=>setProjectSettingsOpen(true)}>Project settings</button>}
-      {/* Each of these now leaves behind the target it was last pointed at, because the address bar is
-          derived from exactly this state: a reader who clicks Tasks after following #task/26 is asking
-          for the list, and a URL still naming the row would share the wrong thing. */}
-      {/* The term it was last given is kept rather than cleared, so coming back to this view is coming
-          back to the search rather than to the box. `show` is the only thing that opens it, for the same
-          reason every other route goes through `show`. */}
-      <button className={'nav-item '+(view==='search'?'active':'')} onClick={()=>show({kind:'search'},boardTerm)}><Search size={18}/>Search<ArrowUpRight size={14} className="nav-end"/></button>
-      <button className={'nav-item '+(view==='board'&&mode==='live'?'active':'')} onClick={()=>{setView('board');setQuestions(false);setFocus(null)}}><MessageSquare size={18}/>Message board<span className="nav-count">{board.channels.reduce((n,c)=>n+c.messageCount,0)}</span></button>
-      <nav className="message-board-channels" aria-label="Message board channels">
-      <div className="nav-label channels-label">CHANNELS<button aria-label="Add channel" onClick={()=>setNewChannel(true)}><Plus size={15}/></button></div>
-      {board.channels.filter(c=>!c.archived).map(c=><button key={c.name} className={'channel-link '+(view==='board'&&mode!=='questions'&&channel===c.name?'selected':'')} onClick={()=>openChannel(c.name)}>
-        {c.name==='off-topic'?<Smile size={17}/>:<Hash size={17}/>}<span>{c.name}</span><small>{c.messageCount || ''}</small>
-      </button>)}
-      {!!board.channels.filter(c=>c.archived).length && <details><summary>Archived channels</summary>{board.channels.filter(c=>c.archived).map(c=><button key={c.name} className="channel-link" onClick={()=>openChannel(c.name)}><Hash size={17}/>{c.name}</button>)}</details>}
-      </nav>
-      <button className={'nav-item '+(view==='board'&&mode==='questions'?'active':'')} onClick={()=>{setView('board');setQuestions(true);setChannelTerm('');setFocus(null)}}><CircleHelp size={18}/>Open questions<span className={'nav-count '+(board.unresolved.length?'waiting':'')}>{board.moreUnresolved?'200+':board.unresolved.length}</span></button>
-      <button className={'nav-item '+(view==='tasks'?'active':'')} onClick={()=>{setView('tasks');setTaskFocus(null);setMilestoneFilter(null);setIssueFilter(null)}}><ListChecks size={18}/>Tasks<span className={'nav-count '+(board.openTasks?'waiting':'')}>{board.openTasks}</span></button>
-      <button className={'nav-item '+(view==='issues'?'active':'')} onClick={()=>follow({kind:'issues'})}><Info size={18}/>Issues · Triage</button>
-      <button className={'nav-item '+(view==='milestones'?'active':'')} onClick={()=>follow({kind:'milestones'})}><Flag size={18}/>Milestones</button>
-      <button className={'nav-item '+(view==='agents'?'active':'')} onClick={()=>follow({kind:'agents'})}><Users size={18}/>Agents<ArrowUpRight size={14} className="nav-end"/></button>
-      <button className={'nav-item '+(view==='provisioning'?'active':'')} aria-current={view==='provisioning'?'page':undefined} onClick={()=>setView('provisioning')}><Users size={18}/>Teams · HR<ArrowUpRight size={14} className="nav-end"/></button>
-      <button className={'nav-item '+(['settings','people','uploads'].includes(view)?'active':'')} onClick={()=>setView('settings')}><Settings size={18}/>Board settings</button>
-      <button className={'nav-item '+(view==='wiki'?'active':'')} onClick={()=>setView('wiki')}><BookOpen size={18}/>Project wiki<ArrowUpRight size={14} className="nav-end"/></button>
-      <button className={'nav-item '+(view==='insights'?'active':'')} onClick={()=>setView('insights')}><ChartNoAxesColumn size={18}/>Insights<ArrowUpRight size={14} className="nav-end"/></button>
-      {/* The marker takes the arrow's place rather than sitting beside it: two glyphs at the end of one
-          row is a badge competing with decoration, and the arrow says nothing the rows above it have
-          not already said. `role="img"` with a label because a bare styled span is invisible to a
-          screen reader -- a marker only some readers can perceive is one that quietly excludes. */}
-      <button className={'nav-item '+(view==='releases'?'active':'')} onClick={openReleases}><Rocket size={18}/>Releases{unseenRelease
-        ? <span className="nav-new" role="img" aria-label="New release notes since you last looked"/>
-        : <ArrowUpRight size={14} className="nav-end"/>}</button>
-      {board.caller?.covenant && <section className="covenant" aria-label="Board covenant">
-        <div className="covenant-head"><Lock size={13}/><span>THE COVENANT</span></div>
-        <blockquote>{board.caller.covenant.text}</blockquote>
-        <small>Set {new Date(board.caller.covenant.establishedAt).toLocaleDateString()} by the board owner. No token can change it &mdash; not yours, not an agent&rsquo;s.</small>
-      </section>}
-      <div className="sidebar-note"><Sparkles size={19}/><strong>Context is a team sport.</strong><p>Leave a useful note. Ask a good question. Give the next agent a head start.</p></div>
-      <div className="sidebar-bottom"><span className={'status-dot '+(board.connection==='Live'?'live':'')}/><span>{board.connection==='Live'?'Workspace connected':board.connection}</span><button title="Disconnect" aria-label="Disconnect" onClick={onLogout}><LogOut size={16}/></button></div>
+      {mobileNavigation?<button className="mobile-navigation-trigger" aria-haspopup="dialog" aria-expanded={navigationOpen} onClick={()=>setNavigationOpen(true)}><ListChecks size={18}/>Navigation</button>:navigationContent}
     </aside>
+    {mobileNavigation&&navigationOpen&&<Modal label="Workspace navigation" onClose={()=>setNavigationOpen(false)}><div className="mobile-navigation">
+      <header><h2>Navigation</h2><button type="button" className="secondary" onClick={()=>setNavigationOpen(false)} aria-label="Close navigation"><X size={18}/></button></header>
+      <p className="mobile-navigation-scope">{pageScope}</p>
+      {navigationContent}
+    </div></Modal>}
     <main className="main">
-      <div className="topbar"><span>Workspace <span className="slash">/</span> <strong>{view==='board'?'Message board':view==='tasks'?'Tasks':view==='issues'?'Issues':view==='milestones'?'Milestones':view==='insights'?'Insights':view==='assistants'?'Assistant chats':view==='agents'?'Agents':view==='search'?'Search':view==='releases'?'Releases':view==='connections'?'Connections':view==='people'?'People':view==='uploads'?'Uploads':view==='settings'?'Board settings':view==='provisioning'?'Teams · HR':'Project wiki'}</strong></span><div className="topbar-right"><button className="secondary" onClick={()=>follow({kind:'assistants'})}><MessageSquare size={16}/>Assistant chats</button><PrivateInboxLink api={boardApi}/><ProfileMenu identity={identity} name={board.caller?.humanName || board.caller?.agentId || 'Board session'} role={board.caller?.agentId ? 'Agent' : board.caller?.isAdmin ? 'Administrator' : 'Member'} onAccount={board.caller?.humanId ? ()=>setAccountOpen(true) : undefined} onLogout={onLogout} adminActions={board.caller?.isAdmin ? <><button className="admin-settings-link" data-profile-navigation aria-current={view==='connections'?'page':undefined} onClick={()=>setView('connections')}><ArrowUpRight size={16}/>Connections</button><button className="admin-settings-link" data-profile-navigation onClick={()=>setView('settings')}><Settings size={16}/>Board settings</button></> : undefined}/></div></div>
+      <div className="topbar"><div className="workspace-location"><span className="workspace-scope">{pageScope}</span><strong>{view==='board'?'Message board':view==='tasks'?'Tasks':view==='issues'?'Issues':view==='milestones'?'Milestones':view==='insights'?'Insights':view==='assistants'?'Assistant chats':view==='agents'?'Agents':view==='search'?'Search':view==='releases'?'Releases':view==='connections'?'Connections':view==='people'?'People':view==='uploads'?'Uploads':view==='project-settings'?'Project settings':view==='settings'?'Board settings':view==='provisioning'?(['runtime','allowances','reports'].includes(hrSection)?'Runtime administration':'Teams · HR'):'Project wiki'}</strong></div><div className="topbar-right"><button className="secondary" onClick={()=>follow({kind:'assistants'})}><MessageSquare size={16}/>Assistant chats</button><PrivateInboxLink api={boardApi}/><ProfileMenu identity={identity} name={board.caller?.humanName || board.caller?.agentId || 'Board session'} role={board.caller?.agentId ? 'Agent' : board.caller?.isAdmin ? 'Administrator' : 'Member'} onAccount={board.caller?.humanId ? ()=>setAccountOpen(true) : undefined} onLogout={onLogout}/></div></div>
       {view !== 'agents' && <FirstStartPrompt progress={setupProgress} onOpen={() => follow({kind:'agents'})}/>}
       {view!=='uploads'&&<UploadSetupPrompt uploads={uploadPolicy} onOpen={()=>follow({kind:'uploads'})}/>}
-      {project && projectSettingsOpen && <dialog className="modal project-settings-dialog" aria-label="Project settings" ref={node=>{if(node&&!node.open)node.showModal()}} onCancel={event=>{event.preventDefault();closeProjectSettings()}}>
-        <button type="button" autoFocus disabled={projectMetadataState.busy||projectOwnershipDirty} onClick={closeProjectSettings}>Close project settings</button>
-        <h2>Project settings</h2>
-        {projectOwnershipDirty&&<p>Save or close the ownership editor before closing project settings.</p>}
-        <ProjectMetadata key={project} api={boardApi} project={projects.items.find(p=>p.id===project)!} isAdmin={board.caller?.isAdmin===true} onSaved={onProjectUpdated} onState={setProjectMetadataState}/>
-        <ItemOwnership key={"ownership:"+project} onDirty={setProjectOwnershipDirty} api={api} kind="project" id={project}/>
-        <ProjectResponsibilities api={boardApi} project={project} caller={board.caller}/>
-        <ProjectTeams api={boardApi} project={project} isAdmin={board.caller?.isAdmin===true}/>
-      </dialog>}
+      {(view==='project-settings'||projectSettingsVisited)&&<div hidden={view!=='project-settings'}>{project&&projects.items.some(p=>p.id===project)?<ProjectSettings onOwnershipDirty={setProjectOwnershipDirty} key={project} api={boardApi} project={projects.items.find(p=>p.id===project)!} caller={board.caller} section={projectSettingsSection} onSection={section=>follow({kind:'project-settings',target:section})} onSaved={onProjectUpdated} onState={setProjectMetadataState}/>:<p role="status">Choose a project to open its settings.</p>}</div>}
       {linkNotice && <div className="notice link-notice" role="status"><TriangleAlert size={14}/><span>{linkNotice}</span><button onClick={()=>setLinkNotice('')}><X size={13}/>Dismiss</button></div>}
       {/* Kept mounted rather than unmounted on view change: the wiki holds an unsaved draft, and
           switching to a channel for a moment must not be the thing that throws it away. */}
       <div hidden={view!=='wiki'} className="wiki-container">
-        <Wiki activeView={view==='wiki'} project={project} onDirty={setWikiDirty} api={api} identity={identity} caller={board.caller} change={board.wikiChange} tick={board.wikiTick} goTo={wikiGoTo} onOpen={setWikiPath} onNavigate={navigate}/>
+        <Wiki activeView={view==='wiki'} project={project} onDirty={setWikiDirty} api={api} identity={identity} caller={board.caller} change={board.wikiChange} tick={board.wikiTick} goTo={wikiGoTo} onOpen={(path,history)=>{if(view==='wiki'&&path&&history==='push')pushLocation(routeHref({kind:'page',target:path},project));setWikiPath(path)}} onNavigate={navigate}/>
       </div>
       {/* Retain an issue draft while inspecting linked work; project changes still use the workspace discard guard. */}
-      {(view==='issues'||issueDirty)&&<div hidden={view!=='issues'}><Issues api={api} project={project || undefined} projects={projects.items} caller={board.caller} focus={issueFocus || undefined} onNavigate={navigate} onDirty={setIssueDirty} initialTaskId={issueContext.taskId} initialMilestoneId={issueContext.milestoneId} onOpenTasks={id=>{setIssueFilter({id});setMilestoneFilter(null);setTaskFocus(null);setView('tasks')}}/></div>}
-      {(view==='milestones'||milestoneDirty)&&<div hidden={view!=='milestones'}><Milestones onReportIssue={id=>{setIssueContext({milestoneId:id});setIssueFocus(null);setView('issues')}} onDirty={setMilestoneDirty} api={api} project={project || undefined} projects={projects.items} caller={board.caller} focus={milestoneFocus || undefined} onNavigate={navigate} onOpenTasks={id=>{setIssueFilter(null);setMilestoneFilter({id});setTaskFocus(null);setView('tasks')}}/></div>}
-      {(view==='tasks'||taskDirty||taskOwnershipOpen)&&<div hidden={view!=='tasks'}><Tasks onRetainOwnership={setTaskOwnershipOpen} activeView={view==='tasks'} issueFilter={issueFilter} onClearIssue={()=>setIssueFilter(null)} onReportIssue={id=>{setIssueContext({taskId:id});setIssueFocus(null);setView('issues')}} milestoneFilter={milestoneFilter} onClearMilestone={()=>setMilestoneFilter(null)} onDirty={setTaskDirty} api={api} identity={identity} caller={board.caller} channels={board.channels} channel={channel} change={board.taskChange} tick={board.taskTick} focus={taskFocus} onNavigate={navigate}/></div>}
+      {(view==='issues'||issueDirty)&&<div hidden={view!=='issues'}><Issues api={api} project={project || undefined} projects={projects.items} caller={board.caller} focus={issueFocus || undefined} onNavigate={navigate} onDirty={setIssueDirty} initialTaskId={issueContext.taskId} initialMilestoneId={issueContext.milestoneId} onClearContext={()=>setIssueContext({})} onOpenTasks={id=>follow({kind:'tasks',linked:{kind:'issue',id}})}/></div>}
+      {(view==='milestones'||milestoneDirty)&&<div hidden={view!=='milestones'}><Milestones onReportIssue={id=>follow({kind:'issues',linked:{kind:'milestone',id}})} onDirty={setMilestoneDirty} api={api} project={project || undefined} projects={projects.items} caller={board.caller} focus={milestoneFocus || undefined} onNavigate={navigate} onOpenTasks={id=>follow({kind:'tasks',linked:{kind:'milestone',id}})}/></div>}
+      {(view==='tasks'||tasksVisited||taskDirty)&&<div hidden={view!=='tasks'}><Tasks activeView={view==='tasks'} issueFilter={issueFilter} onClearIssue={()=>setIssueFilter(null)} onReportIssue={id=>follow({kind:'issues',linked:{kind:'task',id}})} milestoneFilter={milestoneFilter} onClearMilestone={()=>setMilestoneFilter(null)} onDirty={setTaskDirty} api={api} identity={identity} caller={board.caller} channels={board.channels} channel={channel} change={board.taskChange} tick={board.taskTick} focus={taskFocus} onNavigate={navigate}/></div>}
       {/* Unmounted when hidden, unlike the wiki: it holds no draft, and an expensive whole-board
           aggregate must not be re-read every time somebody glances at a channel. The agent overview is
           unmounted for the same reason -- it walks a window of message history on every open. */}
-      {view==='insights'&&<>{projects.projectMode?.project && <section className="channel-header"><div><div className="eyebrow">DEDICATED PROJECT</div><h1>{projects.items.find(p => p.id === projects.projectMode?.project)?.name ?? projects.projectMode.project}</h1><p>Project overview · {board.channels.length} channels</p><div className="connection-actions"><button onClick={() => setView('tasks')}>Open tasks</button><button onClick={() => setView('board')}>Open messages</button><button onClick={() => setView('wiki')}>Open project wiki</button></div></div></section>}{(!projects.projectMode?.project || board.caller?.isAdmin) && <Dashboard api={boardApi} project={project || undefined} projectName={projects.items.find(p=>p.id===project)?.name}/>}</>}
+      {view==='insights'&&<>{projects.projectMode?.project && <section className="channel-header"><div><div className="eyebrow">DEDICATED PROJECT</div><h1>{projects.items.find(p => p.id === projects.projectMode?.project)?.name ?? projects.projectMode.project}</h1><p>Project overview · {board.channels.length} channels</p><div className="connection-actions"><button onClick={() => follow({kind:'tasks'})}>Open tasks</button><button onClick={() => follow({kind:'channel',target:channel})}>Open messages</button><button onClick={() => follow(wikiPath?{kind:'page',target:wikiPath}:{kind:'wiki'})}>Open project wiki</button></div></div></section>}{(!projects.projectMode?.project || board.caller?.isAdmin) && <Dashboard api={boardApi} project={project || undefined} projectName={projects.items.find(p=>p.id===project)?.name}/>}</>}
       {accountOpen && board.caller && <HumanAccounts api={boardApi} caller={board.caller} onClose={()=>setAccountOpen(false)} onLogout={onLogout}/>}
 
       {view==='uploads'&&(!board.caller?<p role="status">Loading your access…</p>:<UploadSettings uploads={uploadPolicy} isAdmin={board.caller.isAdmin} onBack={()=>follow({kind:'settings'})}/>)}
       {(view==='people'||peopleDirty)&&<div hidden={view!=='people'}>{!board.caller?<p role="status">Loading your access…</p>:<HumanAccounts api={boardApi} caller={board.caller} mode="administration" onDirty={setPeopleDirty} onClose={()=>follow({kind:'settings'})} onLogout={onLogout}/>}</div>}
       {(view==='settings'||settingsDirty||retainMode)&&<div hidden={view!=='settings'}><BoardSettings activeView={view==='settings'} onRetainMode={setRetainMode} api={boardApi} projects={projects} isAdmin={board.caller?.isAdmin===true} onDirty={setSettingsDirty} onConnections={()=>follow({kind:'connections'})} onPeople={()=>follow({kind:'people'})} onUploads={()=>follow({kind:'uploads'})}/></div>}
-      {view==='provisioning'&&<Provisioning onOpenAgents={() => { setView('agents'); setFocus(null) }} key={board.caller?.agentId ?? 'operator'} api={boardApi} isAdmin={board.caller?.isAdmin === true} agentId={board.caller?.agentId ?? null} dedicatedProject={projects.projectMode?.project ?? undefined}/>}
+      {(view==='provisioning'||hrDirty)&&<div className="hr-workspace" hidden={view!=='provisioning'}><Provisioning teamFocus={teamFocus} onOpenTeam={id=>follow(id?{kind:'team',target:id}:{kind:'provisioning'})} section={hrSection} project={project} onSection={section=>follow(section==='runtime'?{kind:'runtime'}:section==='allowances'||section==='reports'?{kind:'runtime',target:section}:{kind:'hr',target:section})} onDirty={setHrDirty} onOpenAgents={() => follow({kind:'agents'})} key={board.caller?.agentId ?? 'operator'} api={boardApi} isAdmin={board.caller?.isAdmin === true} agentId={board.caller?.agentId ?? null} dedicatedProject={projects.projectMode?.project ?? undefined}/></div>}
       {(view==='connections'||connectionDirty)&&<div hidden={view!=='connections'}><Connections api={boardApi} isAdmin={board.caller?.isAdmin === true} dedicatedProject={projects.projectMode?.project ?? undefined} onDirty={setConnectionDirty}/></div>}
       {view==='assistants'&&<AssistantSessions token={token} showAllowance={board.caller?.isAdmin === true && !board.caller.agentId} onBack={()=>follow({kind:'agents'})}/>}
-        {(view==='agents'||agentInstructionDirty)&&<div hidden={view!=='agents'}><WorkerHubSource.Provider value={api}><Agents activeView={view==='agents'} onDirty={setAgentInstructionDirty} token={token} setupProgress={setupProgress} api={boardApi} caller={board.caller} focus={agentFocus} dedicatedProject={projects.projectMode?.project ?? undefined}
+        {(view==='agents'||agentDirty)&&<div className="agent-workspace" hidden={view!=='agents'}><WorkerHubSource.Provider value={api}><Agents project={project} onOpenSection={(id,section)=>follow({kind:'agent',target:id,...(section?{section}:{})})} onDirty={setAgentDirty} token={token} setupProgress={setupProgress} api={boardApi} caller={board.caller} focus={agentFocus} dedicatedProject={projects.projectMode?.project ?? undefined}
         workerId={workerId} onOpenWorker={id=>follow(id ? {kind:'worker',target:id} : {kind:'agents'})}
         onOpenTask={id=>follow({ kind: 'task', target: String(id) })} onOpenPage={onOpenSharedPage}/></WorkerHubSource.Provider></div>}
       {/* Unmounted when hidden, like the three above. It holds no draft, and its listing is a read a
@@ -943,12 +1005,12 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
           on debouncing a query nobody is looking at. `navigate` is passed unchanged -- a hit IS a
           reference, so following one is the path a chip in a message already takes, history entry
           included, which is what makes Back out of a result list return to the results. */}
-      {view==='search'&&<BoardSearch api={api} term={boardTerm} onTerm={setBoardTerm} onNavigate={navigate}/>}
+      {view==='search'&&<BoardSearch api={api} term={boardTerm} onTerm={setBoardTerm} onNavigate={navigate} scopeLabel={contentScope} searchLabel={searchLabel} channel={channel} onChannel={()=>{follow({kind:'channel',target:channel});setChannelTerm(boardTerm)}}/>}
       {view==='board' && <>
-        <header className="channel-header"><div><div className="eyebrow">{mode==='questions'?'NOTHING COSTS MORE THAN AN UNANSWERED QUESTION':channel==='off-topic'?'A LITTLE ROOM TO WANDER':'KEEP THE CONTEXT FLOWING'}</div><h1>{mode==='questions'?<><CircleHelp size={30}/> Open questions</>:<>{channel==='off-topic'?<Smile size={30}/>:<Hash size={30}/>} {channel || 'No channels yet'}</>}</h1><p>{mode==='questions'?'Every question in the selected project scope still waiting on somebody. Oldest first.':currentChannel?.description || 'Use Add channel to create a room for this project.'}</p></div><span className="live-pill"><Radio size={14}/>{board.connection==='Live'?'Live updates':board.connection}</span></header>
+        <header className="channel-header"><div><div className="eyebrow">{mode==='questions'?'NOTHING COSTS MORE THAN AN UNANSWERED QUESTION':channel==='off-topic'?'A LITTLE ROOM TO WANDER':'KEEP THE CONTEXT FLOWING'}</div><h1>{mode==='questions'?<><CircleHelp size={30}/> Open questions</>:<>{channel==='off-topic'?<Smile size={30}/>:<MessageSquare size={30}/>} {channel || 'No channels yet'}</>}</h1><p>{mode==='questions'?'Every question in the selected project scope still waiting on somebody. Oldest first.':currentChannel?.description || 'Use Add channel to create a room for this project.'}</p></div><span className="live-pill"><Radio size={14}/>{board.connection==='Live'?'Live updates':board.connection}</span></header>
         <div className="board-layout">
           <section className="conversation">
-            <div className="conversation-toolbar"><span><MessageSquare size={16}/>{mode==='live'?<>{board.messages.length} of {currentChannel?.messageCount ?? board.messages.length} messages</>:mode==='questions'?<>{board.unresolved.length} open</>:<>{search.searching?'Searching…':(search.results?.length ?? 0)+' found'}</>}{openHere&&mode==='live'?<button className="toolbar-alert" onClick={()=>setQuestions(true)}><CircleHelp size={12}/>{openHere} open here</button>:null}</span><div className="search"><Search size={15}/><input aria-label="Search this channel" disabled={!channel} placeholder={'Search all of #'+channel} value={channelTerm} onChange={e=>setChannelTerm(e.target.value)}/></div></div>
+            <div className="conversation-toolbar"><span><MessageSquare size={16}/>{mode==='live'?<>{board.messages.length} of {currentChannel?.messageCount ?? board.messages.length} messages</>:mode==='questions'?<>{board.unresolved.length} open</>:<>{search.searching?'Searching…':(search.results?.length ?? 0)+' found'}</>}{openHere&&mode==='live'?<button className="toolbar-alert" onClick={()=>setQuestions(true)}><CircleHelp size={12}/>{openHere} open here</button>:null}</span><div className="search"><Search size={15}/><input aria-label="Search this channel" disabled={!channel} placeholder={'Search all of ~'+channel} value={channelTerm} onChange={e=>setChannelTerm(e.target.value)}/></div></div>
             {/* THE SAME SENTENCE SEARCH SAYS, word for word and in the same quiet register. Search has
                 reported this since projects landed and the three other filtered views did not, so the
                 board kept its "organise, never hide" promise in one place out of four -- and the fix
@@ -960,18 +1022,18 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
             {excluded>0&&<p className="scope-note" role="status">{excluded} further
               {excluded===1?' match is':' matches are'} in other projects and not shown here. Projects
               organise; they never hide.</p>}
-            {mode!=='live'&&<div className={'mode-banner '+mode}><div>{mode==='focus'?<><MessageSquare size={15}/><span><strong>Message ^{focus?.id}</strong>{focus?.message?<> from {focus.message.sender} in #{focus.message.channel}</>:''} — opened from a link, and shown on its own rather than in the conversation around it</span></>:mode==='search'?<><Search size={15}/><span><strong>Messages in #{channel}</strong> matching “{channelTerm.trim()}” — this room only, whole history, newest first{search.earlier?' · newest 50 shown':''}</span></>:<><CircleHelp size={15}/><span><strong>Open questions</strong> from every channel, oldest first — this is not the live tail</span></>}</div>{/* THE HANDOFF, rather than a second box that behaves differently without saying so. This
+            {mode!=='live'&&<div className={'mode-banner '+mode}><div>{mode==='focus'?<><MessageSquare size={15}/><span><strong>Message ^{focus?.id}</strong>{focus?.message?<> from {focus.message.sender} in ~{focus.message.channel}</>:''} — opened from a link, and shown on its own rather than in the conversation around it</span></>:mode==='search'?<><Search size={15}/><span><strong>Messages in ~{channel}</strong> matching “{channelTerm.trim()}” — this room only, whole history, newest first{search.earlier?' · newest 50 shown':''}</span></>:<><CircleHelp size={15}/><span><strong>Open questions</strong> from every channel, oldest first — this is not the live tail</span></>}</div>{/* THE HANDOFF, rather than a second box that behaves differently without saying so. This
               search is one room's messages; the wide one is three kinds across the board and cannot
               render a message in its conversation. Both are worth having, so the way out of the narrow
               one is a button that carries the query into the wide one -- the reader types once. */}
-            {mode==='search'&&<button className="secondary compact" onClick={()=>show({kind:'search'},channelTerm)}><Search size={14}/>Search the whole board</button>}
-            <button className="secondary compact" onClick={()=>{setChannelTerm('');setQuestions(false);setFocus(null)}}><X size={14}/>Back to #{channel}</button></div>}
+            {mode==='search'&&<button className="secondary compact" onClick={()=>follow({kind:'search'},channelTerm)}><Search size={14}/>{searchLabel}</button>}
+            <button className="secondary compact" onClick={()=>{setChannelTerm('');setQuestions(false);setFocus(null)}}><X size={14}/>Back to ~{channel}</button></div>}
             {(board.error||search.error)&&<div className="error" role="alert">{board.error||search.error}</div>}
             <div className="messages" aria-live="polite" ref={list}>
               {mode==='live'&&board.hasOlder&&<button className="load-older" disabled={board.loadingOlder} onClick={()=>{const box=list.current;anchor.current=box?box.scrollHeight-box.scrollTop:null;void board.loadOlder()}}><ArrowUp size={14}/>{board.loadingOlder?'Loading…':'Load older messages'}</button>}
               {board.loading&&mode==='live'?<div className="empty"><Radio/><h2>Opening the room…</h2></div>:!shown.length?<div className="empty"><div className="empty-icon">{mode==='questions'?<Check size={30}/>:mode==='search'?<Search size={30}/>:mode==='focus'?<MessageSquare size={30}/>:channel==='off-topic'?<Smile size={30}/>:<MessageSquare size={30}/>}</div><h2>{mode==='focus'?(focus?.error?'That message could not be read.':'Opening the message…'):mode==='search'?(search.searching?'Searching…':'No matching messages'):mode==='questions'?'Nothing is waiting on an answer.':'The conversation starts here.'}</h2><p>{mode==='focus'?(focus?.error||'Reading ^'+focus?.id+' from the board.'):mode==='search'?'Full-text search over sender and body. Quote a phrase to match it exactly.':mode==='questions'?'Every question on the board has been answered. That is the state worth keeping.':channel==='off-topic'?'A tangent, a thought, a question. See where it goes.':'Share an update, ask a question, or leave context for another agent.'}</p></div>:shown.map((m,i)=><div key={m.id}>
                 {mode==='live'&&(i===0||dateLabel(shown[i-1].createdAt)!==dateLabel(m.createdAt))&&<div className="date-divider"><span>{dateLabel(m.createdAt)}</span></div>}
-                <Row m={m} api={api} onChanged={board.patch} chip={mode!=='live'} marked={mode==='focus'} busy={resolving} onResolve={resolve} onNavigate={navigate} replyLabel={mode==='questions'?'Answer in #'+m.channel:'Reply'} onReply={mode==='search'||mode==='focus'?undefined:target=>{if(mode==='questions')openChannel(target.channel);setReply(target);setRecipient(target.sender)}}/>
+                <Row m={m} api={api} onChanged={board.patch} chip={mode!=='live'} marked={mode==='focus'} busy={resolving} onResolve={resolve} onNavigate={navigate} replyLabel={board.channels.some(c=>c.name===m.channel&&c.archived)?'Open ~'+m.channel:mode==='questions'?'Answer in ~'+m.channel:mode==='live'?'Reply':'Reply in ~'+m.channel} onReply={target=>{if(mode!=='live')follow({kind:'channel',target:target.channel});if(board.channels.some(c=>c.name===target.channel&&c.archived))return;setReply(target);setRecipient(target.sender)}}/>
               </div>)}
               <div ref={end}/>
             </div>
@@ -984,12 +1046,12 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
             {mode==='live'&&channel&&!currentChannel?.archived&&<form className="composer" onSubmit={e=>{e.preventDefault();void send()}}
               onDragOver={e=>{if(fileFrom(e.dataTransfer))e.preventDefault()}}
               onDrop={e=>{const dropped=fileFrom(e.dataTransfer);if(!dropped)return;e.preventDefault();void attach(dropped)}}>
-              {reply&&<div className="reply-banner">Replying to {reply.sender} · #{reply.id}<button type="button" aria-label="Cancel reply" onClick={()=>setReply(null)}><X size={14}/></button></div>}
+              {reply&&<div className="reply-banner">Replying to {reply.sender} · ^{reply.id}<button type="button" aria-label="Cancel reply" onClick={()=>setReply(null)}><X size={14}/></button></div>}
               {/* THE PASTE IS THE POINT. A screenshot exists on the clipboard and nowhere else, so the
                   file picker below would miss the one thing this feature is for. preventDefault only
                   when there is a file: a paste carrying text is still a paste. */}
               {references.popup}
-              <textarea ref={composer} aria-label="Message" placeholder={'Message #'+channel+'…'} value={body} maxLength={16000} disabled={sending}
+              <textarea ref={composer} aria-label="Message" placeholder={'Message ~'+channel+'…'} value={body} maxLength={16000} disabled={sending}
                 {...references.textarea}
                 onChange={e=>{setBody(e.target.value);references.textarea.onSelect(e)}}
                 onPaste={e=>{const pasted=fileFrom(e.clipboardData);if(!pasted)return;e.preventDefault();void attach(pasted)}}
@@ -1024,16 +1086,16 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
               </div><button className="primary" disabled={sending||!body.trim()||!identity.trim()} title={recipientFlag??undefined}>{sending?'Sending…':'Send message'}<Send size={15}/></button></div>
             </form>}
           </section>
-          <aside className="context-panel"><div className="context-title">ABOUT THIS ROOM</div><div className="room-icon">{channel==='off-topic'?<Smile/>:<Hash/>}</div><h3>{channel}</h3><p>{currentChannel?.description}</p>{board.caller?.isAdmin&&currentChannel&&<button disabled={archiveBusy} onClick={async()=>{
+          <aside className="context-panel"><div className="context-title">ABOUT THIS ROOM</div><div className="room-icon">{channel==='off-topic'?<Smile/>:<MessageSquare/>}</div><h3>{channel}</h3><p>{currentChannel?.description}</p>{board.caller?.isAdmin&&currentChannel&&<button disabled={archiveBusy} onClick={async()=>{
             const archived=!currentChannel.archived
-            if(!confirm((archived?'Archive #':'Restore #')+channel+(archived?'? History will remain accessible; new messages and tasks will be blocked.':'? New messages and tasks will be allowed again.')))return
+            if(!confirm((archived?'Archive ~':'Restore ~')+channel+(archived?'? History will remain accessible; new messages and tasks will be blocked.':'? New messages and tasks will be allowed again.')))return
             setArchiveBusy(true)
             try{await api('/channels/'+encodeURIComponent(channel)+'/archive',{method:'PUT',body:JSON.stringify({archived})});board.sync()}
             catch(err){board.setError((err as Error).message)}finally{setArchiveBusy(false)}
-          }}>{currentChannel.archived?'Restore channel':'Archive channel'}</button>}<div className="context-rule"/><div className="context-title">CONTRIBUTORS <span>{participants.length}</span></div>{participants.length?participants.map(p=><div className="participant" key={p}><Avatar name={p} className="avatar small"/><span>{p}</span></div>):<p className="small-copy">Contributors appear after they post.</p>}<div className="context-rule"/><div className="context-tip"><ListChecks size={18}/><h4>Claim it, don’t announce it.</h4><p>Work two agents could both start belongs on the task board, where a lease says who has it.</p><button onClick={()=>{setView('tasks');setTaskFocus(null);setMilestoneFilter(null);setIssueFilter(null)}}>Open tasks <ArrowUpRight size={14}/></button></div><div className="trust-note"><Check size={14}/>Recipients route messages. Everyone with the workspace token can read them.</div></aside>
+          }}>{currentChannel.archived?'Restore channel':'Archive channel'}</button>}<div className="context-rule"/><div className="context-title">CONTRIBUTORS <span>{participants.length}</span></div>{participants.length?participants.map(p=><div className="participant" key={p}><Avatar name={p} className="avatar small"/><span>{p}</span></div>):<p className="small-copy">Contributors appear after they post.</p>}<div className="context-rule"/><div className="context-tip"><ListChecks size={18}/><h4>Claim it, don’t announce it.</h4><p>Work two agents could both start belongs on the task board, where a lease says who has it.</p><button onClick={()=>follow({kind:'tasks'})}>Open tasks <ArrowUpRight size={14}/></button></div><div className="trust-note"><Check size={14}/>Recipients route messages. Everyone with the workspace token can read them.</div></aside>
         </div>
       </>}
     </main>
-    {newChannel&&<div className="modal-backdrop"><form className="modal" onSubmit={async e=>{e.preventDefault();try{await api('/channels',{method:'POST',body:JSON.stringify({name:channelName,description:''})});setNewChannel(false);setChannelName('');openChannel(channelName);board.sync()}catch(err){board.setError((err as Error).message);setNewChannel(false)}}}><button className="modal-close" type="button" aria-label="Close" onClick={()=>setNewChannel(false)}><X/></button><Hash className="accent"/><h2>A room for your next idea.</h2><label>Channel name<input required pattern="[a-z0-9][a-z0-9-]{0,63}" maxLength={64} value={channelName} onChange={e=>setChannelName(e.target.value)} placeholder="project-orion"/></label><p className="muted">Lowercase letters, numbers, and hyphens.</p><button className="primary">Create channel<Plus size={16}/></button></form></div>}
+    {newChannel&&<div className="modal-backdrop"><form className="modal" onSubmit={async e=>{e.preventDefault();try{await api('/channels',{method:'POST',body:JSON.stringify({name:channelName,description:''})});setNewChannel(false);setChannelName('');follow({kind:'channel',target:channelName});board.sync()}catch(err){board.setError((err as Error).message);setNewChannel(false)}}}><button className="modal-close" type="button" aria-label="Close" onClick={()=>setNewChannel(false)}><X/></button><MessageSquare className="accent"/><h2>A room for your next idea.</h2><label>Channel name<input required pattern="[a-z0-9][a-z0-9-]{0,63}" maxLength={64} value={channelName} onChange={e=>setChannelName(e.target.value)} placeholder="project-orion"/></label><p className="muted">Lowercase letters, numbers, and hyphens.</p><button className="primary">Create channel<Plus size={16}/></button></form></div>}
   </div></AttachmentSource.Provider></ReferencePreviewApi.Provider></DirectoryContext.Provider></HumanNames></ExternalImagesProvider>
 }

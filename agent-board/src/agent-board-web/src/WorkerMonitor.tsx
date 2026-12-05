@@ -89,7 +89,7 @@ function TaskQueuePanel({ report }: { report: HostStatus | null }) {
   </section>
 }
 
-export function WorkerMonitor({ api, agents, agentId, onBack }: { api: Api; agents: string[]; agentId?: string; onBack: () => void }) {
+export function WorkerMonitor({ api, agents, agentId, onBack, onAssistant }: { api: Api; agents: string[]; agentId?: string; onBack: () => void; onAssistant?: () => void }) {
   const [choice, setSelected] = useState('')
   const [legacyAgent, setLegacyAgent] = useState('')
   const [chatRequest, setChatRequest] = useState({ agentId: '', sequence: 0 })
@@ -114,7 +114,7 @@ export function WorkerMonitor({ api, agents, agentId, onBack }: { api: Api; agen
   const visible = reports.filter(r => r.agentId === selected).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
   const validSelection = agents.includes(selected)
   return <section className="agents worker-workspace" aria-label="Worker monitoring">
-    <header className="channel-header"><div><h1>{agentId ? agentId + " · Worker" : "Workers"}</h1><p>Activity, chat, account allowance and saved history. Updates load automatically.</p></div><button className="secondary" onClick={onBack}>Back to agents</button></header>
+    <header className="channel-header"><div><h1>{agentId ? agentId + " · Worker monitor" : "Worker monitor"}</h1><p>Board-visible worker conversations, diagnostics and saved runtime history. Updates load automatically.</p></div><div>{onAssistant&&<button className="secondary" onClick={onAssistant}>Back to assistant chats</button>}<button className="secondary" onClick={onBack}>Back to agents</button></div></header>
     <div className="agents-body">
       {!agentId && <label>Worker identity<select value={selected} onChange={e => setSelected(e.target.value)}><option value="">Choose an agent</option>{agents.map(id => <option key={id} value={id}>{id}</option>)}</select></label>}
       {validSelection && <>

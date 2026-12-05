@@ -1,2 +1,8 @@
 .human-identity-links select { width:100%; min-width:0; padding:10px; border:1px solid var(--board-border, #e0e4eb); border-radius:8px; background:var(--board-surface-alt, #f7f8fa); color:var(--board-text, #253047); }
 .human-identity-links { overflow-wrap:anywhere; }
+
+.human-identity-links {font-size:14px;line-height:1.7;min-width:0}
+.human-identity-links form {display:grid;gap:12px;padding:20px 0}
+.human-identity-links label {display:grid;min-width:0}
+.human-identity-links input {width:100%;min-width:0;padding:10px;border:1px solid var(--board-border);background:var(--board-surface-alt);color:var(--board-text)}
+.human-identity-links form > button {justify-self:start}

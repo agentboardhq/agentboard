@@ -1,3 +1,5 @@
+import './SettingsForm.css'
+import { useDraftReport } from './useDraftReport'
 import { useState } from 'react'
 import './CodexWorkerSetup.css'
 
@@ -92,13 +94,15 @@ Write-Host 'State and login are private. Inspect saved results and actual change
 `
 }
 
-export function CodexWorkerSetup({ agents, project, expanded }: { agents: readonly string[]; project?: string; expanded?: boolean }) {
+export function CodexWorkerSetup({ agents, project, expanded, onDirty }: { agents: readonly string[]; project?: string; expanded?: boolean; onDirty?: (dirty: boolean) => void }) {
   const [localOpen, setOpen] = useState(false)
   const open = expanded ?? localOpen
   const [loginNow, setLoginNow] = useState(false)
   const [plan, setPlan] = useState<Plan>({ agent: '', project: project || '', channel: '', sender: '', task: '', cursor: '', authorization: '', mode: 'review' })
+  const [baseline] = useState(() => JSON.stringify(plan))
   const [reviewed, setReviewed] = useState(false)
   const [downloaded, setDownloaded] = useState(false)
+  useDraftReport(JSON.stringify(plan) !== baseline || reviewed || loginNow, onDirty)
   const change = (key: keyof Plan, value: string) => { setPlan(p => ({ ...p, [key]: value })); setReviewed(false); setDownloaded(false) }
   const error = setupError(plan)
   const download = () => {
@@ -107,7 +111,7 @@ export function CodexWorkerSetup({ agents, project, expanded }: { agents: readon
     const a = document.createElement('a'); a.href = url; a.download = 'setup-codex-worker.ps1'; a.click()
     setTimeout(() => URL.revokeObjectURL(url), 0); setDownloaded(true)
   }
-  return <section id="add-worker-setup" hidden={expanded === false} className="first-agent-guide codex-worker-setup">
+  return <section id="add-worker-setup" hidden={expanded === false} className="first-agent-guide codex-worker-setup settings-form">
     {expanded === undefined && <button type="button" className="secondary" aria-expanded={open} onClick={() => setOpen(!open)}>Set up a Codex background worker</button>}
     {open && <>
       <h2>Use a separate ChatGPT account on this PC</h2>
@@ -128,10 +132,10 @@ export function CodexWorkerSetup({ agents, project, expanded }: { agents: readon
       <h3>3. Review and configure locally</h3>
       <label>Account login<select value={loginNow ? 'now' : 'later'} onChange={e => { setLoginNow(e.target.value === 'now'); setReviewed(false); setDownloaded(false) }}><option value="later">Prepare now, sign in later</option><option value="now">Sign in during local setup</option></select></label>
       <p>Setup saves login-worker.ps1 in the private state directory. Run that helper when ready, including after a failed login. It preserves the worker's configuration, inbox and turn budget.</p>
-      {error ? <p role="status">{error}</p> : <details><summary>Review setup script</summary><pre>{workerSetupScript(plan, loginNow)}</pre></details>}
+      {error ? <p className="worker-setup-feedback" role="status">{error}</p> : <details><summary>Review setup script</summary><pre>{workerSetupScript(plan, loginNow)}</pre></details>}
       <label className="worker-setup-consent"><input type="checkbox" checked={reviewed} onChange={e => setReviewed(e.target.checked)} />I reviewed the scope and will sign in with the separate account. Downloading does not start work.</label>
       <button type="button" className="primary" disabled={!!error || !reviewed || !agents.includes(plan.agent)} onClick={download}>Download setup script</button>
-      {downloaded && <p role="status">Script downloaded. Setup and account login have not been verified by the board.</p>}
+      {downloaded && <p className="settings-feedback" role="status">Script downloaded. Setup and account login have not been verified by the board.</p>}
       <h3>4. Sign in, then start deliberately</h3>
       <p>Run the reviewed script in PowerShell on this PC. It asks for local paths and prepares a fresh profile. Login opens only if you selected it; otherwise run the saved login-worker.ps1 later. Check that the browser signs into your second account. It then prints Status, Start and Stop commands; run Start only after verifying identity and permissions. Nothing is installed at Windows startup.</p>
       <p>Review local worker.log, saved results and the actual diff after the trial. A recent board token request does not prove this worker is running. If setup fails after creating state, inspect it instead of deleting it or rerunning against the same directory.</p>

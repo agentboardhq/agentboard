@@ -8,7 +8,7 @@ import * as markdownDownloads from './markdownDownload'
 // simply not drawn. A page nobody ever checked wearing the same silence as one checked this morning. A
 // board that does not know its own version letting the client invent a verdict anyway. None of them is a
 // crash, a type error or a lint, and every one of them is the convention quietly going back to paperwork.
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { Wiki } from './Wiki'
 import { ApiError } from './api'
@@ -207,4 +207,77 @@ test('starter filter intersects the scoped tree and recovers from a failed selec
  fireEvent.click(screen.getByLabelText('Included in starter wiki only'))
  expect(screen.getByRole('button',{name:'How to'})).toBeTruthy()
  console.log('Verified: included-only navigation intersects scoped pages, distinguishes errors from empty results, and restores the full tree.')
+})
+
+test('wiki tree navigation pushes once while canonical redirects replace and route reads add no entry',async()=>{
+ const rows=[page('one','First page'),page('old','Old location'),page('two','Second page')]
+ const api=(async(path:string)=>{
+  if(path.startsWith('/wiki/page')){const wanted=new URLSearchParams(path.split('?')[1]).get('path');return {...rows.find(row=>row.path===wanted),movedTo:wanted==='old'?'two':null,markdown:'Synthetic content',references:null}}
+  if(path==='/version')return running('0.6.0')
+  return {items:rows,hasMore:false,nextCursor:null}
+ }) as Api
+ const opened=vi.fn()
+ const props={api,identity:'reader',caller:null,change:null,tick:0,onOpen:opened}
+ const view=render(<Wiki {...props} goTo={{path:'one'}}/>)
+ await screen.findByRole('heading',{name:'First page'})
+ expect(opened).toHaveBeenLastCalledWith('one','replace')
+ opened.mockClear()
+ fireEvent.click(screen.getByRole('button',{name:/Old location/}))
+ await screen.findByRole('heading',{name:'Second page'})
+ expect(opened.mock.calls).toEqual([['old','push'],['two','replace']])
+ opened.mockClear()
+ view.rerender(<Wiki {...props} goTo={{path:'one'}}/>)
+ await screen.findByRole('heading',{name:'First page'})
+ expect(opened.mock.calls).toEqual([['one','replace']])
+ console.log('Verified: a tree destination adds one history entry, redirects canonicalize that entry, and routed Back reads never add entries.')
+})
+
+test('a newer wiki route wins over an older pending page response',async()=>{
+ let resolve!:(value:unknown)=>void
+ const pending=new Promise(yes=>resolve=yes)
+ const api=(async(path:string)=>{
+  if(path.includes('path=slow'))return pending
+  if(path.includes('path=fast'))return {...page('fast','New destination'),markdown:'New content',references:null}
+  if(path==='/version')return running('0.6.0')
+  return {items:[],hasMore:false,nextCursor:null}
+ }) as Api
+ const props={api,identity:'reader',caller:null,change:null,tick:0}
+ const view=render(<Wiki {...props} goTo={{path:'slow'}}/>)
+ view.rerender(<Wiki {...props} goTo={{path:'fast'}}/>)
+ await screen.findByRole('heading',{name:'New destination'})
+ await act(async()=>resolve({...page('slow','Obsolete destination'),markdown:'Old content',references:null}))
+ expect(screen.queryByRole('heading',{name:'Obsolete destination'})).toBeNull()
+ expect(screen.getByRole('heading',{name:'New destination'})).toBeTruthy()
+ console.log('Verified: Back or a new route during an in-flight read cannot be ignored or overwritten by its obsolete response.')
+})
+
+test('declining a routed wiki change retains the draft and reports its actual page for URL repair',async()=>{
+ const api=board(undefined,running('0.6.0')),opened=vi.fn()
+ const props={api,identity:'reader',caller:null,change:null,tick:0,onOpen:opened}
+ const view=render(<Wiki {...props} goTo={{path:MARKED}}/>)
+ await screen.findByRole('heading',{name:'How to'})
+ fireEvent.click(screen.getByRole('button',{name:'Edit page'}))
+ fireEvent.change(screen.getByLabelText('Markdown'),{target:{value:'Retained draft'}})
+ const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
+ try{
+  opened.mockClear()
+  view.rerender(<Wiki {...props} goTo={{path:UNMARKED}}/>)
+  await waitFor(()=>expect(confirm).toHaveBeenCalled())
+  expect((screen.getByLabelText('Markdown') as HTMLTextAreaElement).value).toBe('Retained draft')
+  expect(opened).toHaveBeenLastCalledWith(MARKED,'replace')
+  console.log('Verified: rejecting a routed page change keeps the draft and canonical visible-page URL; it makes no full history-stack restoration claim.')
+ }finally{confirm.mockRestore()}
+})
+
+test('starting a new wiki draft invalidates an older page read',async()=>{
+ let resolve!:(value:unknown)=>void
+ const pending=new Promise(yes=>resolve=yes)
+ const api=(async(path:string)=>path.startsWith('/wiki/page')?pending:path==='/version'?running('0.6.0'):{items:[],hasMore:false,nextCursor:null}) as Api
+ render(<Wiki api={api} identity="reader" caller={null} change={null} tick={0} goTo={{path:'slow'}}/>)
+ fireEvent.click(screen.getByRole('button',{name:/New page/}))
+ fireEvent.change(screen.getByLabelText('Page title'),{target:{value:'My new draft'}})
+ await act(async()=>resolve({...page('slow','Old response'),markdown:'Old content',references:null}))
+ expect((screen.getByLabelText('Page title') as HTMLInputElement).value).toBe('My new draft')
+ expect(screen.queryByRole('heading',{name:'Old response'})).toBeNull()
+ console.log('Verified: starting a new page cancels the effect of an earlier read and preserves the unsaved draft.')
 })

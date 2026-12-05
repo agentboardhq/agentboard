@@ -59,3 +59,61 @@ test('members cannot use the people route to load account administration',()=>{
  expect(api).not.toHaveBeenCalled()
  console.log('Verified: direct People navigation grants no account-management access.')
 })
+
+
+test('account creation stays acknowledged across failed list reads without repeating the account write',async()=>{
+ let reads=0
+ const api=vi.fn(async(path:string,init?:RequestInit)=>{
+  if(path==='/auth/accounts'&&!init){if(++reads===3||reads===4)throw Error('Accounts unavailable');return []}
+  return path==='/auth/legacy-users'?[]:{}
+ })
+ render(<HumanAccounts api={api as Api} caller={local} mode="administration" onClose={()=>{}} onLogout={()=>{}}/>)
+ await waitFor(()=>expect(reads).toBe(2))
+ fireEvent.change(screen.getByLabelText('Name'),{target:{value:'Pat'}})
+ fireEvent.change(screen.getByLabelText('Email'),{target:{value:'pat@example.test'}})
+ fireEvent.change(screen.getByLabelText('Initial password'),{target:{value:'initial-test-password'}})
+ fireEvent.click(screen.getByText('Create account'))
+ await screen.findByText('Accounts unavailable')
+ expect(screen.getByText(/Account created/)).toBeTruthy()
+ expect((screen.getByLabelText('Initial password') as HTMLInputElement).value).toBe('')
+ fireEvent.change(screen.getByLabelText('Name'),{target:{value:'Next draft'}})
+ fireEvent.click(screen.getByText('Reload accounts'))
+ await waitFor(()=>expect(reads).toBe(4))
+ expect(screen.getByText(/Account created/)).toBeTruthy()
+ expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Next draft')
+ fireEvent.click(screen.getByText('Reload accounts'))
+ await waitFor(()=>expect(reads).toBe(5))
+ await waitFor(()=>expect(screen.queryByText('Accounts unavailable')).toBeNull())
+ expect(api.mock.calls.filter(([,init])=>!!init)).toHaveLength(1)
+ console.log('Verified: successful account creation clears its secret, keeps its acknowledgement and recovers the list with GET only without erasing the next draft.')
+})
+
+test('an acknowledged account status change cannot be repeated from a stale list',async()=>{
+ let reads=0
+ const account={id:'pat',name:'Pat',email:'pat@example.test',isAdmin:false,enabled:true,isLocal:false}
+ const api=vi.fn(async(path:string,init?:RequestInit)=>{
+  if(path==='/auth/accounts'&&!init){if(++reads===3)throw Error('Accounts unavailable');return [{...account,enabled:reads<=2}]}
+  return path==='/auth/legacy-users'?[]:{}
+ })
+ render(<HumanAccounts api={api as Api} caller={local} mode="administration" onClose={()=>{}} onLogout={()=>{}}/>)
+ fireEvent.click(await screen.findByRole('button',{name:'Disable'}))
+ await screen.findByText('Accounts unavailable')
+ expect(screen.getByText('Account disabled.')).toBeTruthy()
+ expect((screen.getByRole('button',{name:'Disable'}) as HTMLButtonElement).disabled).toBe(true)
+ fireEvent.click(screen.getByText('Reload accounts'))
+ await screen.findByRole('button',{name:'Enable'})
+ expect(api.mock.calls.filter(([,init])=>!!init)).toHaveLength(1)
+ console.log('Verified: a failed post-change read preserves acknowledgement and disables stale account actions until read recovery.')
+})
+
+test('initial People list failure is retryable without claiming an empty account directory',async()=>{
+ let reads=0
+ const api=vi.fn(async(path:string)=>{if(path==='/auth/accounts'&&++reads<=2)throw Error('Accounts unavailable');return []})
+ render(<HumanAccounts api={api as Api} caller={local} mode="administration" onClose={()=>{}} onLogout={()=>{}}/>)
+ await screen.findAllByText('Accounts unavailable')
+ expect(screen.queryByText('No accounts found.')).toBeNull()
+ fireEvent.click(screen.getByText('Reload accounts'))
+ await screen.findByText('No accounts found.')
+ expect(api.mock.calls.every(call=>call.length===1)).toBe(true)
+ console.log('Verified: failed initial directory retrieval has a read-only retry and is never presented as an empty result.')
+})

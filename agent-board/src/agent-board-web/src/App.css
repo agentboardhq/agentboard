@@ -203,12 +203,7 @@
 /* Keep channel destinations visibly attached to their parent, rather than a second distant menu. */
 .message-board-channels{margin:0 0 12px 19px;padding-left:9px;border-left:1px solid #39445c;min-height:0;max-height:240px;overflow-y:auto;flex-shrink:0}.message-board-channels .channels-label{margin-top:8px;margin-bottom:5px;padding:0 8px}.message-board-channels .channel-link{padding:8px;font-size:11px;gap:7px}.message-board-channels .channel-link>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-.project-settings-dialog { position: fixed; margin: auto; width: min(760px, calc(100vw - 32px)); max-height: 85vh; overflow: auto; color: var(--board-text); border: 1px solid var(--board-border); }
-.project-settings-dialog::backdrop { background: #080e19aa; }
-.project-settings-dialog > form { display: grid; gap: 12px; }
-.project-settings-dialog > form label { display: grid; gap: 6px; }
-.project-settings-dialog textarea { min-height: 100px; resize: vertical; }
-.project-settings-dialog > form input, .project-settings-dialog textarea { width: 100%; padding: 9px; color: inherit; background: var(--board-surface-alt); border: 1px solid var(--board-border); border-radius: 6px; }
+
 
 /* Navigation grows with board features; scroll it independently instead of clipping
    the last destinations or compressing controls on short desktop windows. */
@@ -221,3 +216,54 @@
 dialog.editor-dialog{color:var(--board-text);border:1px solid var(--board-border);max-height:calc(100dvh - 40px);max-width:calc(100vw - 40px);overflow:auto;margin:auto}
 dialog.editor-dialog::backdrop{background:#131a32aa;backdrop-filter:blur(4px)}
 dialog.editor-dialog>fieldset{border:0;padding:0;margin:0;min-width:0}
+
+.project-settings-sections{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}
+.project-settings-sections a{padding:10px 14px;border:1px solid var(--board-border);border-radius:8px;color:var(--board-text);text-decoration:none}
+.project-settings-sections a[aria-current=page]{background:var(--board-accent-soft);color:var(--board-accent);border-color:var(--board-accent)}
+.project-settings-page>div>form{display:grid;gap:12px;max-width:760px}
+.project-settings-page>div>form label{display:grid;gap:6px}
+.project-settings-page>div>form input,.project-settings-page textarea{width:100%;padding:10px;color:var(--board-text);background:var(--board-surface-alt);border:1px solid var(--board-border);border-radius:6px}
+.project-settings-page textarea{min-height:110px;resize:vertical}
+
+.project-settings-page>div>form>button{justify-self:start;padding:10px 16px}
+
+
+/* Group labels distinguish scope without adding another disclosure to primary navigation. */
+.workspace-nav-group{display:flex;flex-direction:column;min-width:0;margin:0 0 18px}
+.workspace-nav-group>.nav-label{margin:8px 0 6px;text-transform:uppercase}
+.workspace-location{display:flex;flex-direction:column;gap:4px;min-width:0;overflow-wrap:anywhere}
+.workspace-scope{font-size:11px;color:var(--board-muted)}
+.topbar{gap:16px;min-height:72px;height:auto;padding-top:12px;padding-bottom:12px}
+@media(max-width:760px){
+ .workspace-nav-group{width:100%;flex-direction:row;flex-wrap:wrap;gap:4px;margin:6px 0}
+ .workspace-nav-group>.nav-label{display:block;width:100%;margin:4px 0;padding:0 8px}
+ .topbar{flex-wrap:wrap;padding-top:12px;padding-bottom:12px;gap:10px}
+ .workspace-location{width:100%}
+ .topbar-right{flex-wrap:wrap;gap:12px;min-width:0}
+}
+
+
+.mobile-navigation-trigger{min-height:44px;padding:10px 12px;border:1px solid var(--board-border);border-radius:8px;gap:8px}
+dialog.editor-dialog:has(.mobile-navigation){position:fixed;inset:0 auto 0 0;margin:0;width:min(380px,100vw);max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;padding:20px;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain}
+.mobile-navigation header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;background:var(--board-surface)}
+.mobile-navigation h2{margin:0;font-size:20px}
+.mobile-navigation header button{min-width:44px;min-height:44px}
+.mobile-navigation-scope{font-size:12px;color:var(--board-muted);overflow-wrap:anywhere}
+.mobile-navigation .workspace-nav-group{flex-direction:column;align-items:stretch;width:100%;margin:18px 0}
+.mobile-navigation .nav-label{display:block;color:var(--board-muted);margin:8px 0}
+.mobile-navigation .nav-item,.mobile-navigation .channel-link{width:100%;min-height:44px;font-size:13px;padding:10px 12px;white-space:normal;text-align:left;overflow-wrap:anywhere}
+.mobile-navigation .nav-item svg,.mobile-navigation .channel-link svg{flex-shrink:0}
+.mobile-navigation .nav-item>svg{width:18px}
+.mobile-navigation .sidebar-note{display:none}
+.mobile-navigation .sidebar-bottom{display:flex;margin:0;padding:12px 0;border-color:var(--board-border);font-size:12px}
+.mobile-navigation .message-board-channels{max-height:none;overflow:visible}
+.mobile-navigation .message-board-channels .channel-link>span{min-width:0;white-space:normal;overflow-wrap:anywhere;overflow:visible}
+@media(max-width:760px){
+ .sidebar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+ .sidebar>.wordmark{grid-row:1;grid-column:1;min-width:0;margin:0}
+ .sidebar .project-picker{grid-row:2;grid-column:1/-1;width:100%;max-width:100%;margin:0}
+ .sidebar>.project-current{grid-row:2;grid-column:1/-1}
+ .mobile-navigation-trigger{grid-row:1;grid-column:2;margin:0}
+ .main .channel-header{flex-wrap:wrap;gap:12px}
+ .main .channel-header>div:first-child{width:100%;min-width:0}
+}

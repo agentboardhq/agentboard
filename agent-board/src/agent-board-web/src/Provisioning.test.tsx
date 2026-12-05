@@ -19,6 +19,7 @@ test('only operators receive plan approval controls and runtime claims remain la
  const api=vi.fn(async(path:string)=>path.endsWith('/plans')?[row]:path==='/roster'?{agents:[]}:[])
  const view=render(<Provisioning api={api as Api} isAdmin={false} agentId="recruiter"/>)
  await screen.findByText('Reviewed team · proposed')
+ fireEvent.change(screen.getByLabelText('Team plan title'),{target:{value:'Retained new proposal'}})
  expect(screen.queryByText('Approve this plan')).toBeNull()
  expect(screen.getByText(/Runtime readiness and activity are self-reported/)).toBeTruthy()
  view.unmount()
@@ -187,14 +188,151 @@ test('an obsolete cancellation completion neither posts a notice nor refreshes t
  console.log('Verified: a write completion from an old context cannot add notices, launch old reads or change the new busy state.')
 })
 
-test('overview keeps guidance and history collapsed and header action opens the existing proposal',async()=>{
+test('the directory keeps recruitment details out of its view and the header opens a proposal directly',async()=>{
  const api=vi.fn(async(path:string)=>path==='/roster'?{agents:[]}:[])
- render(<Provisioning api={api as Api} isAdmin agentId={null}/>);await screen.findByText(/No team plans yet/)
- for(const label of ['How recruitment works','Recruitment history','Runtime reports']){
-  expect((screen.getByText(label).closest('details') as HTMLDetailsElement).open).toBe(false)
- }
+ render(<Provisioning api={api as Api} isAdmin agentId={null}/>)
+ await screen.findByRole('heading',{name:'Existing teams'})
+ expect(screen.queryByRole('heading',{name:/Recruitment history/})).toBeNull()
+ expect(screen.queryByRole('heading',{name:/Runtime reports/})).toBeNull()
  fireEvent.click(screen.getByRole('button',{name:'Propose a team'}))
- await waitFor(()=>expect((screen.getByText('Propose a team',{selector:'summary'}).closest('details') as HTMLDetailsElement).open).toBe(true))
+ expect(await screen.findByRole('heading',{name:'Propose a team'})).toBeDefined()
+ expect(screen.getByRole('textbox',{name:'Team plan title'}).closest('details')).toBeNull()
  expect(api.mock.calls.every(call=>call.length===1)).toBe(true)
- console.log('Verified: proposal opening and collapsed history change presentation without granting permissions or creating plans.')
+ console.log('Verified: the directory excludes unrelated history and opening the proposal requires no nested disclosure or write.')
+})
+
+
+test('flat HR sections expose one destination at a time and preserve an unfinished proposal without writes',async()=>{
+ const api=vi.fn(async(path:string)=>path==='/roster'?{agents:[{id:'recruiter'}]}:[])
+ let dirty=false
+ render(<Provisioning api={api as Api} isAdmin agentId={null} onDirty={value=>{dirty=value}}/>)
+ await screen.findByRole('heading',{name:'Existing teams'})
+ expect(screen.queryByRole('heading',{name:'Team plans'})).toBeNull()
+ expect(screen.queryByRole('heading',{name:'Runtime approvals'})).toBeNull()
+ fireEvent.click(screen.getByRole('button',{name:'Propose a team'}))
+ await screen.findByRole('textbox',{name:'Team plan title'})
+ fireEvent.change(screen.getByRole('textbox',{name:'Team plan title'}),{target:{value:'Retained proposal'}})
+ await waitFor(()=>expect(dirty).toBe(true))
+ fireEvent.click(screen.getByRole('link',{name:'Recruitment'}))
+ expect(screen.queryByRole('textbox',{name:'Team plan title'})).toBeNull()
+ expect(screen.getByRole('heading',{name:/Recruitment history/})).toBeDefined()
+ fireEvent.click(screen.getByRole('link',{name:'Runtime approvals'}))
+ expect(screen.getByRole('heading',{name:'Runtime approvals'}).closest('details')).toBeNull()
+ expect(screen.queryByRole('heading',{name:'Execution allowances'})).toBeNull()
+ fireEvent.click(screen.getByRole('link',{name:'Execution allowances'}))
+ expect(screen.getByRole('heading',{name:'Execution allowances'}).closest('details')).toBeNull()
+ fireEvent.click(screen.getByRole('link',{name:'Plans'}))
+ expect((screen.getByRole('textbox',{name:'Team plan title'}) as HTMLInputElement).value).toBe('Retained proposal')
+ fireEvent.click(screen.getByRole('button',{name:'Discard proposal'}))
+ await waitFor(()=>expect(dirty).toBe(false))
+ expect(api.mock.calls.every(call=>call.length===1)).toBe(true)
+ console.log('Verified: flat HR navigation hides unrelated editors, preserves a proposal, and discards it only through the explicit action without writes.')
+})
+
+
+test('team member choices and allowance lookup drafts independently retain HR across navigation',async()=>{
+ const api=vi.fn(async(path:string)=>path==='/roster'?{agents:[{id:'worker'}]}:path==='/teams?includeArchived=true'?[{id:'demo',name:'Demo',description:'',memberCount:0,archivedAt:null}]:path==='/teams/demo'?{members:[]}:[])
+ let dirty=false
+ render(<Provisioning api={api as Api} isAdmin agentId={null} onDirty={value=>{dirty=value}}/>)
+ fireEvent.click(await screen.findByRole('button',{name:'View members (0)'}))
+ const choice=await screen.findByRole('combobox',{name:'Agent to add'})
+ await waitFor(()=>expect((choice as HTMLSelectElement).disabled).toBe(false))
+ fireEvent.change(choice,{target:{value:'worker'}})
+ await waitFor(()=>expect(dirty).toBe(true))
+ fireEvent.click(screen.getByRole('link',{name:'Plans'}))
+ fireEvent.click(screen.getByRole('link',{name:'Teams'}))
+ expect((screen.getByRole('combobox',{name:'Agent to add'}) as HTMLSelectElement).value).toBe('worker')
+ fireEvent.change(choice,{target:{value:''}})
+ await waitFor(()=>expect(dirty).toBe(false))
+ fireEvent.click(screen.getByRole('link',{name:'Execution allowances'}))
+ fireEvent.change(screen.getByRole('textbox',{name:'Original enrollment plan ID'}),{target:{value:'unsubmitted-plan'}})
+ await waitFor(()=>expect(dirty).toBe(true))
+ fireEvent.click(screen.getByRole('link',{name:'Teams'}))
+ fireEvent.click(screen.getByRole('link',{name:'Execution allowances'}))
+ expect((screen.getByRole('textbox',{name:'Original enrollment plan ID'}) as HTMLInputElement).value).toBe('unsubmitted-plan')
+ expect(api.mock.calls.every(call=>call.length===1)).toBe(true)
+ console.log('Verified: team choices and unsent allowance lookups each preserve navigation state and report their own pending work without writes.')
+})
+
+
+test('failed allowance writes require a successful deliberate reload before another save',async()=>{
+ let reads=0
+ const api=vi.fn(async(_path:string,init?:RequestInit)=>{
+  if(init)throw new Error('Policy changed; reload')
+  if(++reads===2)throw new Error('Read unavailable')
+  return {policy:{...policy,projects:reads===1?['p']:['peer']},version:reads===1?1:7}
+ })
+ render(<ProvisioningAllowance api={api as Api} agentId="recruiter" embedded/>)
+ const projects=await screen.findByLabelText('projects (comma-separated)')
+ fireEvent.change(projects,{target:{value:'draft, '}})
+ fireEvent.click(screen.getByText('Save allowance'))
+ await screen.findByText('Policy changed; reload')
+ expect((screen.getByText('Save allowance') as HTMLButtonElement).disabled).toBe(true)
+ fireEvent.click(screen.getByText('Save allowance'))
+ fireEvent.click(screen.getByText('Discard edits and reload allowance'))
+ await screen.findByText('Read unavailable')
+ expect((projects as HTMLInputElement).value).toBe('draft, ')
+ expect((screen.getByText('Save allowance') as HTMLButtonElement).disabled).toBe(true)
+ fireEvent.click(screen.getByText('Discard edits and reload allowance'))
+ await waitFor(()=>expect((projects as HTMLInputElement).value).toBe('peer'))
+ fireEvent.click(screen.getByText('Save allowance'))
+ await screen.findByText('Policy changed; reload')
+ const writes=api.mock.calls.filter(([,init])=>init?.method==='PUT')
+ expect(writes).toHaveLength(2)
+ expect(JSON.parse(String(writes[1][1]?.body))).toMatchObject({expectedVersion:7,policy:{projects:['peer']}})
+ console.log('Verified: failed reads preserve raw allowance edits and only a successful explicit reload enables a fresh-version save.')
+})
+
+test('an acknowledged allowance save stays acknowledged across repeated read failures',async()=>{
+ let reads=0
+ const api=vi.fn(async(_path:string,init?:RequestInit)=>{
+  if(init)return {}
+  if(++reads===2)throw new Error('First read failed')
+  if(reads===3)throw new Error('Retry read failed')
+  return {policy,version:reads===1?1:2}
+ })
+ render(<ProvisioningAllowance api={api as Api} agentId="recruiter" embedded/>)
+ fireEvent.click(await screen.findByText('Save allowance'))
+ await screen.findByText(/Allowance saved, but refresh failed/)
+ fireEvent.click(screen.getByText('Reload allowance'))
+ await screen.findByText('Retry read failed')
+ expect(screen.getByRole('status').textContent).toContain('Allowance saved.')
+ fireEvent.click(screen.getByText('Reload allowance'))
+ await screen.findByText('Save allowance')
+ expect(screen.getByRole('status').textContent).toContain('Allowance saved.')
+ expect(api.mock.calls.filter(([,init])=>init?.method==='PUT')).toHaveLength(1)
+ console.log('Verified: read recovery never erases an acknowledged allowance save or repeats its write.')
+})
+
+
+test.each(['approve','cancel'] as const)('confirmed HR %s remains visible through failed read recovery and cannot be replayed from stale rows',async decision=>{
+ let reads=0,writes=0
+ const row={...contextPlan('Reviewed team'),state:'proposed'}
+ const api=vi.fn(async(path:string,init?:RequestInit)=>{
+  if(init){writes++;return {}}
+  if(path==='/provisioning/plans'){
+   if(++reads===2||reads===3)throw Error('Plans read unavailable')
+   return [{...row,state:writes?(decision==='approve'?'approved':'cancelled'):'proposed'}]
+  }
+  return path==='/roster'?{agents:[]}:[]
+ })
+ render(<Provisioning api={api as Api} isAdmin agentId={null} section="plans"/>)
+ await screen.findByText('Reviewed team · proposed')
+ fireEvent.change(screen.getByLabelText('Team plan title'),{target:{value:'Retained new proposal'}})
+ if(decision==='approve')fireEvent.click(screen.getByText('Approve this plan'))
+ else {fireEvent.click(screen.getByText('Cancel plan and open invites'));fireEvent.click(screen.getByText('Confirm cancel plan'))}
+ await screen.findByText('Plans read unavailable')
+ const receipt=decision==='approve'?'Plan approved. Recruitment can proceed; no host processes were started.':'Plan cancelled. Outstanding invitations were revoked; enrolled agents remain unchanged.'
+ expect(screen.getByText(receipt)).toBeTruthy()
+ expect((screen.getByText('Approve this plan') as HTMLButtonElement).disabled).toBe(true)
+ fireEvent.click(screen.getByRole('button',{name:'Refresh'}))
+ await waitFor(()=>expect(reads).toBe(3))
+ await screen.findByText('Plans read unavailable')
+ expect(screen.getByText(receipt)).toBeTruthy()
+ fireEvent.click(screen.getByRole('button',{name:'Refresh'}))
+ await screen.findByText('Reviewed team · '+(decision==='approve'?'approved':'cancelled'))
+ expect(screen.getByText(receipt)).toBeTruthy()
+ expect((screen.getByLabelText('Team plan title') as HTMLInputElement).value).toBe('Retained new proposal')
+ expect(writes).toBe(1)
+ console.log('Verified: confirmed '+decision+' stays acknowledged through failed read retries, stale decisions are disabled and GET recovery preserves a proposal without another write.')
 })

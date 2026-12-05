@@ -45,3 +45,59 @@ test('project metadata reports dirty and pending state so its host can guard dis
  expect(state).toHaveBeenLastCalledWith({dirty:false,busy:false})
  console.log('Verified: the project settings host receives draft and in-flight save state, cleared on unmount.')
 })
+
+test('failed metadata save offers explicit read recovery without replaying the write',async()=>{
+ const latest={...project,name:'Peer title',description:'Peer description'}
+ const call=vi.fn(async(_path:string,options?:RequestInit)=>{if(options?.method==='PUT')throw new Error('Conflict');return {items:[latest]}}),saved=vi.fn()
+ render(<ProjectMetadata api={call as Api} project={project} isAdmin onSaved={saved}/>)
+ fireEvent.change(screen.getByLabelText('Project name'),{target:{value:'My draft'}})
+ fireEvent.click(screen.getByRole('button',{name:'Save project details'}))
+ await screen.findByRole('alert')
+ expect((screen.getByLabelText('Project name') as HTMLInputElement).value).toBe('My draft')
+ fireEvent.click(screen.getByRole('button',{name:'Discard draft and reload project details'}))
+ await waitFor(()=>expect(saved).toHaveBeenCalledWith(latest))
+ expect((screen.getByLabelText('Project name') as HTMLInputElement).value).toBe('Peer title')
+ expect(call.mock.calls.filter(([,options])=>options?.method==='PUT')).toHaveLength(1)
+ expect(call.mock.calls.at(-1)?.[0]).toBe('/projects')
+ console.log('Verified: explicit project recovery replaces the draft with current server data and never repeats an uncertain save.')
+})
+
+
+test('uncertain project saves require successful explicit read recovery before another write',async()=>{
+ let recover=false,puts=0
+ const latest={...project,name:'Peer title',description:'Peer description'}
+ const api=vi.fn(async(_path:string,init?:RequestInit)=>{
+  if(init?.method==='PUT'){
+   if(++puts===1)throw new Error('Write outcome unknown')
+   return {...latest,name:JSON.parse(String(init.body)).name}
+  }
+  if(!recover)throw new Error('Read unavailable')
+  return {items:[latest]}
+ }),saved=vi.fn()
+ const view=render(<ProjectMetadata api={api as Api} project={project} isAdmin onSaved={saved}/>)
+ fireEvent.change(screen.getByLabelText('Project name'),{target:{value:'My draft'}})
+ fireEvent.click(screen.getByRole('button',{name:'Save project details'}))
+ await screen.findByText(/Write outcome unknown/)
+ expect((screen.getByRole('button',{name:'Save project details'}) as HTMLButtonElement).disabled).toBe(true)
+ fireEvent.change(screen.getByLabelText('Project name'),{target:{value:'My continued draft'}})
+ fireEvent.submit(screen.getByLabelText('Project name').closest('form')!)
+ expect(puts).toBe(1)
+ fireEvent.click(screen.getByRole('button',{name:'Discard draft and reload project details'}))
+ await screen.findByText(/Read unavailable/)
+ expect((screen.getByLabelText('Project name') as HTMLInputElement).value).toBe('My continued draft')
+ expect((screen.getByRole('button',{name:'Save project details'}) as HTMLButtonElement).disabled).toBe(true)
+ expect(puts).toBe(1)
+ recover=true
+ fireEvent.click(screen.getByRole('button',{name:'Discard draft and reload project details'}))
+ await waitFor(()=>expect(saved).toHaveBeenCalledWith(latest))
+ view.rerender(<ProjectMetadata api={api as Api} project={latest} isAdmin onSaved={saved}/>)
+ expect((screen.getByLabelText('Project name') as HTMLInputElement).value).toBe('Peer title')
+ expect((screen.getByRole('button',{name:'Save project details'}) as HTMLButtonElement).disabled).toBe(true)
+ fireEvent.change(screen.getByLabelText('Project name'),{target:{value:'Reviewed title'}})
+ fireEvent.click(screen.getByRole('button',{name:'Save project details'}))
+ await screen.findByText('Project details saved.')
+ expect(puts).toBe(2)
+ const second=api.mock.calls.filter(([,init])=>init?.method==='PUT')[1][1]
+ expect(JSON.parse(String(second?.body))).toEqual({name:'Reviewed title',description:'Peer description',expectedName:'Peer title',expectedDescription:'Peer description'})
+ console.log('Verified: failed project writes cannot replay before successful explicit read recovery; failed reads retain drafts and the next save uses newly reviewed originals.')
+})

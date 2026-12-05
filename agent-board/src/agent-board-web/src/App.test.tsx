@@ -12,7 +12,7 @@ import App from './App'
 // Navigation does not need the monitor's streaming network fixtures.
 vi.mock('./WorkerMonitor', () => ({ WorkerMonitor: ({agentId, onBack}: {agentId: string; onBack: () => void}) =>
   <section aria-label={'Worker monitor ' + agentId}><button onClick={onBack}>Back to agents</button></section> }))
-import { parseRoute } from './route'
+import { parseRoute, parseProject } from './route'
 import type { BoardTask, BoardVersion, Channel, Message, MessagePage, ProjectList, Roster, SearchResults, TaskPage, WhoAmI, WikiPage, WikiSummaryPage } from './api'
 
 // Stubbed wholesale for the reason useBoard.test.ts gives: a real HubConnectionBuilder in jsdom dials a
@@ -30,8 +30,8 @@ vi.mock('@microsoft/signalr', () => {
 })
 
 /** Every request the app makes, in order, so a test can assert what was read rather than only what was shown. */
+let linkedTeam: {id:string;name:string;description:string;memberCount:number;archivedAt:string|null}|null=null
 let ownershipWrite: Promise<unknown> | null = null
-let instructionListing = false
 let secondInstructionAgent = false
 let archivedChannel = false
 let humanCaller: WhoAmI | null = null
@@ -103,19 +103,19 @@ vi.mock('./api', async importOriginal => {
     if (path==='/roles') return {roles:[]}
     if (path.startsWith('/projects')) return { items: [{ id: 'agentboard', name: 'AgentBoard', description: '' },
       { id: 'demo-project', name: 'demo-project', description: '' }], visibility: 'all', notice: '', projectMode: {mode: dedicatedProject ? 'single' : 'multi', project: dedicatedProject, version:0, notice:''} } satisfies ProjectList
-    if (path.startsWith('/instructions/effective')) return {shared:{scope:'board',version:2,markdown:'Shared test rules'},agent:path.includes('agentId=')?{scope:'agent:agent-two',version:1,markdown:'Original additions'}:null,markdown:'Shared test rules',notice:'Behavior, not permission',reviewNotice:'Review explicitly',needsReview:false,adoptions:[]}
+    if (path.startsWith('/instructions/effective')) return {shared:{scope:'board',version:2,markdown:'Shared test rules'},agent:path.includes('agentId=')?{scope:'agent:agent-two',version:1,markdown:'Agent baseline'}:null,markdown:'Shared test rules',notice:'Behavior, not permission',reviewNotice:'Review explicitly',needsReview:false,adoptions:[]}
     if (path.startsWith('/provisioning/')) return []
-    if (path.startsWith('/teams')) return []
+    if (path.startsWith('/teams/')) return {team:linkedTeam,members:[{agentId:'agent-two',role:'member'}]}
+    if (path.startsWith('/teams')) return linkedTeam?[linkedTeam]:[]
     if (path.startsWith('/insights')) return null
     if (path==='/auth/accounts'||path==='/auth/legacy-users') return []
     if (path.startsWith('/auth/login')) return { token: 'human-session-test' }
     if (path.startsWith('/humans')) return []
     if (path.startsWith('/whoami')) return humanCaller ?? { agentId: null, isAdmin: true } satisfies WhoAmI
-    if (instructionListing&&path==='/agents') return [{id:'agent-two',description:'Agent',disabledAt:null,mayDelegate:false}]
     if (path.startsWith('/roster')) return { agents: [
       { id: 'agent-two', description: 'Working agent on the AgentBoard project', teams: ['demo-project'],
         roles: [], lastSeenAt: '2026-09-12T23:30:00.000Z', active: false },
-      ...(secondInstructionAgent?[{id:'agent-other',description:'Another visible agent',teams:[],roles:[],lastSeenAt:null,active:false}]:[]),
+      ...(secondInstructionAgent?[{id:'agent-other',description:'Other visible agent',teams:[],roles:[],lastSeenAt:null,active:false}]:[]),
     ], activeWithinMinutes: 30, basis: 'Every agent with a live token.', rolesNotice: 'A role is a label.' } satisfies Roster
     if (path.startsWith('/channels')) return [
       { name: 'engineering', description: 'Implementation notes.', messageCount: 96, project: 'unassigned', archived: archivedChannel },
@@ -218,13 +218,13 @@ vi.mock('./api', async importOriginal => {
 const token = 'f'.repeat(64)
 
 beforeEach(() => {
+  linkedTeam=null
   HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')}; HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')}
 
   ownershipWrite = null
-  secondInstructionAgent = false
-  instructionListing = false
   archivedChannel = false
   humanCaller = null
+  secondInstructionAgent = false
   dedicatedProject = null
   localStorage.clear(); sessionStorage.clear(); asked.length = 0; scoped.length = 0; excludedQuestions = 0; excludedWikiPages = 0
   sent.length = 0; uploads.length = 0; uploadRefusal = null
@@ -237,7 +237,7 @@ beforeEach(() => {
   URL.createObjectURL = () => 'blob:agentboard/render'
   URL.revokeObjectURL = () => {}
 })
-afterEach(cleanup)
+afterEach(()=>{cleanup();vi.unstubAllGlobals()})
 
 test('worker selection survives remount and returns to the directory with scope preserved', async () => {
   await open('#worker/agent-two?in=agentboard')
@@ -265,7 +265,7 @@ async function open(hash: string) {
   history.replaceState(null, '', '/' + hash)
   sessionStorage.setItem('board-token', token)
   render(<App/>)
-  await waitFor(() => expect(screen.getByText('WORKSPACE')).toBeDefined())
+  await waitFor(() => expect(screen.getByRole('group',{name:'Project work'})).toBeDefined())
 }
 
 test('a fragment opens the view it names, and marks what it named', async () => {
@@ -287,7 +287,7 @@ test('a shared link survives the sign-in it was always going to meet', async () 
   // The recipient holds no token, so the board is a login form and nothing else.
   fireEvent.click(await screen.findByText('Local admin / agent token'))
   const field = await screen.findByLabelText('Workspace token')
-  expect(screen.queryByText('WORKSPACE'), 'not signed in, so no workspace yet').toBeNull()
+  expect(screen.queryByRole('group',{name:'Project work'}), 'not signed in, so no workspace yet').toBeNull()
 
   await act(async () => {
     fireEvent.change(field, { target: { value: token } })
@@ -348,9 +348,8 @@ test('a wiki link opens the page, and the address bar goes on naming it', async 
 })
 
 /// The one exception to replace-don't-push. A followed reference is the navigation the reader did not
-/// ask for by name, there is exactly one per click, and Back is the obvious way to undo it -- unlike a
-/// channel switch, where the same behaviour would make Back a per-glance rewind.
-test('following a reference is the one navigation Back undoes', async () => {
+/// ask for by name, there is exactly one per click, and Back restores its source destination.
+test('following a reference pushes one destination that Back undoes', async () => {
   await open('#channel/engineering?in=')
   const chip = await screen.findByText('#26')
   const depth = history.length
@@ -370,7 +369,8 @@ test('following a reference is the one navigation Back undoes', async () => {
 
   await act(async () => { history.back(); await new Promise(resolve => setTimeout(resolve, 50)) })
   await waitFor(() => expect(location.hash).toBe('#channel/engineering?in='))
-  expect(screen.queryByText('Task 26'), 'and Back returns to the room it was followed from').toBeNull()
+  expect(screen.getByText('Task 26').closest('[hidden]'), 'the retained task queue is hidden after Back').toBeTruthy()
+  expect(screen.getByLabelText('Message').closest('[hidden]'), 'Back restores the channel composer').toBeNull()
   console.log('Verified: a followed reference pushes one entry, and Back restores the view behind it.')
 })
 
@@ -438,18 +438,41 @@ test('the agent overview reads board-wide, whatever project the reader is in', a
   console.log('Verified: #agents opens the overview and every read behind it goes through the unscoped client.')
 })
 
-/// The sender copies the address bar, so it has to name what is on screen -- and it has to do that
-/// without turning Back into an undo of every room the reader glanced at.
-test('moving around the app rewrites the address bar without piling up history', async () => {
-  await open('#channel/engineering?in=')
-  const other = await screen.findByText('general')   // the channel list arrives after the shell does
-  const depth = history.length
-  await act(async () => { fireEvent.click(other) })
-  await waitFor(() => expect(location.hash).toBe('#channel/general?in='))
-  await act(async () => { fireEvent.click(screen.getByText('Tasks')) })
-  await waitFor(() => expect(location.hash).toBe('#tasks?in='))
-  expect(history.length, 'switching rooms and views replaces, never pushes').toBe(depth)
-  console.log('Verified: the address bar follows the view, and ordinary navigation adds no history entries.')
+test('destination clicks push once and Back Forward restore the expected workspace and scope',async()=>{
+ await open('#channel/engineering?in=agentboard')
+ await screen.findByText('general')
+ const depth=history.length
+ fireEvent.click(screen.getByText('general'))
+ await waitFor(()=>expect(location.hash).toBe('#channel/general?in=agentboard'))
+ for(const name of ['Tasks','Issues · Triage','Project wiki','Board settings'])fireEvent.click(within(document.querySelector('.sidebar') as HTMLElement).getByText(name,{exact:true}))
+ await waitFor(()=>expect(location.hash).toBe('#settings?in=agentboard'))
+ expect(history.length).toBe(depth+5)
+ fireEvent.click(within(document.querySelector('.sidebar') as HTMLElement).getByText('Board settings',{exact:true}))
+ expect(history.length).toBe(depth+5)
+ for(const kind of ['wiki','issues','tasks','channel']){
+  await act(async()=>{history.back();await new Promise(resolve=>setTimeout(resolve,50))})
+  expect(parseRoute(location.hash)?.kind).toBe(kind)
+  expect(parseProject(location.hash)).toBe('agentboard')
+ }
+ for(const kind of ['tasks','issues','wiki','settings']){
+  await act(async()=>{history.forward();await new Promise(resolve=>setTimeout(resolve,50))})
+  expect(parseRoute(location.hash)?.kind).toBe(kind)
+ }
+ console.log('Verified: distinct destination clicks push once; same-view clicks do not duplicate; Back/Forward restores the sequence and scope.')
+})
+
+test('search navigation preserves the query while typing replaces the current entry',async()=>{
+ await open('#channel/general?in=')
+ fireEvent.click(screen.getByRole('button',{name:'Search'}))
+ const depth=history.length
+ fireEvent.change(screen.getByRole('textbox',{name:/Search (all projects|this project|shared board content)/}),{target:{value:'lease'}})
+ await waitFor(()=>expect(location.hash).toBe('#search?q=lease&in='))
+ expect(history.length).toBe(depth)
+ fireEvent.click(within(document.querySelector('.sidebar') as HTMLElement).getByText('Board settings',{exact:true}))
+ fireEvent.click(screen.getByRole('button',{name:'Search'}))
+ expect(location.hash).toBe('#search?q=lease&in=')
+ expect(history.length).toBe(depth+2)
+ console.log('Verified: typing replaces the search entry and explicit return to search pushes its retained query.')
 })
 
 /// A search is the one view here whose subject is a question rather than a row, so a link to it that
@@ -458,7 +481,7 @@ test('moving around the app rewrites the address bar without piling up history',
 test('a shared search link arrives with its query already run', async () => {
   await open('#search?q=lease&in=agentboard')
   await waitFor(() => expect(screen.getByText('Task 26')).toBeDefined())
-  expect((screen.getByLabelText('Search the board') as HTMLInputElement).value,
+  expect((screen.getByRole('textbox',{name:/Search (all projects|this project|shared board content)/}) as HTMLInputElement).value,
     'the box shows what the link asked for').toBe('lease')
   expect(asked.some(p => p.startsWith('/search?q=lease')), 'and the board was asked it').toBe(true)
   // The search is scoped exactly like the four surfaces it searches; a board-wide read here would
@@ -483,7 +506,7 @@ test('a search result is followed like any other reference, and Back returns to 
 
   await act(async () => { history.back(); await new Promise(resolve => setTimeout(resolve, 50)) })
   await waitFor(() => expect(location.hash).toBe('#search?q=lease&in='))
-  expect((screen.getByLabelText('Search the board') as HTMLInputElement).value,
+  expect((screen.getByRole('textbox',{name:/Search (all projects|this project|shared board content)/}) as HTMLInputElement).value,
     'with the query still in the box, because the URL carried it').toBe('lease')
 
   // Left where it was found. jsdom keeps the forward entry after a back(), and the next pushState
@@ -502,9 +525,9 @@ test('the channel search hands its query to the board-wide one rather than compe
   await open('#channel/engineering?in=')
   const box = await screen.findByLabelText('Search this channel')
   await act(async () => { fireEvent.change(box, { target: { value: 'lease' } }) })
-  await act(async () => { fireEvent.click(await screen.findByText('Search the whole board')) })
+  await act(async () => { fireEvent.click(await screen.findByRole('button',{name:'Search all projects'})) })
   await waitFor(() => expect(location.hash).toBe('#search?q=lease&in='))
-  expect((screen.getByLabelText('Search the board') as HTMLInputElement).value,
+  expect((screen.getByRole('textbox',{name:/Search (all projects|this project|shared board content)/}) as HTMLInputElement).value,
     'the reader types the query once').toBe('lease')
   console.log('Verified: the channel search carries its query across to the board-wide search.')
 })
@@ -874,7 +897,7 @@ test('an explicit foreign-project bookmark is refused rather than silently reass
   sessionStorage.setItem('board-token', token)
   render(<App/>)
   expect((await screen.findByRole('alert')).textContent).toContain('another project')
-  expect(screen.queryByText('WORKSPACE')).toBeNull()
+  expect(screen.queryByRole('group',{name:'Project work'})).toBeNull()
   console.log('Verified: conflicting explicit project bookmarks show a refusal before loading content.')
 })
 
@@ -925,17 +948,20 @@ for (const dedicated of [null, 'agentboard']) {
   })
 }
 
- test('project ownership is available only inside selected project settings', async () => {
-  HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
-  await open('#tasks?in=agentboard')
-  const settings = await screen.findByRole('button', {name:'Project settings'})
-  expect(screen.queryByText('Project ownership')).toBeNull()
-  fireEvent.click(settings)
-  expect(screen.getByRole('dialog', {name:'Project settings'})).toBeTruthy()
-  expect(screen.getByText('Project ownership')).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', {name:'Close project settings'}))
-  expect(screen.queryByText('Project ownership')).toBeNull()
-  console.log('Verified: ownership is scoped to the selected project settings, not displayed above content.')
+test('project settings is a scoped destination with flat sections',async()=>{
+ await open('#tasks?in=agentboard')
+ await screen.findByText('Task 26')
+ expect(screen.queryByText('Project ownership')).toBeNull()
+ fireEvent.click(screen.getByRole('button',{name:'Project settings'}))
+ await screen.findByRole('heading',{name:'Project settings'})
+ expect(parseRoute(location.hash)).toEqual({kind:'project-settings',target:'general'})
+ expect(screen.queryByRole('dialog')).toBeNull()
+ expect(screen.getByText('Project ownership')).toBeTruthy()
+ fireEvent.click(screen.getByRole('link',{name:'Teams'}))
+ expect(parseRoute(location.hash)).toEqual({kind:'project-settings',target:'teams'})
+ expect(screen.getByRole('link',{name:'Teams'}).getAttribute('aria-current')).toBe('page')
+ fireEvent.click(within(document.querySelector('aside')!).getByRole('button',{name:/^Tasks/}))
+ console.log('Verified: project settings has a shareable route and flat General/Teams/Responsibilities navigation.')
 })
 
 test('archived channel history remains reachable without a message composer', async()=>{
@@ -1007,7 +1033,7 @@ test('board settings replace the agent subnavigation and retain instruction draf
 })
 
 
-test('avatar menu groups preferences and navigates directly to board settings then closes', async () => {
+test('avatar preferences stay separate from sidebar administration and dismiss on outside navigation', async () => {
   humanCaller = { agentId: null, localAdminToken: true, isAdmin: true }
   await open('#agents?in=agentboard')
   await screen.findByRole('heading', { name: 'Agents' })
@@ -1018,11 +1044,16 @@ test('avatar menu groups preferences and navigates directly to board settings th
   expect(within(menu).getByLabelText('Color theme')).toBeTruthy()
   expect(within(menu).getByLabelText('Automatically load external images')).toBeTruthy()
   expect(within(menu).queryByText('Admin settings')).toBeNull()
-  fireEvent.click(within(menu).getByRole('button', { name: 'Board settings' }))
+  expect(within(menu).queryByRole('button', {name:'Board settings'})).toBeNull()
+  const settings=within(screen.getByRole('group',{name:'Board administration'})).getByRole('button',{name:'Board settings'})
+  await act(async()=>{})
+  fireEvent.pointerDown(settings)
+  expect(menu.open,'outside pointer dismisses before navigation').toBe(false)
+  fireEvent.click(settings)
   await screen.findByText('Shared test rules')
   expect(menu.open).toBe(false)
   expect(parseRoute(location.hash)?.kind).toBe('settings')
-  console.log('Verified: avatar preferences and direct administration navigation work together and navigation dismisses the menu.')
+  console.log('Verified: personal preferences remain in the avatar menu; board administration is directly visible in the sidebar and outside navigation dismisses the menu.')
 })
 
 test('non-administrator avatar menu retains preferences without administrator actions', async () => {
@@ -1046,7 +1077,7 @@ test('header shortcut opens assistant chats instead of the obsolete worker statu
     await open('#agents?in=agentboard')
     await screen.findByRole('heading', {name:'Agents'})
     expect(screen.queryByLabelText('Worker agents')).toBeNull()
-    fireEvent.click(screen.getByRole('button',{name:'Assistant chats'}))
+    fireEvent.click(within(document.querySelector('.topbar') as HTMLElement).getByRole('button',{name:'Assistant chats'}))
     await screen.findByRole('region',{name:'Assistant workspace'})
     expect(parseRoute(location.hash)?.kind).toBe('assistants')
     console.log('Verified: the header opens a shareable assistant-chat route without legacy host-status reports.')
@@ -1074,22 +1105,25 @@ test('milestone creation survives section navigation and returning to the list r
  expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Retained milestone')
  console.log('Verified: milestone drafts survive section navigation and the list route.')
 })
-test('project settings dismissal keeps an unsaved draft unless discard is confirmed',async()=>{
- const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
- await open('#tasks?in=agentboard')
- await screen.findByText('Task 26')
- fireEvent.click(await screen.findByRole('button',{name:'Project settings'}))
+test('project metadata drafts survive settings sections and workspace navigation',async()=>{
+ await open('#project-settings/general?in=agentboard')
  fireEvent.change(await screen.findByLabelText('Project name'),{target:{value:'Unfinished rename'}})
- fireEvent.click(screen.getByRole('button',{name:'Close project settings'}))
+ fireEvent.click(screen.getByRole('link',{name:'Responsibilities'}))
+ expect(parseRoute(location.hash)).toEqual({kind:'project-settings',target:'responsibilities'})
+ fireEvent.click(screen.getByRole('link',{name:'General'}))
  expect((screen.getByLabelText('Project name') as HTMLInputElement).value).toBe('Unfinished rename')
- fireEvent(screen.getByRole('dialog',{name:'Project settings'}),new Event('cancel',{cancelable:true}))
- expect(confirm).toHaveBeenCalledTimes(2)
- expect(screen.getByRole('dialog',{name:'Project settings'})).toBeTruthy()
- confirm.mockReturnValue(true)
- fireEvent.click(screen.getByRole('button',{name:'Close project settings'}))
- expect(screen.queryByRole('dialog',{name:'Project settings'})).toBeNull()
- confirm.mockRestore()
- console.log('Verified: Close and Escape protect project metadata until explicit discard.')
+ fireEvent.click(screen.getByRole('button',{name:'Agents'}))
+ await screen.findByRole('heading',{name:'Agents'})
+ fireEvent.click(screen.getByRole('button',{name:'Project settings'}))
+ expect((screen.getByLabelText('Project name') as HTMLInputElement).value).toBe('Unfinished rename')
+ console.log('Verified: project metadata drafts survive flat-section changes and visits to another workspace destination.')
+})
+test('project settings links restore section and scope on initial load',async()=>{
+ await open('#project-settings/teams?in=demo-project')
+ await screen.findByRole('heading',{name:'Project settings'})
+ expect(screen.getByText('demo-project · Changes here apply to this project.')).toBeTruthy()
+ expect(screen.getByRole('link',{name:'Teams'}).getAttribute('aria-current')).toBe('page')
+ console.log('Verified: copied project-settings links restore the project and section without an extra modal action.')
 })
 
 test('board settings links directly to people and uploads while people drafts survive navigation',async()=>{
@@ -1120,6 +1154,236 @@ test.each(['people','uploads'])('non-administrators opening %s directly see no a
 })
 
 
+test('agent instructions survive workspace navigation and guard project switches until discarded',async()=>{
+ await open('#agents?in=agentboard')
+ fireEvent.click(await screen.findByRole('button',{name:'Details / edit'}))
+ fireEvent.click(screen.getByRole('link',{name:'Instructions'}))
+ fireEvent.click(await screen.findByRole('button',{name:'Edit agent additions'}))
+ fireEvent.change(screen.getByRole('textbox',{name:'Markdown'}),{target:{value:'Retain across the workspace'}})
+ fireEvent.click(within(document.querySelector('aside')!).getByRole('button',{name:/^Tasks/}))
+ await screen.findByRole('button',{name:'New task'})
+ expect(screen.queryByRole('textbox',{name:'Markdown'})).toBeNull()
+ fireEvent.click(within(document.querySelector('aside')!).getByRole('button',{name:'Agents'}))
+ fireEvent.click(screen.getByRole('button',{name:'Details / edit'}))
+ expect((screen.getByRole('textbox',{name:'Markdown'}) as HTMLTextAreaElement).value).toBe('Retain across the workspace')
+ const confirm = vi.spyOn(window,'confirm').mockReturnValue(false)
+ fireEvent.click(document.querySelector('.project-trigger')!)
+ fireEvent.click(screen.getByRole('option',{name:'demo-project'}))
+ expect(confirm).toHaveBeenCalledWith('Discard unsaved changes and switch projects?')
+ expect((screen.getByRole('textbox',{name:'Markdown'}) as HTMLTextAreaElement).value).toBe('Retain across the workspace')
+ fireEvent.click(screen.getByRole('button',{name:'Discard edits'}))
+ confirm.mockClear()
+ fireEvent.click(document.querySelector('.project-trigger')!)
+ fireEvent.click(screen.getByRole('option',{name:'demo-project'}))
+ await waitFor(()=>expect(document.querySelector('.project-current')?.textContent).toContain('demo-project'))
+ expect(confirm).not.toHaveBeenCalled()
+ confirm.mockRestore()
+ console.log('Verified: agent instruction drafts survive workspace navigation and participate in the project-switch discard guard, which clears after explicit discard.')
+})
+
+
+test('copied agent section links open the editor and history restores sections without losing drafts',async()=>{
+ await open('#agent/agent-two?section=instructions&in=demo-project')
+ fireEvent.click(await screen.findByRole('button',{name:'Edit agent additions'}))
+ fireEvent.change(screen.getByRole('textbox',{name:'Markdown'}),{target:{value:'History keeps this'}})
+ const nav=within(screen.getByRole('navigation',{name:'Settings sections for agent-two'}))
+ expect(nav.getByRole('link',{name:'Instructions'}).getAttribute('aria-current')).toBe('page')
+ expect(nav.getByRole('link',{name:'Access'}).getAttribute('href')).toBe('#agent/agent-two?section=access&in=demo-project')
+ fireEvent.click(nav.getByRole('link',{name:'Overview'}))
+ expect(parseRoute(location.hash)).toEqual({kind:'agent',target:'agent-two',section:'overview'})
+ expect(screen.queryByRole('textbox',{name:'Markdown'})).toBeNull()
+ await act(async()=>{history.back();await new Promise(resolve=>setTimeout(resolve,50))})
+ await waitFor(()=>expect(parseRoute(location.hash)).toEqual({kind:'agent',target:'agent-two',section:'instructions'}))
+ expect((screen.getByRole('textbox',{name:'Markdown'}) as HTMLTextAreaElement).value).toBe('History keeps this')
+ await act(async()=>{history.forward();await new Promise(resolve=>setTimeout(resolve,50))})
+ await waitFor(()=>expect(nav.getByRole('link',{name:'Overview'}).getAttribute('aria-current')).toBe('page'))
+ fireEvent.click(screen.getByRole('button',{name:'Close details'}))
+ expect(parseRoute(location.hash)).toEqual({kind:'agent',target:'agent-two'})
+ expect(screen.queryByRole('navigation',{name:'Settings sections for agent-two'})).toBeNull()
+ expect(sent.filter(path=>path.startsWith('PUT /instructions'))).toEqual([])
+ console.log('Verified: copied section links open directly; Back/Forward restores flat sections and unsaved content, with close returning to the identity link.')
+})
+
+
+test('HR section links and workspace navigation preserve an unfinished team proposal',async()=>{
+ await open('#hr/plans?in=agentboard')
+ fireEvent.click(await screen.findByRole('button',{name:'Propose a team'}))
+ const title=await screen.findByRole('textbox',{name:'Team plan title'})
+ fireEvent.change(title,{target:{value:'Keep the plan'}})
+ fireEvent.click(screen.getByRole('link',{name:'Recruitment'}))
+ expect(parseRoute(location.hash)).toEqual({kind:'hr',target:'recruitment'})
+ fireEvent.click(screen.getByRole('link',{name:'Runtime approvals'}))
+ expect(parseRoute(location.hash)).toEqual({kind:'runtime'})
+ expect(screen.getByRole('heading',{name:'Runtime administration'})).toBeDefined()
+ fireEvent.click(within(document.querySelector('aside')!).getByRole('button',{name:'Agents'}))
+ await screen.findByRole('heading',{name:'Agents'})
+ fireEvent.click(within(document.querySelector('aside')!).getByRole('button',{name:'Teams · HR'}))
+ fireEvent.click(screen.getByRole('link',{name:'Plans'}))
+ expect((screen.getByRole('textbox',{name:'Team plan title'}) as HTMLInputElement).value).toBe('Keep the plan')
+ expect(sent.filter(path=>path.startsWith('POST /provisioning'))).toEqual([])
+ console.log('Verified: addressable HR/runtime sections and workspace navigation preserve an unfinished proposal without submission.')
+})
+
+
+test('runtime proposal drafts survive visits to the directory and another workspace destination',async()=>{
+ await open('#runtime?in=agentboard')
+ await screen.findByRole('heading',{name:'Runtime administration'})
+ fireEvent.click(screen.getByText('Submit a reviewed upgrade'))
+ fireEvent.change(screen.getByRole('textbox',{name:'Reviewed proposal JSON'}),{target:{value:'{"reason":"unfinished review"}'}})
+ fireEvent.click(screen.getByRole('link',{name:'Teams'}))
+ expect(screen.queryByRole('textbox',{name:'Reviewed proposal JSON'})).toBeNull()
+ fireEvent.click(within(document.querySelector('aside')!).getByRole('button',{name:'Agents'}))
+ await screen.findByRole('heading',{name:'Agents'})
+ fireEvent.click(within(document.querySelector('aside')!).getByRole('button',{name:'Teams · HR'}))
+ fireEvent.click(screen.getByRole('link',{name:'Runtime approvals'}))
+ expect((screen.getByRole('textbox',{name:'Reviewed proposal JSON'}) as HTMLTextAreaElement).value).toBe('{"reason":"unfinished review"}')
+ expect(sent.filter(path=>path.startsWith('POST /provisioning/runtime-approvals'))).toEqual([])
+ console.log('Verified: an unsubmitted runtime review survives section and workspace navigation without being sent.')
+})
+
+
+test('copied team links open archived membership in the directory and preserve project context',async()=>{
+ linkedTeam={id:'legacy',name:'Legacy team',description:'Historical group',memberCount:1,archivedAt:'2026-01-01'}
+ await open('#team/legacy?in=demo-project')
+ expect(await screen.findByRole('heading',{name:/Legacy team/})).toBeDefined()
+ expect((await screen.findByRole('link',{name:'@agent-two'})).getAttribute('href')).toBe('#agent/agent-two?in=demo-project')
+ expect(location.hash).toBe('#team/legacy?in=demo-project')
+ expect(screen.queryByRole('button',{name:'Add to team'})).toBeNull()
+ expect(scoped.some(path=>path.startsWith('/teams'))).toBe(false)
+ fireEvent.click(screen.getByRole('button',{name:'Hide members'}))
+ expect(parseRoute(location.hash)).toEqual({kind:'provisioning'})
+ expect(screen.queryByRole('link',{name:'@agent-two'})).toBeNull()
+ console.log('Verified: copied team links open board-wide membership with scope preserved, archived editing disabled, and close returning to Teams/HR.')
+})
+
+
+test('project selection pushes a scoped destination and Back Forward restore both projects',async()=>{
+ await open('#tasks?in=agentboard')
+ await screen.findByRole('button',{name:'New task'})
+ const depth=history.length
+ fireEvent.click(document.querySelector('.project-trigger')!)
+ fireEvent.click(screen.getByRole('option',{name:'demo-project'}))
+ await waitFor(()=>expect(location.hash).toBe('#tasks?in=demo-project'))
+ expect(history.length).toBe(depth+1)
+ await act(async()=>{history.back();await new Promise(resolve=>setTimeout(resolve,80))})
+ await waitFor(()=>expect(location.hash).toBe('#tasks?in=agentboard'))
+ expect(document.querySelector('.project-current')?.textContent).toContain('AgentBoard')
+ await act(async()=>{history.forward();await new Promise(resolve=>setTimeout(resolve,80))})
+ await waitFor(()=>expect(location.hash).toBe('#tasks?in=demo-project'))
+ expect(document.querySelector('.project-current')?.textContent).toContain('demo-project')
+ console.log('Verified: project selection creates one scoped entry and Back/Forward restores both destination and project.')
+})
+
+test('cancelling cross-project history restores the source entry and retains its draft before accepting a retry',async()=>{
+ await open('#agent/agent-two?section=instructions&in=agentboard')
+ await screen.findByRole('button',{name:'Edit agent additions'})
+ fireEvent.click(document.querySelector('.project-trigger')!)
+ fireEvent.click(screen.getByRole('option',{name:'demo-project'}))
+ fireEvent.click(await screen.findByRole('button',{name:'Edit agent additions'}))
+ fireEvent.change(screen.getByRole('textbox',{name:'Markdown'}),{target:{value:'Do not lose this draft'}})
+ const source=location.hash,depth=history.length
+ const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
+ await act(async()=>{history.back();await new Promise(resolve=>setTimeout(resolve,150))})
+ await waitFor(()=>expect(location.hash).toBe(source))
+ expect(confirm).toHaveBeenCalledTimes(1)
+ expect(document.querySelector('.project-current')?.textContent).toContain('demo-project')
+ expect((screen.getByRole('textbox',{name:'Markdown'}) as HTMLTextAreaElement).value).toBe('Do not lose this draft')
+ expect(history.length).toBe(depth)
+ confirm.mockReturnValue(true)
+ await act(async()=>{history.back();await new Promise(resolve=>setTimeout(resolve,100))})
+ await waitFor(()=>expect(parseProject(location.hash)).toBe('agentboard'))
+ expect(document.querySelector('.project-current')?.textContent).toContain('AgentBoard')
+ expect(screen.queryByRole('textbox',{name:'Markdown'})).toBeNull()
+ await act(async()=>{history.forward();await new Promise(resolve=>setTimeout(resolve,100))})
+ await waitFor(()=>expect(parseProject(location.hash)).toBe('demo-project'))
+ confirm.mockRestore()
+ console.log('Verified: cancelled project traversal restores the original history entry and draft; accepting a retry changes scope without corrupting Forward.')
+})
+
+
+test('flat sidebar groups distinguish project work from board-wide people and administration',async()=>{
+ await open('#tasks?in=agentboard')
+ await screen.findByRole('button',{name:'New task'})
+ const work=screen.getByRole('group',{name:'Project work'})
+ const people=screen.getByRole('group',{name:'People and automation'})
+ const administration=screen.getByRole('group',{name:'Board administration'})
+ expect(within(work).getByRole('button',{name:'Project settings'})).toBeDefined()
+ expect(within(work).getByRole('button',{name:'Project wiki'})).toBeDefined()
+ expect(within(people).getByRole('button',{name:'Agents'})).toBeDefined()
+ expect(within(people).getByRole('button',{name:'Teams · HR'})).toBeDefined()
+ expect(within(administration).getByRole('button',{name:'Connections'})).toBeDefined()
+ expect(document.querySelector('.workspace-scope')?.textContent).toBe('Project: AgentBoard')
+ fireEvent.click(within(people).getByRole('button',{name:'Agents'}))
+ expect(document.querySelector('.workspace-scope')?.textContent).toBe('Board-wide directory · Activity: AgentBoard')
+ fireEvent.click(within(administration).getByRole('button',{name:'Board settings'}))
+ expect(document.querySelector('.workspace-scope')?.textContent).toBe('Board-wide')
+ expect(document.querySelector('.profile-menu')?.textContent).not.toContain('Connections')
+ console.log('Verified: flat sidebar groups expose primary destinations and page scope distinguishes project content, shared directories and board settings.')
+})
+
+test('non-admin sidebar omits administrative connection entry without hiding shared settings',async()=>{
+ humanCaller={agentId:'reader',isAdmin:false}
+ await open('#settings?in=')
+ const group=screen.getByRole('group',{name:'Board administration'})
+ expect(within(group).getByRole('button',{name:'Board settings'})).toBeDefined()
+ expect(within(group).queryByRole('button',{name:'Connections'})).toBeNull()
+ expect(document.querySelector('.workspace-scope')?.textContent).toBe('Board-wide')
+ fireEvent.click(within(screen.getByRole('group',{name:'Project work'})).getByText('Tasks',{exact:true}))
+ expect(document.querySelector('.workspace-scope')?.textContent).toBe('All projects')
+ console.log('Verified: shared settings remain visible to members while Connections stays an administrator entry; all-project content is labelled explicitly.')
+})
+
+
+function mobileViewport(initial=true){
+ let matches=initial
+ const listeners=new Set<()=>void>()
+ vi.stubGlobal('matchMedia',(query:string)=>({get matches(){return query==='(max-width: 760px)'&&matches},addEventListener:(_:string,listener:()=>void)=>{if(query==='(max-width: 760px)')listeners.add(listener)},removeEventListener:(_:string,listener:()=>void)=>listeners.delete(listener)}))
+ return (next:boolean)=>act(()=>{matches=next;listeners.forEach(listener=>listener())})
+}
+
+test('mobile navigation is a named dismissible drawer and destination selection closes it',async()=>{
+ mobileViewport()
+ history.replaceState(null,'','/#tasks?in=agentboard');sessionStorage.setItem('board-token',token);render(<App/>)
+ const trigger=await screen.findByRole('button',{name:'Navigation'})
+ expect(screen.queryByRole('group',{name:'Project work'})).toBeNull()
+ expect(document.querySelector('.workspace-scope')?.textContent).toBe('Project: AgentBoard')
+ trigger.focus();fireEvent.click(trigger)
+ let drawer=screen.getByRole('dialog',{name:'Workspace navigation'})
+ expect(trigger.getAttribute('aria-expanded')).toBe('true')
+ fireEvent(drawer,new Event('cancel',{cancelable:true}))
+ expect(screen.queryByRole('dialog',{name:'Workspace navigation'})).toBeNull()
+ expect(document.activeElement).toBe(trigger)
+ fireEvent.click(trigger);drawer=screen.getByRole('dialog',{name:'Workspace navigation'})
+ fireEvent.click(within(drawer).getByRole('button',{name:'Board settings'}))
+ expect(screen.queryByRole('dialog',{name:'Workspace navigation'})).toBeNull()
+ expect(parseRoute(location.hash)?.kind).toBe('settings')
+ expect(trigger.getAttribute('aria-expanded')).toBe('false')
+ console.log('Verified: mobile navigation starts closed, has a named dialog, restores opener on cancellation and closes on destination selection.')
+})
+
+test('responsive navigation changes preserve project creation drafts and release an open drawer',async()=>{
+ const resize=mobileViewport()
+ history.replaceState(null,'','/#tasks?in=agentboard');sessionStorage.setItem('board-token',token);render(<App/>)
+ await screen.findByRole('button',{name:'Navigation'})
+ fireEvent.click(document.querySelector('.project-trigger')!);fireEvent.click(screen.getByRole('button',{name:'New project'}))
+ fireEvent.change(screen.getByRole('textbox',{name:'Project name'}),{target:{value:'Still creating'}})
+ resize(false)
+ expect((screen.getByRole('textbox',{name:'Project name'}) as HTMLInputElement).value).toBe('Still creating')
+ expect(screen.getByRole('group',{name:'Project work'})).toBeDefined()
+ resize(true)
+ expect((screen.getByRole('textbox',{name:'Project name'}) as HTMLInputElement).value).toBe('Still creating')
+ fireEvent.click(screen.getByRole('button',{name:'Navigation'}))
+ expect(screen.getByRole('dialog',{name:'Workspace navigation'})).toBeDefined()
+ resize(false)
+ expect(screen.queryByRole('dialog',{name:'Workspace navigation'})).toBeNull()
+ expect(screen.queryByRole('button',{name:'Navigation'})).toBeNull()
+ expect(screen.getByRole('group',{name:'Project work'})).toBeDefined()
+ expect((screen.getByRole('textbox',{name:'Project name'}) as HTMLInputElement).value).toBe('Still creating')
+ expect(sent.some(path=>path.startsWith('POST /projects'))).toBe(false)
+ console.log('Verified: resizing preserves the project picker draft and closes the mobile top-layer drawer when desktop navigation returns, without writes.')
+})
+
+
 test('inline task notes survive workspace navigation and guard project switches',async()=>{
  humanCaller={agentId:'agent-two',isAdmin:false}
  const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
@@ -1138,7 +1402,71 @@ test('inline task notes survive workspace navigation and guard project switches'
 })
 
 
-test('private-message entry reviews board draft loss',async()=>{
+test('replying to a linked message opens its channel and retains the exact reply target without sending',async()=>{
+ await open('#message/6?in=agentboard')
+ await screen.findByText('The one that was shared.')
+ expect(screen.queryByLabelText('Message')).toBeNull()
+ const before=sent.filter(x=>x.startsWith('POST /messages')).length
+ fireEvent.click(screen.getByRole('button',{name:'Reply in ~engineering'}))
+ const composer=await screen.findByLabelText('Message')
+ expect(location.hash).toBe('#channel/engineering?in=agentboard')
+ expect(screen.getByText('Replying to agent-two · ^6')).toBeDefined()
+ expect(document.activeElement).toBe(composer)
+ expect(sent.filter(x=>x.startsWith('POST /messages')).length).toBe(before)
+ history.back()
+ await screen.findByText('The one that was shared.')
+ expect(location.hash).toBe('#message/6?in=agentboard')
+ console.log('Verified: linked-message reply explicitly enters its channel with the original target, focuses the composer, sends nothing and preserves Back navigation.')
+})
+
+test('replying from channel search preserves existing composer text and clears only search mode',async()=>{
+ await open('#channel/engineering?in=agentboard')
+ fireEvent.change(await screen.findByLabelText('Message'),{target:{value:'My unfinished response'}})
+ fireEvent.change(screen.getByLabelText('Search this channel'),{target:{value:'shared'}})
+ const buttons=await screen.findAllByRole('button',{name:'Reply in ~engineering'})
+ fireEvent.click(buttons[0])
+ expect((await screen.findByLabelText('Message') as HTMLTextAreaElement).value).toBe('My unfinished response')
+ expect((screen.getByLabelText('Search this channel') as HTMLInputElement).value).toBe('')
+ expect(screen.getByText('Replying to coordinator · ^119')).toBeDefined()
+ console.log('Verified: search-result reply carries its target into the channel and preserves an existing composer draft.')
+})
+
+
+test('linked messages in archived channels offer history without promising a writable reply',async()=>{
+ archivedChannel=true
+ await open('#message/6?in=agentboard')
+ fireEvent.click(await screen.findByRole('button',{name:'Open ~engineering'}))
+ await screen.findByText('Archived channel · history is preserved. Restore it to add messages or tasks.')
+ expect(screen.queryByLabelText('Message')).toBeNull()
+ expect(screen.queryByRole('button',{name:'Reply in ~engineering'})).toBeNull()
+ console.log('Verified: archived-message handoff opens preserved history without offering a writable reply.')
+})
+
+
+test('task filters and layout survive workspace navigation without becoming unsaved edits',async()=>{
+ await open('#tasks?in=agentboard')
+ await screen.findByText('Task 26')
+ fireEvent.change(screen.getByLabelText('Filter by state'),{target:{value:'claimed'}})
+ fireEvent.click(screen.getByText('More filters & sorting'))
+ fireEvent.change(screen.getByLabelText('Filter by priority'),{target:{value:'high'}})
+ fireEvent.click(within(screen.getByRole('group',{name:'Task view'})).getByRole('button',{name:'Board'}))
+ fireEvent.click(screen.getByRole('button',{name:'Agents'}))
+ await screen.findByRole('heading',{name:'Agents'})
+ fireEvent.click(within(document.querySelector('aside')!).getByRole('button',{name:/^Tasks/}))
+ expect((screen.getByLabelText('Filter by state') as HTMLSelectElement).value).toBe('claimed')
+ expect((screen.getByLabelText('Filter by priority') as HTMLSelectElement).value).toBe('high')
+ expect(within(screen.getByRole('group',{name:'Task view'})).getByRole('button',{name:'Board'}).getAttribute('aria-pressed')).toBe('true')
+ const confirm=vi.spyOn(window,'confirm')
+ fireEvent.click(document.querySelector('.project-trigger')!)
+ fireEvent.click(screen.getByRole('option',{name:'demo-project'}))
+ expect(confirm).not.toHaveBeenCalled()
+ await waitFor(()=>expect((screen.getByLabelText('Filter by state') as HTMLSelectElement).value).toBe(''))
+ confirm.mockRestore()
+ console.log('Verified: navigation retains task filters/layout, while a project switch resets the queue without a false unsaved-work prompt.')
+})
+
+
+test('private-message entry reviews board draft loss and returns to the exact board destination',async()=>{
  const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
  await open('#channel/engineering?in=agentboard')
  fireEvent.change(await screen.findByLabelText('Message'),{target:{value:'Do not lose this draft'}})
@@ -1149,9 +1477,116 @@ test('private-message entry reviews board draft loss',async()=>{
  confirm.mockReturnValue(true)
  location.hash='#private'
  await screen.findByRole('heading',{name:'Private messages'})
- expect(location.hash).toBe('#private')
+ expect(screen.getByRole('link',{name:'Back to board'}).getAttribute('href')).toBe('#channel/engineering?in=agentboard')
+ fireEvent.click(screen.getByRole('link',{name:'Back to board'}))
+ await screen.findByLabelText('Message')
+ expect(location.hash).toBe('#channel/engineering?in=agentboard')
  confirm.mockRestore()
- console.log('Verified: PM entry protects unsaved board work until explicit discard.')
+ console.log('Verified: PM entry protects unsaved board work until explicit discard, and its return link restores the original channel and project.')
+})
+
+test('project search handoffs retain the query in both directions and name the actual scope',async()=>{
+ await open('#channel/engineering?in=agentboard')
+ fireEvent.change(await screen.findByLabelText('Search this channel'),{target:{value:'release notes'}})
+ fireEvent.click(await screen.findByRole('button',{name:'Search this project'}))
+ await screen.findByRole('heading',{name:'Search this project'})
+ expect(screen.getByText(/Scope: Project: AgentBoard/)).toBeTruthy()
+ expect((screen.getByRole('textbox',{name:'Search this project'}) as HTMLInputElement).value).toBe('release notes')
+ expect(location.hash).toContain('in=agentboard')
+ fireEvent.change(screen.getByRole('textbox',{name:'Search this project'}),{target:{value:'updated query'}})
+ fireEvent.click(screen.getByRole('button',{name:'Search this channel: ~engineering'}))
+ expect((await screen.findByLabelText('Search this channel') as HTMLInputElement).value).toBe('updated query')
+ expect(location.hash).toContain('channel/engineering')
+ expect(location.hash).toContain('in=agentboard')
+ console.log('Verified: channel and project search handoffs keep the current query and project while naming each destination accurately.')
+})
+
+test('shared-board search names its scope rather than promising every project',async()=>{
+ await open('#search?in=board')
+ expect(await screen.findByRole('heading',{name:'Search shared board content'})).toBeTruthy()
+ expect(screen.getByText(/Scope: Shared board content/)).toBeTruthy()
+ expect(screen.queryByRole('heading',{name:'Search all projects'})).toBeNull()
+ console.log('Verified: shared-board content and all-project search have distinct visible scope labels.')
+})
+
+test('runtime section URLs and browser history preserve both independent proposal drafts',async()=>{
+ await open('#runtime/allowances?in=agentboard')
+ await screen.findByRole('heading',{name:'Execution allowances'})
+ expect(screen.queryByRole('heading',{name:'Runtime approvals'})).toBeNull()
+ fireEvent.click(screen.getByText('Submit reviewed allowance evidence'))
+ fireEvent.change(screen.getByRole('textbox',{name:'Reviewed allowance JSON'}),{target:{value:'{"planId":"retained-plan"}'}})
+ fireEvent.click(screen.getByRole('link',{name:'Runtime approvals'}))
+ fireEvent.click(screen.getByText('Submit a reviewed upgrade'))
+ fireEvent.change(screen.getByRole('textbox',{name:'Reviewed proposal JSON'}),{target:{value:'{"reason":"retained-runtime"}'}})
+ fireEvent.click(screen.getByRole('link',{name:'Runtime reports'}))
+ expect(parseRoute(location.hash)).toEqual({kind:'runtime',target:'reports'})
+ expect(screen.queryByRole('heading',{name:'Execution allowances'})).toBeNull()
+ expect(screen.queryByRole('heading',{name:'Runtime approvals'})).toBeNull()
+ await act(async()=>{history.back();await new Promise(resolve=>setTimeout(resolve,80))})
+ expect((await screen.findByRole('textbox',{name:'Reviewed proposal JSON'}) as HTMLTextAreaElement).value).toBe('{"reason":"retained-runtime"}')
+ await act(async()=>{history.back();await new Promise(resolve=>setTimeout(resolve,80))})
+ expect((await screen.findByRole('textbox',{name:'Reviewed allowance JSON'}) as HTMLTextAreaElement).value).toBe('{"planId":"retained-plan"}')
+ await act(async()=>{history.forward();await new Promise(resolve=>setTimeout(resolve,80))})
+ expect(await screen.findByRole('heading',{name:'Runtime approvals'})).toBeTruthy()
+ expect(sent.filter(path=>path.startsWith('POST /provisioning/'))).toEqual([])
+ console.log('Verified: direct runtime section links, Back and Forward retain both independent proposals without sending either one.')
+})
+
+test('wiki tree page choices add a Back entry rather than replacing the previous workspace destination',async()=>{
+ await open('#tasks?in=agentboard')
+ fireEvent.click(within(document.querySelector('aside')!).getByRole('button',{name:'Project wiki'}))
+ await screen.findByRole('button',{name:/Onboarding/})
+ fireEvent.click(screen.getByRole('button',{name:/Onboarding/}))
+ await screen.findByRole('heading',{name:'Onboarding'})
+ expect(parseRoute(location.hash)).toEqual({kind:'page',target:'onboarding'})
+ await act(async()=>{history.back();await new Promise(resolve=>setTimeout(resolve,80))})
+ expect(parseRoute(location.hash)).toEqual({kind:'wiki'})
+ expect(screen.queryByRole('heading',{name:'Onboarding'})).toBeNull()
+ await act(async()=>{history.back();await new Promise(resolve=>setTimeout(resolve,80))})
+ expect(parseRoute(location.hash)).toEqual({kind:'tasks'})
+ await act(async()=>{history.forward();await new Promise(resolve=>setTimeout(resolve,80))})
+ await act(async()=>{history.forward();await new Promise(resolve=>setTimeout(resolve,80))})
+ expect(await screen.findByRole('heading',{name:'Onboarding'})).toBeTruthy()
+ console.log('Verified: wiki tree selection preserves its source workspace entry and Back/Forward restores the page destination.')
+})
+
+
+test('linked task navigation preserves the issue source and restores its filter on Forward',async()=>{
+ await open('#issue/7?in=agentboard')
+ fireEvent.click(await screen.findByRole('button',{name:'Open linked tasks'}))
+ await waitFor(()=>expect(parseRoute(location.hash)).toEqual({kind:'tasks',linked:{kind:'issue',id:7}}))
+ await waitFor(()=>expect(asked.some(p=>p.startsWith('/tasks?')&&p.includes('issueId=7'))).toBe(true))
+ await act(async()=>{history.back();await new Promise(resolve=>setTimeout(resolve,80))})
+ expect(parseRoute(location.hash)).toEqual({kind:'issue',target:'7'})
+ await screen.findByRole('button',{name:'Open linked tasks'})
+ await act(async()=>{history.forward();await new Promise(resolve=>setTimeout(resolve,80))})
+ expect(parseRoute(location.hash)).toEqual({kind:'tasks',linked:{kind:'issue',id:7}})
+ expect(screen.getByText(/Tasks linked to issue 7/)).toBeTruthy()
+ fireEvent.click(screen.getByRole('button',{name:'Clear issue filter'}))
+ await waitFor(()=>expect(parseRoute(location.hash)).toEqual({kind:'tasks'}))
+ console.log('Verified: issue-to-tasks navigation keeps a Back entry, Forward restores the linked filter, and clearing removes its URL context.')
+})
+
+for(const [kind,source,param] of [['tasks','milestone','milestoneId'],['issues','task','taskId'],['issues','milestone','milestoneId']] as const){
+ test(`direct ${kind} context from ${source} survives initialization`,async()=>{
+  await open('#'+kind+'?linked='+source+'%2F26&in=agentboard')
+  await waitFor(()=>expect(asked.some(p=>p.startsWith('/'+kind+'?')&&p.includes(param+'=26'))).toBe(true))
+  expect(parseRoute(location.hash)).toEqual({kind,linked:{kind:source,id:26}})
+  console.log('Verified: a direct related-work URL loads the named context rather than silently falling back to an unfiltered list.')
+ })
+}
+
+
+test('clearing linked issue scope updates the address without discarding the report draft',async()=>{
+ await open('#issues?linked=task%2F26&in=agentboard')
+ await screen.findByRole('region',{name:'Linked issue filter'})
+ fireEvent.click(screen.getByRole('button',{name:'Report issue'}))
+ fireEvent.change(screen.getByLabelText('Title'),{target:{value:'Keep this report'}})
+ fireEvent.click(screen.getByRole('button',{name:'Clear linked-work filter'}))
+ await waitFor(()=>expect(parseRoute(location.hash)).toEqual({kind:'issues'}))
+ expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Keep this report')
+ expect(screen.queryByRole('region',{name:'Linked issue filter'})).toBeNull()
+ console.log('Verified: clearing linked scope updates the shareable address and keeps the open issue report.')
 })
 
 
@@ -1179,50 +1614,6 @@ test('connection drafts survive section navigation and guard private-message ent
  }finally{confirm.mockRestore()}
 })
 
-
-test('agent instruction drafts survive Back and Forward without leaking the hidden dialog',async()=>{
- instructionListing=true
- // Start with two settled entries; an initial hash change can race unrelated boot-time URL mirroring.
- history.pushState(null,'','/#tasks?in=agentboard')
- history.pushState(null,'','/#agent/agent-two?in=agentboard')
- await open('#agent/agent-two?in=agentboard')
- await screen.findByRole('heading',{name:'Agents'})
- fireEvent.click(await screen.findByRole('button',{name:'Details / edit'}))
- fireEvent.click(screen.getByRole('button',{name:'Agent instructions'}))
- fireEvent.click(await screen.findByRole('button',{name:'Edit agent additions'}))
- fireEvent.change(screen.getByLabelText('Markdown'),{target:{value:'Retained agent instructions'}})
- await act(async()=>{history.back();await new Promise(resolve=>setTimeout(resolve,80))})
- expect(parseRoute(location.hash)?.kind).toBe('tasks')
- expect(screen.queryByRole('dialog',{name:'Instructions for agent-two'})).toBeNull()
- await act(async()=>{history.forward();await new Promise(resolve=>setTimeout(resolve,80))})
- expect((await screen.findByLabelText('Markdown') as HTMLTextAreaElement).value).toBe('Retained agent instructions')
- expect((screen.getByRole('button',{name:'Close details'}) as HTMLButtonElement).disabled).toBe(true)
- fireEvent.click(screen.getByRole('button',{name:/^Retired /}))
- expect((screen.getByLabelText('Markdown') as HTMLTextAreaElement).value).toBe('Retained agent instructions')
- location.hash='#worker/agent-two?in=agentboard'
- await screen.findByRole('region',{name:'Worker monitor agent-two'})
- expect(screen.queryByRole('dialog',{name:'Instructions for agent-two'})).toBeNull()
- location.hash='#agent/agent-two?in=agentboard'
- expect((await screen.findByLabelText('Markdown') as HTMLTextAreaElement).value).toBe('Retained agent instructions')
- const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
- try{location.hash='#private';await waitFor(()=>expect(confirm).toHaveBeenCalled());expect((screen.getByLabelText('Markdown') as HTMLTextAreaElement).value).toBe('Retained agent instructions')}finally{confirm.mockRestore()}
- console.log('Verified: Back/Forward, filtered cards and monitor navigation retain instruction drafts, hide inactive portals and report dirty state to the shell guard.')
-})
-
-
-test('a focused agent URL still allows another visible agent to open its own instructions',async()=>{
- secondInstructionAgent=true
- await open('#agent/agent-two?in=agentboard')
- await screen.findByRole('heading',{name:'agent-other'})
- const other=document.getElementById('agent-agent-other')!
- fireEvent.click(within(other).getByRole('button',{name:'Details / edit'}))
- fireEvent.click(within(other).getByRole('button',{name:'Agent instructions'}))
- await screen.findByRole('dialog',{name:'Instructions for agent-other'})
- expect(parseRoute(location.hash)).toEqual({kind:'agent',target:'agent-two'})
- expect(asked.some(path=>path.includes('/instructions/effective?agentId=agent-other'))).toBe(true)
- console.log('Verified: focused URLs highlight one card without disabling instruction editors on other visible cards.')
-})
-
  test('wiki ownership drafts hide their modal across sections and remain protected by the shell',async()=>{
  await open('#page/onboarding?in=agentboard')
  fireEvent.click(await screen.findByRole('button',{name:'Item ownership'}))
@@ -1242,18 +1633,6 @@ test('a focused agent URL still allows another visible agent to open its own ins
  try{location.hash='#private';await waitFor(()=>expect(confirm).toHaveBeenCalled());expect((screen.getByLabelText('Reason') as HTMLInputElement).value).toBe('Retained wiki ownership reason')}finally{confirm.mockRestore()}
  console.log('Verified: wiki ownership reports dirty state to the shell, suppresses hidden native dialogs and restores reason-only edits.')
  })
- test('project settings cannot dismiss an unfinished ownership proposal',async()=>{
- await open('#tasks?in=agentboard')
- fireEvent.click(await screen.findByRole('button',{name:'Project settings'}))
- const details=screen.getByText('Project ownership').closest('details')!;details.open=true;fireEvent(details,new Event('toggle'))
- await screen.findByLabelText('Reason')
- fireEvent.change(screen.getByLabelText('Reason'),{target:{value:'Project accountability'}})
- expect((screen.getByRole('button',{name:'Close project settings'}) as HTMLButtonElement).disabled).toBe(true)
- fireEvent(screen.getByRole('dialog',{name:'Project settings'}),new Event('cancel',{cancelable:true}))
- expect((screen.getByLabelText('Reason') as HTMLInputElement).value).toBe('Project accountability')
- console.log('Verified: project parent dismissal stays unavailable until ownership work is resolved.')
- })
-
  test('a wiki ownership save acknowledges while its parent section is hidden without replaying the write',async()=>{
  let finish!:(value:unknown)=>void;ownershipWrite=new Promise(resolve=>{finish=resolve})
  await open('#page/onboarding?in=agentboard')
@@ -1305,6 +1684,19 @@ test('a focused agent URL still allows another visible agent to open its own ins
  console.log('Verified: a task ownership acknowledgement remains available after settling while Tasks is hidden, without another write or a false unsaved-work prompt.')
  })
 
+ test('flat project settings retain ownership drafts across sections and guard shell changes',async()=>{
+ await open('#project-settings/general?in=agentboard')
+ await screen.findByRole('heading',{name:'Project settings'})
+ const details=screen.getByText('Project ownership').closest('details')!;details.open=true;fireEvent(details,new Event('toggle'))
+ await screen.findByLabelText('Reason');fireEvent.change(screen.getByLabelText('Reason'),{target:{value:'Retained project owner reason'}})
+ fireEvent.click(screen.getByRole('link',{name:'Teams'}))
+ fireEvent.click(screen.getByRole('link',{name:'General'}))
+ expect((screen.getByLabelText('Reason') as HTMLInputElement).value).toBe('Retained project owner reason')
+ const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
+ try{location.hash='#private';await waitFor(()=>expect(confirm).toHaveBeenCalled());expect((screen.getByLabelText('Reason') as HTMLInputElement).value).toBe('Retained project owner reason')}finally{confirm.mockRestore()}
+ console.log('Verified: flat project settings preserve ownership across sections and report unsaved work to the shell guard.')
+ })
+
 
 test('project mode review remains retained but non-modal outside Board settings without an instruction draft',async()=>{
  await open('#settings?in=agentboard')
@@ -1318,4 +1710,46 @@ test('project mode review remains retained but non-modal outside Board settings 
  fireEvent.click(within(document.querySelector('.sidebar') as HTMLElement).getByRole('button',{name:'Board settings'}))
  expect((screen.getByRole('combobox',{name:'Dedicated project'}) as HTMLSelectElement).value).toBe(value)
  console.log('Verified: the shell retains project mode independently of shared instruction drafts and suspends the hidden modal.')
+})
+
+
+test.each(['codex','claude'] as const)('worker setup %s draft survives workspace navigation and guards project replacement until discarded',async harness=>{
+ await open('#agents?in=agentboard')
+ fireEvent.click(await screen.findByRole('button',{name:'Add worker'}))
+ fireEvent.change(screen.getByRole('combobox',{name:'Worker harness'}),{target:{value:harness}})
+ fireEvent.change(screen.getByRole('textbox',{name:'Permitted work and limits'}),{target:{value:'Retained setup scope'}})
+ fireEvent.click(within(document.querySelector('aside')!).getByRole('button',{name:/^Tasks/}))
+ await screen.findByRole('button',{name:'New task'})
+ expect(screen.queryByRole('textbox',{name:'Permitted work and limits'})).toBeNull()
+ fireEvent.click(within(document.querySelector('aside')!).getByRole('button',{name:'Agents'}))
+ if(!screen.queryByRole('textbox',{name:'Permitted work and limits'}))fireEvent.click(await screen.findByRole('button',{name:'Add worker'}))
+ expect((screen.getByRole('combobox',{name:'Worker harness'}) as HTMLSelectElement).value).toBe(harness)
+ expect((screen.getByRole('textbox',{name:'Permitted work and limits'}) as HTMLTextAreaElement).value).toBe('Retained setup scope')
+ const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
+ fireEvent.click(document.querySelector('.project-trigger')!)
+ fireEvent.click(screen.getByRole('option',{name:'demo-project'}))
+ expect(confirm).toHaveBeenCalledWith('Discard unsaved changes and switch projects?')
+ fireEvent.click(screen.getByRole('button',{name:'Discard setup drafts'}))
+ confirm.mockClear()
+ fireEvent.click(document.querySelector('.project-trigger')!)
+ fireEvent.click(screen.getByRole('option',{name:'demo-project'}))
+ await waitFor(()=>expect(document.querySelector('.project-current')?.textContent).toContain('demo-project'))
+ expect(confirm).not.toHaveBeenCalled()
+ confirm.mockRestore()
+ console.log('Verified: '+harness+' setup scope survives parent navigation, guards project replacement and clears only through explicit discard; no host setup runs.')
+})
+
+
+test('a focused agent route can open another visible agent instructions section',async()=>{
+ secondInstructionAgent=true
+ await open('#agent/agent-two?in=agentboard')
+ await screen.findByRole('heading',{name:'agent-other'})
+ const other=document.getElementById('agent-agent-other')!
+ fireEvent.click(within(other).getByRole('button',{name:'Details / edit'}))
+ fireEvent.click(within(other).getByRole('link',{name:'Instructions'}))
+ await screen.findByRole('heading',{name:'Instructions for agent-other'})
+ await waitFor(()=>expect(parseRoute(location.hash)).toEqual({kind:'agent',target:'agent-other',section:'instructions'}))
+ expect(asked.some(path=>path.includes('/instructions/effective?agentId=agent-other'))).toBe(true)
+ expect(screen.queryByRole('dialog',{name:'Instructions for agent-other'})).toBeNull()
+ console.log('Verified: candidate focused-agent access remains available through the flat routed Instructions section without a hidden portal.')
 })

@@ -4,7 +4,7 @@
 // screen. The failures they guard against all render as a perfectly ordinary screen: a status word that
 // promises liveness, a blank cell where a model would go, a lapsed lease sitting eleventh in a list, a
 // window whose depth is never stated. None of them is a crash, a type error or a lint.
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { Agents } from './Agents'
 import { ApiError, dateLabel } from './api'
@@ -96,7 +96,7 @@ test('no status on this page claims a liveness the board cannot observe', async 
   // the token and refuses to turn it into a fact about the agent.
   expect(screen.getAllByText(/any authenticated request, reads included/), 'on every card, not in a footnote')
     .toHaveLength(pills().length)
-  expect(screen.getByText(/Nothing here says an agent is online, because nothing on this board can tell/)).toBeDefined()
+  expect(screen.getByText(/Activity shows recorded events, not whether an agent is online/)).toBeDefined()
   console.log('Verified: every status pill names an observation, and roster `active` never becomes a liveness claim.')
 })
 
@@ -628,6 +628,12 @@ const tab = (label: RegExp) => fireEvent.click(screen.getByRole('button', { name
 /// to a name appearing nowhere on the board. The filter is retired-AND-idle, not retired.
 test('the default list keeps a retired agent that is still holding work, and hides only the idle ones', async () => {
   await openRetired()
+  expect(screen.getByRole('button', { name: /^Current and holding work/ })).toBeDefined()
+  expect(screen.queryByRole('button', { name: /^Live/ })).toBeNull()
+  const help = screen.getByText('How agent activity is measured').closest('details')!
+  expect(help.open).toBe(false)
+  expect(help.textContent).toContain('last_seen_at is the last authenticated request')
+  expect(screen.getByRole('button', { name: 'Refresh' })).toBeDefined()
   expect(document.getElementById('agent-ghost'),
     'retired, and still named on an unreleased lease: the default view must keep it').not.toBeNull()
   expect(document.getElementById('agent-retiree'),
@@ -719,7 +725,7 @@ test('retiring is offered only where there is a token to revoke, and only throug
   tab(/^Retired/)
   expect(document.querySelector('#agent-retiree .agent-retire'),
     'an agent whose token is already revoked has nothing to revoke').toBeNull()
-  tab(/^Live/)
+  tab(/^Current and holding work/)
 
   fireEvent.click(document.querySelector('#agent-holder .agent-retire') as HTMLButtonElement)
   const dialog = document.querySelector('.retire-modal')!.textContent ?? ''
@@ -775,7 +781,7 @@ test('a followed reference to an agent the filter is hiding is answered rather t
   render(<Agents api={retiredBoard()} caller={ADMIN} focus={{ id: 'retiree' }} onOpenTask={() => {}}/>)
   await waitFor(() => expect(document.querySelector('.agent-filter')).not.toBeNull())
   expect(document.getElementById('agent-retiree'), 'still filtered out, because the reader chose the filter').toBeNull()
-  expect(screen.getByText(/is on this board, but the list/).textContent).toMatch(/showing live agents/)
+  expect(screen.getByText(/is on this board, but the list/).textContent).toMatch(/filtered to “Current and holding work”/)
   expect(screen.queryByText(/No agent called “retiree” is on the roster/),
     'and it is not reported as absent, which would be false').toBeNull()
   console.log('Verified: an agent hidden by the filter is named in a notice instead of vanishing or being called absent.')
@@ -815,4 +821,124 @@ test('Add worker is admin-only and harness navigation never writes to the board'
   expect((screen.getByRole('textbox', { name: 'Permitted work and limits' }) as HTMLTextAreaElement).value).toBe('Keep the trial draft.')
   expect(writes).toEqual([])
   console.log('Verified: only administrators see Add worker; it uses roster identities, preserves drafts and navigates without board writes.')
+})
+
+
+function settingsBoard(reads: string[] = [], writes: string[] = []): Api {
+  const fallback = retiredBoard()
+  const doc = { scope: 'board', version: 1, markdown: 'Baseline', reviewedSharedVersion: null, reviewNote: '', updatedBy: null, updatedAt: null }
+  return (async (path: string, init?: RequestInit) => {
+    reads.push(path)
+    if (init?.method && init.method !== 'GET') writes.push(path)
+    if (path.startsWith('/instructions/effective')) return { shared: doc, agent: { ...doc, scope: 'agent:holder' }, markdown: 'Effective baseline', notice: '', reviewNotice: '', needsReview: false, adoptions: [] }
+    if (path.endsWith('/work-givers')) return { agentId: 'holder', mode: 'single-user', entries: [], givesWorkToAgents: false }
+    if (path.startsWith('/uploads/policy/identities/')) return { mode: 'inherit', version: 1, uploadsAllowed: true, reason: 'allowed', boardState: 'enabled' }
+    if (path.startsWith('/teams')) return path.includes('&agent=') ? [] : [{id:'demo',name:'Demo team',archivedAt:null}]
+    if (path.startsWith('/provisioning/policy/')) return { policy: { mayCreateAgents: false, projects: [], teams: [], roles: [], modes: ['invite'], maxAgents: 3, maxInviteMinutes: 60, expiresAt: null }, version: 1 }
+    return fallback(path, init)
+  }) as Api
+}
+
+test('agent settings open directly and retain drafts across sections and collapse without writes', async () => {
+  const reads: string[] = [], writes: string[] = []
+  const api = settingsBoard(reads, writes)
+  await openAs({ ...ADMIN, localAdminToken: true }, api)
+  const card = within(document.getElementById('agent-holder')!)
+  expect(reads.some(path => path.includes('/work-givers') || path.includes('/instructions/effective'))).toBe(false)
+  fireEvent.click(card.getByRole('button', { name: 'Details / edit' }))
+  fireEvent.click(card.getByRole('button', { name: 'Access' }))
+  const principal = await card.findByRole('combobox', { name: 'Principal' })
+  fireEvent.change(principal, { target: { value: 'agent:reviewer' } })
+  await card.findByRole('combobox', { name: 'Change to' })
+  expect(principal.closest('details')).toBeNull()
+  fireEvent.click(card.getByRole('button', { name: 'Instructions' }))
+  fireEvent.click(await card.findByRole('button', { name: 'Edit agent additions' }))
+  fireEvent.change(card.getByRole('textbox', { name: 'Markdown' }), { target: { value: 'Keep my draft' } })
+  expect(screen.queryByRole('dialog')).toBeNull()
+  fireEvent.click(card.getByRole('button', { name: 'Work' }))
+  const quota = await card.findByRole('spinbutton', { name: 'Lifetime invite quota' })
+  expect(quota.closest('details')).toBeNull()
+  fireEvent.change(quota, { target: { value: '9' } })
+  fireEvent.click(card.getByRole('button', { name: 'Close details' }))
+  expect(card.queryByRole('spinbutton', { name: 'Lifetime invite quota' })).toBeNull()
+  fireEvent.click(card.getByRole('button', { name: 'Details / edit' }))
+  expect((card.getByRole('spinbutton', { name: 'Lifetime invite quota' }) as HTMLInputElement).value).toBe('9')
+  fireEvent.click(card.getByRole('button', { name: 'Instructions' }))
+  expect((card.getByRole('textbox', { name: 'Markdown' }) as HTMLTextAreaElement).value).toBe('Keep my draft')
+  fireEvent.click(card.getByRole('button', { name: 'Access' }))
+  expect((card.getByRole('combobox', { name: 'Principal' }) as HTMLInputElement).value).toBe('agent:reviewer')
+  expect(reads.filter(path => path === '/agents/holder/work-givers')).toHaveLength(1)
+  fireEvent.click(card.getByRole('button', { name: 'Statistics for holder' }))
+  await screen.findByRole('heading', { name: /holder · Statistics/ })
+  expect(screen.queryByRole('combobox', { name: 'Principal' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Back to agents' }))
+  expect((card.getByRole('combobox', { name: 'Principal' }) as HTMLInputElement).value).toBe('agent:reviewer')
+  fireEvent.click(screen.getByRole('button', { name: /^Retired/ }))
+  expect(screen.queryByRole('combobox', { name: 'Principal' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: /^All/ }))
+  expect((card.getByRole('combobox', { name: 'Principal' }) as HTMLInputElement).value).toBe('agent:reviewer')
+  fireEvent.click(card.getByRole('button', { name: 'Instructions' }))
+  expect((card.getByRole('textbox', { name: 'Markdown' }) as HTMLTextAreaElement).value).toBe('Keep my draft')
+  fireEvent.click(card.getByRole('button', { name: 'Work' }))
+  expect((card.getByRole('spinbutton', { name: 'Lifetime invite quota' }) as HTMLInputElement).value).toBe('9')
+  expect(writes).toEqual([])
+  console.log('Verified: flat agent sections load on demand, use inline editors and preserve policy/instruction drafts across section and collapse navigation without writes.')
+})
+
+
+test.each([
+  ['Access', 'Principal', 'combobox', 'agent:reviewer', ''],
+  ['Access', 'Change to', 'combobox', 'deny', 'inherit'],
+  ['Work', 'Team to add', 'combobox', 'demo', ''],
+  ['Work', 'Lifetime invite quota', 'spinbutton', '9', '3'],
+])('an isolated %s / %s draft retains its card and clears the workspace guard when reverted', async (section, label, role, value, baseline) => {
+  let dirty = false
+  render(<Agents api={settingsBoard()} caller={{...ADMIN,localAdminToken:true}} focus={null} onOpenTask={()=>{}} onDirty={value=>{dirty=value}}/>)
+  await waitFor(()=>expect(document.getElementById('agent-holder')).not.toBeNull())
+  const card = within(document.getElementById('agent-holder')!)
+  fireEvent.click(card.getByRole('button',{name:'Details / edit'}))
+  fireEvent.click(card.getByRole('button',{name:section}))
+  const field = await card.findByRole(role,{name:label})
+  await waitFor(()=>expect(dirty).toBe(false))
+  fireEvent.change(field,{target:{value}})
+  await waitFor(()=>expect(dirty).toBe(true))
+  fireEvent.click(screen.getByRole('button',{name:/^Retired/}))
+  expect(card.queryByRole(role,{name:label})).toBeNull()
+  fireEvent.click(screen.getByRole('button',{name:/^All/}))
+  expect((card.getByRole(role,{name:label}) as HTMLInputElement).value).toBe(value)
+  fireEvent.change(card.getByRole(role,{name:label}),{target:{value:baseline}})
+  await waitFor(()=>expect(dirty).toBe(false))
+  console.log('Verified: '+label+' alone preserves the draft through filtering and releases the workspace guard when reverted.')
+})
+
+
+test('a directory refresh cannot remove an absent agent’s unfinished instructions', async () => {
+  const fallback=settingsBoard()
+  let removed=false
+  const api=(async(path:string,init?:RequestInit)=>{
+    if(path==='/agents')return []
+    if(path.startsWith('/roster'))return {...ROSTER,agents:ROSTER.agents.filter(agent=>!removed||agent.id!=='never')}
+    return fallback(path,init)
+  }) as Api
+  await openAs(ADMIN,api)
+  const card=within(document.getElementById('agent-never')!)
+  fireEvent.click(card.getByRole('button',{name:'Details / edit'}))
+  fireEvent.click(card.getByRole('button',{name:'Instructions'}))
+  fireEvent.click(await card.findByRole('button',{name:'Edit agent additions'}))
+  fireEvent.change(card.getByRole('textbox',{name:'Markdown'}),{target:{value:'Still needed'}})
+  removed=true
+  fireEvent.click(screen.getByRole('button',{name:'Refresh'}))
+  await card.findByText(/absent from the latest directory read/)
+  expect((card.getByRole('textbox',{name:'Markdown'}) as HTMLTextAreaElement).value).toBe('Still needed')
+  console.log('Verified: an agent disappearing from a directory refresh retains its unfinished instructions with an explicit stale-identity notice.')
+})
+
+
+test('an explicit settings link opens a retired agent without hiding its selected section behind the roster filter',async()=>{
+ render(<Agents api={settingsBoard()} caller={ADMIN} focus={{id:'retiree',section:'instructions'}} onOpenSection={()=>{}} onOpenTask={()=>{}} project="demo"/>)
+ const nav=await screen.findByRole('navigation',{name:'Settings sections for retiree'})
+ expect(within(nav).getByRole('link',{name:'Instructions'}).getAttribute('aria-current')).toBe('page')
+ expect(within(nav).getByRole('link',{name:'Work'}).getAttribute('href')).toBe('#agent/retiree?section=work&in=demo')
+ expect(await screen.findByRole('heading',{name:'Instructions for retiree'})).toBeDefined()
+ console.log('Verified: a section link opens the named retired agent directly while bare identity links retain the existing filter behavior.')
 })

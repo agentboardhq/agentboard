@@ -22,7 +22,7 @@
 /* Match task cards and typography using the board's light/dark theme tokens. */
 .issues {width:100%;max-width:none;box-sizing:border-box;padding:24px 32px;background:var(--board-surface);color:var(--board-text)}
 .issues-header {padding-bottom:24px;border-bottom:1px solid var(--board-border)}
-.issues-header p,.issues-content p,.issues-content dl {color:var(--board-muted);font-size:12px;line-height:1.85}
+.issues-header p,.issues-content p,.issues-content dl {color:var(--board-muted);font-size:14px;line-height:1.85}
 .issues-layout {grid-template-columns:minmax(240px,340px) minmax(0,1fr)}
 .issue-card {border:1px solid var(--board-border);border-radius:10px;background:var(--board-surface);color:var(--board-text);padding:15px 17px;gap:8px;white-space:normal;overflow-wrap:anywhere}
 .issue-card strong {font-size:13px;font-weight:600}
@@ -31,9 +31,17 @@
 .issues-content {min-width:0;border:1px solid var(--board-border);padding:24px;background:var(--board-surface);border-radius:10px}
 .issues-content h2 {font-size:20px;margin:0;overflow-wrap:anywhere}
 .issues-content h3 {font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--board-muted);margin-top:24px}
-.issue-form {font-size:12px}
-.issue-actions button,.issues-content button {font-size:11px}
-.issues-content details {margin-top:24px;padding-top:16px;border-top:1px solid var(--board-border);font-size:12px}
+.issue-form {font-size:14px}
+.issue-actions button,.issues-content button {font-size:14px}
+.issues-content details {margin-top:24px;padding-top:16px;border-top:1px solid var(--board-border);font-size:14px}
 @media(max-width:850px){.issues-layout{grid-template-columns:1fr}.issues{padding:16px}.issues-content{padding:16px}}
 
 .issues-header.channel-header {padding:0 0 24px}
+
+.issue-form label {min-width:0}
+.issues-content summary {cursor:pointer;min-height:40px}
+.issues-content summary:focus-visible {outline:3px solid var(--board-accent);outline-offset:3px}
+.issues-content :is(li,dd) {overflow-wrap:anywhere}
+.issues-filters label{flex-wrap:wrap;min-width:0;max-width:100%}
+.issues-filters select{max-width:100%}
+.issue-form > button{justify-self:start}

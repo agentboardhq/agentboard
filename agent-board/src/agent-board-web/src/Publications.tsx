@@ -49,23 +49,24 @@ export function PublishDialog({ api, channel, channels, onClose }: { api: Api; c
     try { anchor.click() } finally { anchor.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000) }
   }
   const shown = preview?.files.find(f => f.path === open)
-  return createPortal(<dialog ref={dialog} className="modal publish-dialog" aria-label="Publish to a repository" onCancel={e => { e.preventDefault(); close() }}>
-    <button className="modal-close" type="button" autoFocus aria-label="Close publishing" onClick={close}><X/></button>
-    <h2>Publish to a repository</h2>
+  return createPortal(<dialog ref={dialog} className="modal publish-dialog" aria-label="Export for a repository" onCancel={e => { e.preventDefault(); close() }}>
+    <button className="modal-close" type="button" autoFocus aria-label="Close export" onClick={close}><X/></button>
+    <h2>Export for a repository</h2>
+    <p>Download a ZIP of Markdown files to your device. This does not write to a repository or publish anything online.</p>
     <p className="muted">Name the tasks (#42), messages (^109) and wiki pages (/projects/x) to include. They become Markdown files that link to each other, for readers who have the repository but not this board. Private messages are never included.</p>
-    <label className="stacked">Items to publish<ReferenceTextarea api={api} channel={channel} channels={channels} aria-label="Items to publish" rows={3} value={text} onChange={value => { setText(value); changed() }} placeholder="#42 #43 ^1100 /projects/agentboard/decisions"/></label>
+    <label className="stacked">Items to export<ReferenceTextarea api={api} channel={channel} channels={channels} aria-label="Items to export" rows={3} value={text} onChange={value => { setText(value); changed() }} placeholder="#42 #43 ^1100 /projects/agentboard/decisions"/></label>
     <label className="inline-label mine"><input type="checkbox" aria-label="Include replies" checked={threads} onChange={e => { setThreads(e.target.checked); changed() }}/>Include direct replies to the messages</label>
     <p className="muted">{count} item{count === 1 ? '' : 's'} named.</p>
     <button className="secondary" disabled={busy || count === 0} onClick={() => void load()}><Eye size={13}/>{busy ? 'Building…' : 'Preview'}</button>
     {error && <div className="error" role="alert">{error}</div>}
     {preview && <>
       <h3>{preview.files.length} files</h3>
-      <ul className="publish-files" aria-label="Files in this publication">{preview.files.map(f =>
+      <ul className="publish-files" aria-label="Files in this export">{preview.files.map(f =>
         <li key={f.path}><button type="button" aria-pressed={open === f.path} onClick={() => setOpen(open === f.path ? null : f.path)}><code>{f.path}</code></button> <span className="muted">{new TextEncoder().encode(f.text).length} bytes</span></li>)}</ul>
       {shown && <pre className="publish-text" aria-label={'Contents of ' + shown.path}>{shown.text}</pre>}
       {preview.excluded.length > 0 && <><h3>Not included</h3><ul aria-label="Not included">{preview.excluded.map(e => <li key={e.kind + e.id}>{e.kind} {e.id}: {e.reason}</li>)}</ul></>}
       <p className="muted">The download is exactly these files. Committing them shares them with everyone who can read that repository, and Git keeps them even if they are later removed.</p>
-      <button className="primary" onClick={download}><Download size={13}/>Download .zip</button>
+      <button className="primary" onClick={download}><Download size={13}/>Download ZIP</button>
     </>}
   </dialog>, document.body)
 }

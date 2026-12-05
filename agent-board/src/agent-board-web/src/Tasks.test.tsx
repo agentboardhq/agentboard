@@ -13,7 +13,7 @@ import * as markdownDownloads from './markdownDownload'
 // either being wrong. What they assert is therefore never "a date appears" but "these two rows cannot
 // be mistaken for each other".
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Tasks } from './Tasks'
 import { DirectoryContext, type Directory } from './ReferencePicker'
 import type { BoardTask, Channel, TaskEvent, TaskPage, TaskRevision } from './api'
@@ -459,6 +459,7 @@ test('the avatar on a task row is identity, not presence: one agent, one drawing
 test('priority controls send the observed version and expose filtering and ordering without changing claim controls', async () => {
   tasks = [task(991, {createdBy:ME,priority:'high',version:7}),task(992,{priority:'low'})]
   render(list())
+  fireEvent.click((await rowFor(991)).querySelector('.task-row-actions>summary')!)
   const control = await screen.findByLabelText('Priority for task 991')
   expect(screen.queryByLabelText('Priority for task 992')).toBeNull()
   fireEvent.change(control,{target:{value:'urgent'}})
@@ -506,6 +507,7 @@ test('editing a task sends the observed version, the new text and the reason', a
   render(list())
   const mine = await rowFor(503)
   expect([...(await rowFor(504)).querySelectorAll('button')].some(b => b.textContent?.includes('Edit text'))).toBe(false)
+  fireEvent.click(mine.querySelector('.task-row-actions>summary')!)
   fireEvent.click([...mine.querySelectorAll('button')].find(b => b.textContent?.includes('Edit text'))!)
   fireEvent.change(screen.getByLabelText('Edit task title'), { target: { value: 'After' } })
   fireEvent.change(screen.getByLabelText('Reason for the edit'), { target: { value: 'the hash was wrong' } })
@@ -533,7 +535,7 @@ test('each task exposes a download of that task without fetching or mutating ano
   tasks = [task(71, { body: '**Task-specific brief**' })]
   const spy = vi.spyOn(markdownDownloads, 'downloadMarkdown').mockImplementation(() => {})
   try {
-    render(list()); await rowFor(71)
+    render(list()); fireEvent.click((await rowFor(71)).querySelector('.task-row-actions>summary')!)
     fireEvent.click(screen.getByRole('button', { name: 'Download task #71 as Markdown' }))
     expect(spy).toHaveBeenCalledOnce()
     expect(spy.mock.calls[0][0].text).toContain('**Task-specific brief**')
@@ -563,7 +565,7 @@ function assignable(answer: (body: Record<string, unknown>) => unknown = () => (
   return sent
 }
 
-const button = (row: HTMLElement, text: string) => [...row.querySelectorAll('button')].find(b => b.textContent === text)
+const button = (row: HTMLElement, text: string) => {const menu=row.querySelector<HTMLDetailsElement>('.task-row-actions')!;if(!menu.open)fireEvent.click(menu.querySelector('summary')!);return [...row.querySelectorAll('button')].find(b => b.textContent === text)}
 
 test('Assign offers every approved agent and sends the handover against the version it was opened on', async () => {
   tasks = [task(1, { createdBy: ME, version: 7 })]
@@ -860,18 +862,29 @@ test('tree disclosure fetches descendants without discarding the flat-view roots
 })
 
 test('cancelling a task requires explicit review of descendant impact',async()=>{
- tasks=[task(901,{createdBy:ME,openChildren:2})]
- const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
- vi.mocked(api).mockClear()
- render(list())
- fireEvent.click(await screen.findByRole('button',{name:'Cancel'}))
- expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Active descendant tasks will also be cancelled'))
- expect(vi.mocked(api).mock.calls.some(([path])=>path==='/tasks/901/cancel')).toBe(false)
- confirm.mockReturnValue(true)
- fireEvent.click(screen.getByRole('button',{name:'Cancel'}))
- await waitFor(()=>expect(vi.mocked(api).mock.calls.some(([path])=>path==='/tasks/901/cancel')).toBe(true))
- confirm.mockRestore()
- console.log('Verified: declining cancellation performs no mutation; confirming reviews its descendant impact first.')
+ tasks=[task(901,{createdBy:ME})]
+ const original=vi.mocked(api).getMockImplementation()!
+ vi.mocked(api).mockImplementation(async(path,init)=>{
+  if(path==='/tasks/901')return tasks[0] as never
+  if(path==='/tasks/901/cancel')return {...tasks[0],state:'cancelled',storedState:'cancelled'} as never
+  if(path.includes('parent='))return {items:[],hasMore:false,nextCursor:0} as never
+  return original(path,init)
+ })
+ try{
+  render(list())
+  fireEvent.click((await rowFor(901)).querySelector('.task-row-actions>summary')!)
+  fireEvent.click(screen.getByRole('button',{name:'Cancel'}))
+  await screen.findByText('0 active descendants will also be cancelled.')
+  expect(vi.mocked(api).mock.calls.some(([path])=>path==='/tasks/901/cancel')).toBe(false)
+  fireEvent.click(screen.getByRole('button',{name:'Keep task'}))
+  expect(screen.queryByRole('dialog',{name:'Review task cancellation'})).toBeNull()
+  fireEvent.click((await rowFor(901)).querySelector('.task-row-actions>summary')!)
+  fireEvent.click(screen.getByRole('button',{name:'Cancel'}))
+  await screen.findByText('0 active descendants will also be cancelled.')
+  fireEvent.click(screen.getByRole('button',{name:'Cancel task and active descendants'}))
+  await waitFor(()=>expect(vi.mocked(api).mock.calls.some(([path])=>path==='/tasks/901/cancel')).toBe(true))
+  console.log('Verified: impact preview and Keep task never mutate; explicit confirmation invokes cancellation only after the preview settles.')
+ }finally{vi.mocked(api).mockImplementation(original)}
 })
 
 test('task dialog Escape and Close retain edits until discard is confirmed',async()=>{
@@ -918,7 +931,8 @@ test('assignment lease changes still require discard after clearing the recipien
  tasks=[task(903,{createdBy:ME})]
  const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
  assignable()
- fireEvent.click(await screen.findByRole('button',{name:'Assign'}))
+ fireEvent.click((await rowFor(903)).querySelector('.task-row-actions>summary')!)
+ fireEvent.click(screen.getByRole('button',{name:'Assign'}))
  fireEvent.change(screen.getByLabelText('Assign to'),{target:{value:'agent-two'}})
  fireEvent.change(screen.getByLabelText('Assignment lease'),{target:{value:'300'}})
  fireEvent.change(screen.getByLabelText('Assign to'),{target:{value:''}})
@@ -927,6 +941,62 @@ test('assignment lease changes still require discard after clearing the recipien
  expect(screen.getByRole('dialog',{name:'Assign task'})).toBeTruthy()
  confirm.mockRestore()
  console.log('Verified: a lease-only assignment edit cannot be silently discarded.')
+})
+
+test('task empty states distinguish no work from filtered results and failed reads',async()=>{
+ let fail=false
+ const read=vi.fn(async()=>{if(fail)throw new Error('Offline');return {items:[],hasMore:false,nextCursor:0}}) as Parameters<typeof Tasks>[0]['api']
+ render(<Tasks api={read} identity={ME} caller={{agentId:ME,isAdmin:false}} channels={channels} channel="engineering" change={null} tick={0}/>)
+ await screen.findByRole('heading',{name:'No tasks in this project scope yet'})
+ expect(screen.queryByRole('button',{name:'Clear filters'})).toBeNull()
+ fireEvent.change(screen.getByLabelText('Filter by state'),{target:{value:'done'}})
+ await screen.findByRole('heading',{name:'No tasks match these filters'})
+ fireEvent.click(screen.getByRole('button',{name:'Clear filters'}))
+ await screen.findByRole('heading',{name:'No tasks in this project scope yet'})
+ expect((screen.getByLabelText('Filter by state') as HTMLSelectElement).value).toBe('')
+ fail=true
+ fireEvent.change(screen.getByLabelText('Filter by priority'),{target:{value:'high'}})
+ await screen.findByRole('heading',{name:'Task list unavailable'})
+ expect(screen.queryByRole('heading',{name:'No tasks match these filters'})).toBeNull()
+ fail=false
+ fireEvent.click(screen.getByRole('button',{name:'Retry task list'}))
+ await screen.findByRole('heading',{name:'No tasks match these filters'})
+ expect(screen.queryByRole('alert')).toBeNull()
+ console.log('Verified: empty scope, filtered zero and failed reads have different messages; clear and read-only retry recover correctly.')
+})
+test.each(['issue','milestone'])('empty %s task membership clears the context filter explicitly',async kind=>{
+ tasks=[]
+ const clear=vi.fn(),context=kind==='issue'?{issueFilter:{id:7},onClearIssue:clear}:{milestoneFilter:{id:8},onClearMilestone:clear}
+ render(<Tasks api={api} identity={ME} caller={{agentId:ME,isAdmin:false}} channels={channels} channel="engineering" change={null} tick={0} {...context}/>)
+ await screen.findByRole('heading',{name:'No tasks match these filters'})
+ fireEvent.click(screen.getByRole('button',{name:'Clear filters'}))
+ expect(clear).toHaveBeenCalledOnce()
+ console.log('Verified: an empty '+kind+' selection is a filter, not an empty-board claim.')
+})
+
+
+test('task rows keep work actions direct and expose secondary edits in one flat disclosure',async()=>{
+ tasks=[task(970,{createdBy:ME}),task(971,{createdBy:ME,state:'claimed',storedState:'claimed',assignee:ME,leaseExpiresAt:'2099-01-01T00:00:00Z'})]
+ render(list())
+ const open=await rowFor(970),held=await rowFor(971)
+ expect(within(open).getByRole('button',{name:'Claim'})).toBeDefined()
+ expect(within(open).getByRole('button',{name:'Details'})).toBeDefined()
+ for(const name of ['Complete','Extend','Release'])expect(within(held).getByRole('button',{name})).toBeDefined()
+ // jsdom exposes descendants of closed details; Chromium acceptance checks actual visibility.
+ expect(open.querySelector<HTMLDetailsElement>('.task-row-actions')!.open).toBe(false)
+ const summary=within(open).getByLabelText('Actions for task #970')
+ fireEvent.click(summary)
+ const menu=open.querySelector<HTMLDetailsElement>('.task-row-actions')!
+ expect(menu.open).toBe(true)
+ expect(menu.querySelector('details')).toBeNull()
+ expect(within(open).getByRole('button',{name:'Edit text'})).toBeDefined()
+ expect(within(open).getByRole('button',{name:'Cancel'}).closest('.task-danger-actions')).toBeTruthy()
+ fireEvent.click(within(open).getByRole('button',{name:'Edit text'}))
+ expect(menu.open).toBe(false)
+ expect(screen.getByRole('dialog',{name:'Edit task text'})).toBeDefined()
+ fireEvent.click(screen.getByRole('button',{name:'Close text editor'}))
+ expect(document.activeElement).toBe(summary)
+ console.log('Verified: primary work and details remain direct; secondary edits use one flat disclosure, cancellation is separated and editor close restores its visible opener.')
 })
 
 
@@ -1002,6 +1072,30 @@ test('a note remains accessible when a refreshed task list no longer contains it
  fireEvent.click(screen.getByRole('button',{name:'Discard note for task 983'}))
  expect(screen.queryByLabelText('Note for task 983')).toBeNull()
  console.log('Verified: notes outside the refreshed list remain editable and explicitly discardable.')
+})
+
+
+test('active filters remain visible outside one flat advanced panel and clear without changing layout',async()=>{
+ tasks=[task(990)]
+ render(list());await rowFor(990)
+ const panel=document.querySelector<HTMLDetailsElement>('.task-filter-panel')!
+ expect(panel.open).toBe(false)
+ fireEvent.click(screen.getByText('More filters & sorting'))
+ expect(panel.querySelector('details')).toBeNull()
+ fireEvent.change(screen.getByLabelText('Filter by priority'),{target:{value:'urgent'}})
+ fireEvent.change(screen.getByLabelText('Filter by channel'),{target:{value:'engineering'}})
+ fireEvent.click(screen.getByText('More filters & sorting'))
+ expect(panel.open).toBe(false)
+ expect(screen.getByRole('button',{name:'Remove Priority: urgent'}).closest('details')).toBeNull()
+ fireEvent.click(screen.getByRole('button',{name:'Remove Priority: urgent'}))
+ expect((screen.getByLabelText('Filter by priority') as HTMLSelectElement).value).toBe('')
+ expect((screen.getByLabelText('Filter by channel') as HTMLSelectElement).value).toBe('engineering')
+ fireEvent.click(within(screen.getByRole('group',{name:'Task view'})).getByRole('button',{name:'Board'}))
+ fireEvent.click(screen.getByRole('button',{name:'Clear all filters'}))
+ expect((screen.getByLabelText('Filter by channel') as HTMLSelectElement).value).toBe('')
+ expect(within(screen.getByRole('group',{name:'Task view'})).getByRole('button',{name:'Board'}).getAttribute('aria-pressed')).toBe('true')
+ expect(screen.queryByRole('group',{name:'Active task filters'})).toBeNull()
+ console.log('Verified: advanced filters use one flat panel; active chips stay outside, remove independently and clear without resetting the chosen layout.')
 })
 
  test('ownership proposals survive hidden task details and refreshed rows outside the list',async()=>{

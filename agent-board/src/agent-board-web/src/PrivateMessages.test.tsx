@@ -52,7 +52,7 @@ test('named human administrators can switch between their personal inbox and adm
  fireEvent.click(screen.getByRole('button',{name:'Administration'}))
  await screen.findByText('PM access')
  fireEvent.click(screen.getByRole('button',{name:'My inbox'}))
- await waitFor(()=>expect(screen.queryByText('PM access')).toBeNull())
+ await waitFor(()=>expect(screen.queryByRole('heading',{name:'PM access'})).toBeNull())
  console.log('Verified: a named administrator retains a personal inbox and explicitly switches to administration.')
 })
 
@@ -332,7 +332,6 @@ test('leaving the private shell preserves conversation drafts until discard is a
  const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
  render(<App/>);await screen.findByText('in c1')
  fireEvent.change(screen.getByLabelText('Private message'),{target:{value:'Unfinished private reply'}})
- sessionStorage.clear()
  location.hash='#tasks'
  await waitFor(()=>expect(confirm).toHaveBeenCalled())
  expect(location.hash).toBe('#private/c1')
@@ -342,4 +341,230 @@ test('leaving the private shell preserves conversation drafts until discard is a
  await waitFor(()=>expect(screen.queryByRole('heading',{name:'Private messages'})).toBeNull())
  confirm.mockRestore()
  console.log('Verified: leaving PM cannot silently erase its conversation draft; accepted discard leaves the private shell without sending it.')
+})
+
+
+test('private report reasons and selected evidence survive recipient switches without crossing conversations',async()=>{
+ vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
+ if(url.endsWith('/me'))return json({principal:'human:a',isAdmin:false})
+ if(url.endsWith('/people'))return json([{principal:'human:b',name:'Bea'},{principal:'human:c',name:'Chris'}])
+ if(url.endsWith('/conversations'))return json(['b','c'].map(id=>({id,peer:'human:'+id,creator:'human:a',accepted:true,blocked:false,muted:false,unread:0})))
+ return json({items:[{id:7,sender:'human:b',body:'Report evidence',createdAt:'2026-12-05T00:00:00Z'}],hasMore:false})
+ }))
+ render(<PrivateMessages initialToken="report-test"/>)
+ fireEvent.click(await screen.findByRole('button',{name:/^Bea/}))
+ await screen.findByText('Report evidence')
+ fireEvent.click(screen.getByRole('button',{name:'Report'}))
+ fireEvent.change(screen.getByLabelText('Reason, shared with administrators'),{target:{value:'Bea report reason'}})
+ fireEvent.click(screen.getByLabelText('Attach message 7 to the report'))
+ fireEvent.click(screen.getByRole('button',{name:/^Chris/}))
+ expect(screen.queryByLabelText('Reason, shared with administrators')).toBeNull()
+ fireEvent.click(screen.getByRole('button',{name:'Report'}))
+ fireEvent.change(screen.getByLabelText('Reason, shared with administrators'),{target:{value:'Chris report reason'}})
+ fireEvent.click(screen.getByRole('button',{name:/^Bea/}))
+ expect((await screen.findByLabelText('Reason, shared with administrators') as HTMLTextAreaElement).value).toBe('Bea report reason')
+ expect((await screen.findByLabelText('Attach message 7 to the report') as HTMLInputElement).checked).toBe(true)
+ fireEvent.click(screen.getByRole('button',{name:'Cancel'}))
+ fireEvent.click(screen.getByRole('button',{name:/^Chris/}))
+ expect((await screen.findByLabelText('Reason, shared with administrators') as HTMLTextAreaElement).value).toBe('Chris report reason')
+ console.log('Verified: report reasons and evidence remain scoped to their conversation; cancelling one preserves the other.')
+})
+
+
+test('a report acknowledgement preserves edits made while its original reason was sending',async()=>{
+ let finish!:(response:Response)=>void
+ const sent:string[]=[]
+ vi.stubGlobal('fetch',vi.fn(async(url:string,init?:RequestInit)=>{
+ if(url.endsWith('/me'))return json({principal:'human:a',isAdmin:false})
+ if(url.endsWith('/people'))return json([{principal:'human:b',name:'Bea'}])
+ if(url.endsWith('/conversations'))return json([{id:'b',peer:'human:b',creator:'human:a',accepted:true,blocked:false,muted:false,unread:0}])
+ if(url.endsWith('/report')){sent.push(String(init?.body));return new Promise<Response>(resolve=>{finish=resolve})}
+ return json({items:[],hasMore:false})
+ }))
+ render(<PrivateMessages initialToken="report-test"/>)
+ fireEvent.click(await screen.findByRole('button',{name:/^Bea/}))
+ fireEvent.click(screen.getByRole('button',{name:'Report'}))
+ fireEvent.change(screen.getByLabelText('Reason, shared with administrators'),{target:{value:'Original reason'}})
+ fireEvent.click(screen.getByRole('button',{name:'Send report'}))
+ await waitFor(()=>expect(sent).toHaveLength(1))
+ fireEvent.change(screen.getByLabelText('Reason, shared with administrators'),{target:{value:'New detail after send'}})
+ await act(async()=>finish(json({id:1},201)))
+ expect((screen.getByLabelText('Reason, shared with administrators') as HTMLTextAreaElement).value).toBe('New detail after send')
+ expect(JSON.parse(sent[0]).reason).toBe('Original reason')
+ console.log('Verified: acknowledgement clears only the submitted report version; later edits remain available.')
+})
+
+
+test('named-admin view changes retain inbox drafts and administration drafts independently',async()=>{
+ const dirty=vi.fn()
+ vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
+ if(url.endsWith('/me'))return json({principal:'human:a',isAdmin:true})
+ if(url.endsWith('/people'))return json([{principal:'human:b',name:'Bea'}])
+ if(url.endsWith('/conversations'))return json([{id:'b',peer:'human:b',creator:'human:a',accepted:true,blocked:false,muted:false,unread:0}])
+ if(url.includes('/admin/'))return json([])
+ return json({items:[],hasMore:false})
+ }))
+ render(<PrivateMessages initialToken="admin-draft-test" onDirty={dirty}/>)
+ fireEvent.click(await screen.findByRole('button',{name:/^Bea/}))
+ fireEvent.change(screen.getByLabelText('Private message'),{target:{value:'Personal draft'}})
+ fireEvent.click(screen.getByRole('button',{name:'Report'}))
+ fireEvent.change(screen.getByLabelText('Reason, shared with administrators'),{target:{value:'Report draft'}})
+ fireEvent.click(screen.getByRole('button',{name:'Administration'}))
+ await screen.findByRole('heading',{name:'PM access'})
+ expect(screen.queryByRole('textbox',{name:'Private message'})).toBeNull()
+ expect(dirty).toHaveBeenLastCalledWith(true)
+ fireEvent.change(screen.getByRole('textbox',{name:'Name'}),{target:{value:'Credential name draft'}})
+ fireEvent.click(screen.getByRole('button',{name:'My inbox'}))
+ expect((await screen.findByRole('textbox',{name:'Private message'}) as HTMLTextAreaElement).value).toBe('Personal draft')
+ expect((screen.getByRole('textbox',{name:'Reason, shared with administrators'}) as HTMLTextAreaElement).value).toBe('Report draft')
+ fireEvent.change(screen.getByRole('textbox',{name:'Private message'}),{target:{value:''}})
+ fireEvent.click(screen.getByRole('button',{name:'Cancel'}))
+ expect(dirty).toHaveBeenLastCalledWith(true)
+ fireEvent.click(screen.getByRole('button',{name:'Administration'}))
+ expect((screen.getByRole('textbox',{name:'Name'}) as HTMLInputElement).value).toBe('Credential name draft')
+ fireEvent.click(screen.getByRole('button',{name:'Sign out of PM'}))
+ expect(screen.queryByRole('textbox',{name:'Name',hidden:true})).toBeNull()
+ expect(screen.queryByLabelText('Private message')).toBeNull()
+ console.log('Verified: named-admin tabs preserve independent drafts, hidden drafts guard exit, and sign-out removes both views.')
+})
+
+
+test.each([true,false])('a pending report settles in its retained inbox while administration is visible (success=%s)',async success=>{
+ let finish!:(response:Response)=>void
+ const sent:string[]=[]
+ vi.stubGlobal('fetch',vi.fn(async(url:string,init?:RequestInit)=>{
+ if(url.endsWith('/me'))return json({principal:'human:a',isAdmin:true})
+ if(url.endsWith('/people'))return json([{principal:'human:b',name:'Bea'}])
+ if(url.endsWith('/conversations'))return json([{id:'b',peer:'human:b',creator:'human:a',accepted:true,blocked:false,muted:false,unread:0}])
+ if(url.includes('/admin/'))return json([])
+ if(url.endsWith('/report')){sent.push(String(init?.body));return new Promise<Response>(resolve=>{finish=resolve})}
+ return json({items:[{id:7,sender:'human:b',body:'Evidence for pending report',createdAt:'2026-12-05T00:00:00Z'}],hasMore:false})
+ }))
+ render(<PrivateMessages initialToken="admin-report-test"/>)
+ fireEvent.click(await screen.findByRole('button',{name:/^Bea/}))
+ await screen.findByText('Evidence for pending report')
+ fireEvent.click(screen.getByRole('button',{name:'Report'}))
+ fireEvent.change(screen.getByLabelText('Reason, shared with administrators'),{target:{value:'Pending report'}})
+ fireEvent.click(screen.getByLabelText('Attach message 7 to the report'))
+ fireEvent.click(screen.getByRole('button',{name:'Send report'}))
+ await waitFor(()=>expect(sent).toHaveLength(1))
+ fireEvent.click(screen.getByRole('button',{name:'Administration'}))
+ await screen.findByRole('heading',{name:'PM access'})
+ await act(async()=>finish(success?json({id:1},201):json({title:'Synthetic report refusal'},409)))
+ fireEvent.click(screen.getByRole('button',{name:'My inbox'}))
+ if(success)expect(screen.queryByLabelText('Reason, shared with administrators')).toBeNull()
+ else{
+ expect((screen.getByLabelText('Reason, shared with administrators') as HTMLTextAreaElement).value).toBe('Pending report')
+ expect((screen.getByLabelText('Attach message 7 to the report') as HTMLInputElement).checked).toBe(true)
+ expect(screen.getByRole('alert').textContent).toContain('Synthetic report refusal')
+ }
+ expect(JSON.parse(sent[0])).toEqual({reason:'Pending report',messageIds:[7]})
+ expect(sent).toHaveLength(1)
+ console.log('Verified: hidden inbox consumes its pending report result exactly once, clearing acknowledged submission and retaining rejected reason/evidence.')
+})
+
+
+test.each(['message','report','credential'])('sign-out prevents follow-up private reads after a pending %s operation',async operation=>{
+ let finish!:(response:Response)=>void
+ const requests:{url:string;method:string}[]=[]
+ vi.stubGlobal('fetch',vi.fn(async(url:string,init?:RequestInit)=>{
+ requests.push({url,method:init?.method??'GET'})
+ if(init?.method==='POST')return new Promise<Response>(resolve=>{finish=resolve})
+ if(url.endsWith('/me'))return json({principal:'human:a',isAdmin:true})
+ if(url.endsWith('/people'))return json([{principal:'human:b',name:'Bea'}])
+ if(url.endsWith('/conversations'))return json([{id:'b',peer:'human:b',creator:'human:a',accepted:true,blocked:false,muted:false,unread:0}])
+ if(url.includes('/admin/'))return json([])
+ return json({items:[],hasMore:false})
+ }))
+ render(<PrivateMessages initialToken="pending-signout-test"/>)
+ await screen.findByRole('button',{name:'My inbox'})
+ if(operation==='credential'){
+ fireEvent.click(screen.getByRole('button',{name:'Administration'}))
+ fireEvent.change(await screen.findByRole('textbox',{name:'Name'}),{target:{value:'Synthetic name'}})
+ fireEvent.click(screen.getByRole('button',{name:'Create human credential'}))
+ }else{
+ fireEvent.click(await screen.findByRole('button',{name:/^Bea/}))
+ if(operation==='report'){
+ fireEvent.click(screen.getByRole('button',{name:'Report'}))
+ fireEvent.change(screen.getByLabelText('Reason, shared with administrators'),{target:{value:'Synthetic reason'}})
+ fireEvent.click(screen.getByRole('button',{name:'Send report'}))
+ }else{
+ fireEvent.change(await screen.findByLabelText('Private message'),{target:{value:'Synthetic message'}})
+ await waitFor(()=>expect((screen.getByRole('button',{name:'Send'}) as HTMLButtonElement).disabled).toBe(false))
+ fireEvent.click(screen.getByRole('button',{name:'Send'}))
+ }
+ }
+ await waitFor(()=>expect(requests.filter(r=>r.method==='POST')).toHaveLength(1))
+ fireEvent.click(screen.getByRole('button',{name:'Sign out of PM'}))
+ await screen.findByLabelText(/Personal PM token/)
+ const signedOut=requests.length
+ await act(async()=>finish(json({id:1,token:'synthetic-noncredential'},201)))
+ expect(requests.slice(signedOut)).toEqual([])
+ expect(screen.queryByLabelText('Private message')).toBeNull()
+ expect(screen.queryByLabelText('One-time credential')).toBeNull()
+ console.log('Verified: sign-out clears the private view and an already-dispatched write triggers no subsequent private reads or displayed result.')
+})
+
+
+test.each(['message','report','credential'])('acknowledged %s remains saved when refresh fails and recovery never repeats the write',async operation=>{
+ let written=false,recover=false,writes=0
+ vi.stubGlobal('fetch',vi.fn(async(url:string,init?:RequestInit)=>{
+ if(init?.method==='POST'){written=true;writes++;return json({id:1,token:'synthetic-noncredential'},201)}
+ if(written&&!recover)return json({title:'Synthetic refresh failure'},503)
+ if(url.endsWith('/me'))return json({principal:'human:a',isAdmin:true})
+ if(url.endsWith('/people'))return json([{principal:'human:b',name:'Bea'}])
+ if(url.endsWith('/conversations'))return json([{id:'b',peer:'human:b',creator:'human:a',accepted:true,blocked:false,muted:false,unread:0}])
+ if(url.includes('/admin/'))return json([])
+ return json({items:[],hasMore:false})
+ }))
+ render(<PrivateMessages initialToken="ack-read-test"/>)
+ await screen.findByRole('button',{name:'My inbox'})
+ if(operation==='credential'){
+ fireEvent.click(screen.getByRole('button',{name:'Administration'}))
+ fireEvent.change(await screen.findByRole('textbox',{name:'Name'}),{target:{value:'Synthetic name'}})
+ fireEvent.click(screen.getByRole('button',{name:'Create human credential'}))
+ }else{
+ fireEvent.click(await screen.findByRole('button',{name:/^Bea/}))
+ if(operation==='report'){
+ fireEvent.click(screen.getByRole('button',{name:'Report'}))
+ fireEvent.change(screen.getByLabelText('Reason, shared with administrators'),{target:{value:'Synthetic reason'}})
+ fireEvent.click(screen.getByRole('button',{name:'Send report'}))
+ }else{
+ fireEvent.change(await screen.findByLabelText('Private message'),{target:{value:'Synthetic message'}})
+ await waitFor(()=>expect((screen.getByRole('button',{name:'Send'}) as HTMLButtonElement).disabled).toBe(false))
+ fireEvent.click(screen.getByRole('button',{name:'Send'}))
+ }
+ }
+ const alert=await screen.findByRole('alert')
+ expect(alert.textContent).toContain('Change saved, but refresh failed.')
+ const retry=screen.getByRole('button',{name:'Retry refresh'})
+ fireEvent.click(retry)
+ await screen.findByText(/Synthetic refresh failure/)
+ expect(writes).toBe(1)
+ recover=true
+ fireEvent.click(screen.getByRole('button',{name:'Retry refresh'}))
+ await waitFor(()=>expect(screen.queryByRole('alert')).toBeNull())
+ expect(screen.getByRole('status').textContent).toBe('Change saved.')
+ expect(writes).toBe(1)
+ if(operation==='credential')expect((screen.getByLabelText('One-time credential') as HTMLInputElement).value).toBe('synthetic-noncredential')
+ console.log('Verified: acknowledged '+operation+' stays saved through failed refresh; explicit recovery reads only and preserves its receipt.')
+})
+
+
+test('inbox recovery never probes a conversation absent from the participant listing',async()=>{
+ let fail=true
+ const paths:string[]=[]
+ history.replaceState(null,'','/#private/unknown')
+ vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
+ paths.push(url)
+ if(url.endsWith('/me'))return json({principal:'human:a',isAdmin:false})
+ if(url.endsWith('/conversations')&&fail)return json({title:'Directory unavailable'},503)
+ return json([])
+ }))
+ render(<PrivateMessages initialToken="recovery-participant-test"/>)
+ await screen.findByRole('alert');fail=false
+ fireEvent.click(screen.getByRole('button',{name:'Retry refresh'}))
+ await screen.findByRole('heading',{name:'Conversation not available'})
+ expect(paths.some(path=>path.includes('/conversations/unknown'))).toBe(false)
+ console.log('Verified: failed inbox recovery reads the directory without probing an unlisted private conversation.')
 })

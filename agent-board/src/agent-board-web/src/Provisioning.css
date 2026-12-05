@@ -15,22 +15,42 @@
 .provisioning {max-width:none;padding:24px 32px;background:var(--board-surface);color:var(--board-text)}
 .provisioning > .channel-header {padding:0 0 24px;border-bottom:1px solid var(--board-border);flex-wrap:wrap}
 .provisioning > .channel-header h1 {display:flex;align-items:center;gap:12px}
-.provisioning > .channel-header button {display:inline-flex;align-items:center;gap:7px;font-size:11px}
-.provisioning p,.provisioning small {font-size:12px;line-height:1.85;color:var(--board-muted)}
+.provisioning > .channel-header button {display:inline-flex;align-items:center;gap:7px;font-size:14px}
+.provisioning p,.provisioning small {font-size:14px;line-height:1.85;color:var(--board-muted)}
 .provisioning > h2 {font-size:18px;margin-bottom:6px}
-.provisioning .connection-card {padding:15px 17px;border-radius:10px;background:var(--board-surface);gap:9px;font-size:12px}
-.provisioning .connection-card h3 {font-size:13px;font-weight:600;margin:0}
+.provisioning .connection-card {padding:15px 17px;border-radius:10px;background:var(--board-surface);gap:9px;font-size:14px}
+.provisioning .connection-card h3 {font-size:16px;font-weight:600;margin:0}
 .provisioning .connection-card p {margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .provisioning .connection-card dl {display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 16px}
 .provisioning .connection-card dd {margin:0;overflow-wrap:anywhere}
 .provisioning .connection-actions {flex-wrap:wrap}
-.provisioning .connection-actions button {font-size:11px}
+.provisioning .connection-actions button {font-size:14px}
 .hr-history,.recruitment-guide {border:1px solid var(--board-border);border-radius:10px;padding:16px 18px;margin:16px 0;background:var(--board-surface)}
 .hr-history > summary,.recruitment-guide > summary {cursor:pointer;font-size:13px;font-weight:600}
 .hr-history[open] > summary {margin-bottom:16px}
-.hr-count {display:inline-block;margin-left:8px;padding:2px 7px;border-radius:5px;background:var(--board-surface-alt);color:var(--board-muted);font-size:11px}
+.hr-count {display:inline-block;margin-left:8px;padding:2px 7px;border-radius:5px;background:var(--board-surface-alt);color:var(--board-muted);font-size:14px}
 .provisioning .recruitment-proposal {scroll-margin-top:16px}
 .provisioning .recruitment-proposal form {margin-top:16px}
 .provisioning .recruitment-proposal label:has(input[type=checkbox]) {flex-direction:row;align-items:center;gap:8px}
 .provisioning input[type=checkbox] {width:14px;flex:0 0 14px;margin:0}
 @media(max-width:700px){.provisioning{padding:16px}.provisioning .connection-card dl{grid-template-columns:1fr}.provisioning > .channel-header .connection-actions{justify-content:flex-start}}
+
+.hr-sections{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 24px}
+.hr-sections a{padding:10px 14px;border:1px solid var(--board-border);border-radius:8px;color:var(--board-text);text-decoration:none}
+.hr-sections a[aria-current="page"]{background:var(--board-accent-soft);color:var(--board-accent);border-color:var(--board-accent)}
+.hr-workspace{flex:1;min-height:0;overflow:auto}
+.hr-workspace[hidden],.provisioning [hidden]{display:none}
+.provisioning .recruitment-proposal>header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+.provisioning .hr-history>h2{font-size:18px;margin:0 0 16px}
+
+.provisioning label,.provisioning .connection-fields > * {min-width:0}
+.provisioning .recruitment-proposal > header > div {display:flex;flex-wrap:wrap;gap:12px}
+.provisioning .recruitment-proposal input[type=checkbox] {width:16px;height:16px;flex:0 0 16px}
+.provisioning :is(.recruitment-guide,.hr-history) > summary,.recruitment-allowance > summary {min-height:40px}
+.provisioning summary:focus-visible,.hr-sections a:focus-visible,.recruitment-allowance summary:focus-visible {outline:3px solid var(--board-accent);outline-offset:3px}
+.recruitment-allowance {font-size:14px;line-height:1.7;overflow-wrap:anywhere}
+.recruitment-allowance .recruitment-toggle {flex-direction:row;align-items:center;gap:10px}
+.recruitment-allowance .recruitment-toggle input {width:16px;height:16px;flex:0 0 16px;margin:0}
+.recruitment-allowance .recruitment-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:16px}
+.recruitment-allowance .recruitment-fields label {min-width:0}
+.recruitment-allowance .recruitment-fields input {width:100%;box-sizing:border-box}

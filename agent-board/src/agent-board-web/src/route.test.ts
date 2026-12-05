@@ -67,13 +67,12 @@ test('a fragment that names nothing leaves a sentence for the person who was sen
   console.log('Verified: an unopenable fragment produces a sentence, and a good one produces silence.')
 })
 
-/// A team resolves on the server and has no view here. Telling the reader that is a different sentence
-/// from "that link is broken", because the link is not: `references.tsx` makes the same distinction
-/// when it renders it inert rather than missing.
-test('a kind the board knows and this client cannot show says which of the two it is', () => {
-  expect(unopenable('#team/engineering')).toContain('no view of one')
-  expect(unopenable('#team/engineering')).not.toContain('does not name anything')
-  console.log('Verified: an unviewable-but-real kind is reported as unviewable, never as broken.')
+test('team links use the server identifier shape and name a reachable directory entry',()=>{
+ expect(parseRoute('#team/engineering')).toEqual({kind:'team',target:'engineering'})
+ expect(unopenable('#team/engineering')).toBe('')
+ expect(parseRoute('#team/'+ 'a'.repeat(64))).not.toBeNull()
+ for(const id of ['', 'a'.repeat(65), 'Bad_team', 'dev/members'])expect(parseRoute('#team/'+id)).toBeNull()
+ console.log('Verified: team links accept the server’s 64-character ID shape and reject unknown submenus or malformed IDs.')
 })
 
 /// An agent was on that list only because this client had nowhere to send a reader, which is a fact
@@ -153,7 +152,7 @@ test('a fragment with a broken escape is read literally, never thrown', () => {
 test('a reference is held to exactly the rules a fragment is', () => {
   expect(toRoute('task', '26')).toEqual({ kind: 'task', target: '26' })
   expect(toRoute('agent', 'agent-three')).toEqual({ kind: 'agent', target: 'agent-three' })
-  expect(toRoute('team', 'demo-project'), 'no view here, so no route').toBeNull()
+  expect(toRoute('team', 'demo-project')).toEqual({kind:'team',target:'demo-project'})
   expect(toRoute('task', 'abc')).toBeNull()
   console.log('Verified: toRoute and parseRoute accept and refuse the same things.')
 })
@@ -180,4 +179,62 @@ test.each(['people','uploads'])('the %s administration page is shareable without
  expect(routeHref(route!,'demo-project')).toBe('#'+kind+'?in=demo-project')
  expect(unopenable('#'+kind)).toBe('')
  console.log('Verified: '+kind+' routes round-trip the navigation context.')
+})
+
+test('project settings sections round-trip and reject unknown submenus',()=>{
+ for(const section of ['general','teams','responsibilities']){
+ const route={kind:'project-settings' as const,target:section}
+ expect(parseRoute(routeHref(route,'demo-project'))).toEqual(route)
+ }
+ expect(parseRoute('#project-settings?in=demo-project')).toEqual({kind:'project-settings',target:'general'})
+ expect(parseRoute('#project-settings/teams/members')).toBeNull()
+ expect(parseRoute('#project-settings/unknown')).toBeNull()
+ console.log('Verified: project settings has exactly three addressable flat sections and a stable default.')
+})
+
+
+test('agent section links round-trip without changing bare identity links',()=>{
+ for(const section of ['overview','work','access','instructions'] as const){
+  const route={kind:'agent' as const,target:'agent-two',section}
+  expect(parseRoute(routeHref(route,'demo-project'))).toEqual(route)
+  expect(parseProject(routeHref(route,'demo-project'))).toBe('demo-project')
+ }
+ expect(parseRoute('#agent/agent-two')).toEqual({kind:'agent',target:'agent-two'})
+ for(const suffix of ['unknown','','access/more','access&section=work'])expect(parseRoute('#agent/agent-two?section='+suffix)).toBeNull()
+ expect(parseRoute('#agent/not_valid?section=access')).toBeNull()
+ expect(unopenable('#agent/agent-two?section=unknown')).toContain('unknown or ambiguous section')
+ console.log('Verified: four flat agent sections share valid identity/scope links, while unknown, nested and ambiguous section links are rejected.')
+})
+
+
+test('HR sections and runtime administration have flat shareable routes',()=>{
+ for(const section of ['teams','plans','recruitment']){
+  const route={kind:'hr' as const,target:section}
+  expect(parseRoute(routeHref(route,'demo'))).toEqual(route)
+ }
+ expect(parseRoute('#runtime?in=demo')).toEqual({kind:'runtime'})
+ expect(parseRoute('#provisioning')).toEqual({kind:'provisioning'})
+ for(const value of ['#hr/plans/members','#hr/unknown','#runtime/unknown'])expect(parseRoute(value)).toBeNull()
+ console.log('Verified: HR sections and runtime administration are flat destinations, with the original Teams/HR entry retained.')
+})
+
+test('runtime approvals, allowances and reports have distinct scoped addresses',()=>{
+ for(const target of ['allowances','reports']){
+  const route={kind:'runtime' as const,target}
+  expect(parseRoute(routeHref(route,'demo'))).toEqual(route)
+ }
+ expect(parseRoute('#runtime')).toEqual({kind:'runtime'})
+ expect(parseRoute('#runtime/reports/history')).toBeNull()
+ console.log('Verified: runtime sections are independently addressable without introducing nested navigation or changing legacy runtime links.')
+})
+
+
+test('related work routes preserve context and reject ambiguous or incompatible filters',()=>{
+ for(const [kind,source] of [['tasks','issue'],['tasks','milestone'],['issues','task'],['issues','milestone']] as const){
+  const route={kind,linked:{kind:source,id:26}}
+  expect(parseRoute(routeHref(route,'demo'))).toEqual(route)
+  expect(parseProject(routeHref(route,'demo'))).toBe('demo')
+ }
+ for(const hash of ['#tasks?linked=task/26','#issues?linked=issue/7','#tasks?linked=issue/0','#tasks?linked=issue/7&linked=milestone/2','#task/26?linked=issue/7','#tasks?linked=issue/no'])expect(parseRoute(hash)).toBeNull()
+ console.log('Verified: linked-work context survives scoped URLs; malformed, duplicate and incompatible contexts are refused.')
 })

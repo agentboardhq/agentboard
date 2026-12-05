@@ -1,3 +1,6 @@
+import './SettingsForm.css'
+import './AccessPolicy.css'
+import { useDraftReport } from './useDraftReport'
 // Whether one agent or human may upload (#430), on its card: the board's effective answer, why, and -- for an
 // administrator -- the control that changes it.
 //
@@ -12,7 +15,7 @@
 //
 // Loaded when opened, like the work-giver panel: the Agents view renders every card at once.
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Upload } from 'lucide-react'
 import { since } from './api'
 import type { Api, IdentityUploadPolicy, WhoAmI } from './api'
@@ -31,8 +34,8 @@ const modes: Record<IdentityUploadPolicy['mode'], string> = {
   deny: 'deny',
 }
 
-export function UploadPermission({ api, principal, label, caller }: {
-  api: Api; principal: string; label: string; caller?: WhoAmI | null
+export function UploadPermission({ api, principal, label, caller, embedded = false, onDirty }: {
+  api: Api; principal: string; label: string; caller?: WhoAmI | null; embedded?: boolean; onDirty?: (dirty: boolean) => void
 }) {
   const [policy, setPolicy] = useState<IdentityUploadPolicy | null>(null)
   const [choice, setChoice] = useState<IdentityUploadPolicy['mode']>('inherit')
@@ -41,6 +44,7 @@ export function UploadPermission({ api, principal, label, caller }: {
   const [notice, setNotice] = useState('')
   const [stale, setStale] = useState(false)
   const [busy, setBusy] = useState(false)
+  useDraftReport(busy || (!!policy && choice !== policy.mode), onDirty)
   const path = '/uploads/policy/identities/' + encodeURIComponent(principal)
   const canEdit = caller?.isAdmin === true && !caller.agentId
 
@@ -74,12 +78,22 @@ export function UploadPermission({ api, principal, label, caller }: {
     try { await load(!acknowledged) } finally { setBusy(false) }
   }
 
+  useEffect(() => {
+    if (!embedded) return
+    let cancelled = false
+    setBusy(true); setError(''); setReadError(''); setNotice(''); setStale(false); setPolicy(null)
+    void api<IdentityUploadPolicy>(path)
+      .then(value => { if (!cancelled) { setPolicy(value); setChoice(value.mode) } })
+      .catch(e => { if (!cancelled) { setStale(true); setReadError(e.message) } })
+      .finally(() => { if (!cancelled) setBusy(false) })
+    return () => { cancelled = true }
+  }, [api, path, embedded])
   const content = <>
-    {notice && <p role="status">{notice}</p>}
-    {error && <p role="alert">{error}</p>}
-    {readError && <p role="alert">{readError}</p>}
+    {notice && <p className="settings-feedback" role="status">{notice}</p>}
+    {error && <p className="settings-feedback" role="alert">{error}</p>}
+    {readError && <p className="settings-feedback" role="alert">{readError}</p>}
     {!policy && busy && <p role="status">Loading upload permissions…</p>}
-    {(policy || readError) && <button type="button" disabled={busy} onClick={() => void refresh()}>{policy ? 'Refresh upload permissions' : 'Retry upload permissions'}</button>}
+    {(policy || readError) && <button className="secondary" type="button" disabled={busy} onClick={() => void refresh()}>{policy ? 'Refresh upload permissions' : 'Retry upload permissions'}</button>}
     {policy && <div className="upload-permission-body">
       {stale ? <p>Current upload permissions are unavailable. Refresh before making another change.</p> : <><p className={policy.uploadsAllowed ? 'upload-permission-answer' : 'upload-permission-answer refused'}>{answer(policy, label)}</p>
       <p className="upload-permission-mode">Its own setting: <strong>{modes[policy.mode]}</strong>
@@ -88,7 +102,7 @@ export function UploadPermission({ api, principal, label, caller }: {
         ? <form onSubmit={e => { e.preventDefault(); void save() }}>
           <label>Change to<select value={choice} disabled={busy} onChange={e => { setChoice(e.target.value as IdentityUploadPolicy['mode']); setNotice('') }}>
             {(Object.keys(modes) as IdentityUploadPolicy['mode'][]).map(m => <option key={m} value={m}>{modes[m]}</option>)}</select></label>
-          <button type="submit" disabled={busy || stale || choice === policy.mode}>Save</button>
+          <button className="primary" type="submit" disabled={busy || stale || choice === policy.mode}>Save</button>
         </form>
         : <p className="upload-permission-why">{caller?.agentId
           ? 'An agent token can read this but never change it, its own included. An administrator changes it.'
@@ -96,5 +110,7 @@ export function UploadPermission({ api, principal, label, caller }: {
     </div>}
   </>
   const heading = <>Uploads{policy && <> · {stale ? 'unavailable' : policy.uploadsAllowed ? 'allowed' : 'refused'}</>}</>
-  return <details className="upload-permission" onToggle={e => { if (e.currentTarget.open && !policy && !busy) void refresh() }}><summary><Upload size={12}/>{heading}</summary>{content}</details>
+  return embedded
+    ? <section className="upload-permission settings-form access-policy"><h4>{heading}</h4>{content}</section>
+    : <details className="upload-permission settings-form access-policy" onToggle={e => { if (e.currentTarget.open && !policy && !busy) void refresh() }}><summary><Upload size={12}/>{heading}</summary>{content}</details>
 }

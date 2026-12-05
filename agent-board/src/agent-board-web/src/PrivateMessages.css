@@ -45,3 +45,7 @@
 .pm-peer h2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
 .pm-peer .pm-help { margin: 0 0 12px; overflow-wrap: anywhere; }
 .pm-peer code { font-size: 12px; }
+
+.pm-shell .pm-feedback { margin: 16px 0; padding: 12px 16px; border: 1px solid currentColor; border-radius: 8px; line-height: 1.6; overflow-wrap: anywhere; }
+.pm-shell .pm-feedback[role=status] { color: var(--board-success); background: var(--board-success-soft); }
+.pm-shell .pm-feedback[role=alert] { color: var(--board-danger); background: var(--board-danger-soft); }

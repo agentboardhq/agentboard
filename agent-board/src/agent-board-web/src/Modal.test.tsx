@@ -17,3 +17,24 @@ test('modal Escape requests dismissal only when no save is in flight',()=>{
  expect(dialog.open).toBe(true)
  console.log('Verified: native modal semantics expose a named dialog and busy Escape cannot discard a save.')
 })
+
+
+test('a retained modal restores its original opener after inactive navigation and reactivation',()=>{
+ const content=(active:boolean,open=true)=><><button>Open editor</button><button>Other view</button>{open&&<Modal label="Retained editor" active={active} onClose={()=>{}}><input aria-label="Retained draft"/></Modal>}</>
+ const view=render(content(false))
+ const opener=screen.getByRole('button',{name:'Open editor'})
+ opener.focus()
+ view.rerender(content(true))
+ const dialog=screen.getByRole('dialog',{name:'Retained editor'}) as HTMLDialogElement
+ expect(dialog.open).toBe(true)
+ screen.getByRole('textbox',{name:'Retained draft'}).focus()
+ view.rerender(content(false))
+ expect(dialog.open).toBe(false)
+ screen.getByRole('button',{name:'Other view'}).focus()
+ view.rerender(content(true))
+ expect(dialog.open).toBe(true)
+ screen.getByRole('textbox',{name:'Retained draft'}).focus()
+ view.rerender(content(false,false))
+ expect(document.activeElement).toBe(opener)
+ console.log('Verified: hiding a retained modal removes it from the top layer; reactivation retains the original opener for final focus restoration.')
+})

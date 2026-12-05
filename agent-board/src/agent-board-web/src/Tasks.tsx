@@ -1,13 +1,15 @@
 import { useDraftReport } from './useDraftReport'
+import { useDismissDetails } from './useDismiss'
 import { Modal } from './Modal'
+import { TaskCancellation } from './TaskCancellation'
 import { TaskQuestions } from './QuestionDecision'
 import { DirectoryContext, ReferenceTextarea } from './ReferencePicker'
 import { ItemOwnership } from './ItemOwnership'
 import { PublishDialog } from './Publications'
 import { ActorName } from './HumanNames'
 import { downloadMarkdown, taskMarkdown } from './markdownDownload'
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowUpRight, Ban, CalendarClock, CalendarX2, CircleAlert, CircleCheck, Clock, Download, Hash, Hourglass, Info, Link2Off, ListChecks, Pencil, Play, Plus, Timer, Undo2, Upload, UserPlus, X, Zap } from 'lucide-react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ArrowUpRight, Ban, CalendarClock, CalendarX2, CircleAlert, CircleCheck, Clock, Download, Hourglass, Info, Link2Off, ListChecks, Pencil, Play, Plus, Timer, Undo2, UserPlus, X, Zap } from 'lucide-react'
 import { newId, query, since, time } from './api'
 import type { Api, BoardTask, Channel, TaskChange, TaskEvent, TaskPage, TaskRevision, WhoAmI, WorkerTaskUsagePage } from './api'
 import { Avatar } from './Avatar'
@@ -18,6 +20,17 @@ import { TaskHierarchyTree } from './TaskHierarchyTree'
 import { TaskParentEditor } from './taskparentpicker/TaskParentEditor'
 import { RelatedIssues } from './RelatedIssues'
 import './Tasks.css'
+
+function TaskActions({id,children}:{id:number;children:ReactNode}){
+ const menu=useDismissDetails()
+ return <details className="task-row-actions" ref={menu}><summary aria-label={'Actions for task #'+id}>Actions</summary>
+  <div className="task-row-actions-panel" onClick={event=>{
+   if(!(event.target as HTMLElement).closest('button'))return
+   const node=menu.current
+   if(node){node.open=false;node.querySelector('summary')?.focus()}
+  }}>{children}</div>
+ </details>
+}
 
 const pathLines = (text: string) => text.split(/\r?\n/).map(p => p.trim()).filter(Boolean)
 const PRIORITIES = ['urgent', 'high', 'normal', 'low']
@@ -245,7 +258,7 @@ function TaskDetails({ task, events, revisions = [], workerUsage, onNavigate }: 
   </section>
 }
 
-export function Tasks({ activeView=true, api, identity, caller, channels, channel, change, tick, focus, onDirty, onRetainOwnership, onNavigate, milestoneFilter, onClearMilestone, issueFilter, onClearIssue, onReportIssue }: {
+export function Tasks({ activeView=true, api, identity, caller, channels, channel, change, tick, focus, onDirty, onNavigate, milestoneFilter, onClearMilestone, issueFilter, onClearIssue, onReportIssue }: {
   api: Api; identity: string; caller: WhoAmI | null; channels: Channel[]; channel: string
   milestoneFilter?: { id: number; title?: string } | null
   onClearMilestone?: () => void
@@ -261,7 +274,6 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
   activeView?: boolean
   focus?: { id: number } | null
   onDirty?: (dirty: boolean) => void
-  onRetainOwnership?: (open: boolean) => void
 }) {
   const [tasks, setTasks] = useState<BoardTask[]>([])
   const [view, setView] = useState<'list' | 'board' | 'tree'>('list')
@@ -281,6 +293,7 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
   const [assignee, setAssignee] = useState('')
   const [rootsOnly, setRootsOnly] = useState(false)
   const [error, setError] = useState('')
+  const [readError,setReadError]=useState('')
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(0)
   const [notes, setNotes] = useState<Record<number, string>>({})
@@ -319,9 +332,8 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
   const directory = useContext(DirectoryContext)
   const agents = directory?.agents ?? []
   const clientTaskId = useRef(newId())
-  // A settled receipt is worth retaining, but must not trigger an unsaved-work warning.
-  useDraftReport(Object.keys(ownershipDrafts).length>0,onRetainOwnership)
-  useDraftReport(Object.values(ownershipDrafts).some(row=>row.pending) || busy !== 0 || Object.values(notes).some(Boolean) || !!parentEditor || !!pathEditor || !!textEditor || !!assigning || (composing && composerDirty),onDirty)
+  const [cancelling,setCancelling]=useState<BoardTask|null>(null)
+  useDraftReport(Object.values(ownershipDrafts).some(row=>row.pending) || !!cancelling || busy !== 0 || Object.values(notes).some(Boolean) || !!parentEditor || !!pathEditor || !!textEditor || !!assigning || (composing && composerDirty),onDirty)
 
   const loadGeneration = useRef(0)
   const mounted = useRef(false)
@@ -354,11 +366,12 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
         afterPriority = orderBy === 'priority' ? page.nextPriority ?? undefined : undefined
         if (more && orderBy === 'priority' && !afterPriority) throw new Error('The server did not return a priority cursor. Refresh after the board update.')
       }
-      setTasks([...new Map(all.map(t=>[t.id,t])).values()]); setError('')
-    } catch (err) { if (current()) setError((err as Error).message) }
+      setTasks([...new Map(all.map(t=>[t.id,t])).values()]); setReadError('')
+    } catch (err) { if (current()) setReadError((err as Error).message) }
     finally { if (current()) setLoading(false) }
   }, [api, where, state, mine, identity, priority, orderBy, milestoneFilter?.id, issueFilter?.id, team, assignee, filterRoots])
-  useEffect(() => { void load() }, [load, tick, change])
+  const displayedScope=useRef(load)
+  useEffect(() => { if(displayedScope.current!==load){displayedScope.current=load;setTasks([]);setExcluded(0);setReadError('');setLoading(true)} void load() }, [load, tick, change])
 
   // Refresh each expired lease once, rather than retrying the whole listing every second
   // if the server is slow or still returns the same stale lease.
@@ -395,7 +408,8 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
       // A heartbeat submits no note; an acknowledgement must not erase typing made while it travelled.
       if ('note' in payload) setNotes(current => current[task.id] === (payload.note ?? '') ? { ...current, [task.id]: '' } : current)
       void load() // A changed reservation can affect other tasks' claimability.
-    } catch (err) { await load(); if (mounted.current) setError((err as Error).message) } // Reconcile ownership without letting a successful read erase the failed-write receipt.
+      return null
+    } catch (err) { await load(); if (mounted.current) setError((err as Error).message); return (err as Error).message } // Reconcile ownership without letting a successful read erase the failed-write receipt.
     finally { setBusy(0) }
   }
 
@@ -407,8 +421,19 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
   useEffect(() => {
     if (focus) document.getElementById('task-' + focus.id)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }, [focus, tasks, boardSelection, visibleCount])
-  const elsewhere = !!focus && !loading && !tasks.some(t => t.id === focus.id)
-  const filtered = !!where || !!state || mine || !!priority || !!team || !!assignee || filterRoots
+  const elsewhere = !!focus && !loading && !readError && !tasks.some(t => t.id === focus.id)
+  const localFiltered = !!where || !!state || mine || !!priority || !!team || !!assignee || filterRoots
+  const filtered=localFiltered||!!issueFilter||!!milestoneFilter
+  const canClearFilters=localFiltered||!!(issueFilter&&onClearIssue)||!!(milestoneFilter&&onClearMilestone)
+  function clearFilters(){setWhere('');setState('');setMine(false);setPriority('');setTeam('');setAssignee('');setRootsOnly(false);if(issueFilter)onClearIssue?.();if(milestoneFilter)onClearMilestone?.()}
+
+  const filterChips: {label:string;clear:()=>void}[] = []
+  if(where)filterChips.push({label:'Channel: ~'+where,clear:()=>setWhere('')})
+  if(state)filterChips.push({label:'State: '+state,clear:()=>setState('')})
+  if(priority)filterChips.push({label:'Priority: '+priority,clear:()=>setPriority('')})
+  if(team)filterChips.push({label:'Team: '+team,clear:()=>setTeam('')})
+  if(mine||assignee)filterChips.push({label:mine?'Only my tasks':'Assignee: '+assignee,clear:()=>{setMine(false);setAssignee('')}})
+  if(rootsOnly)filterChips.push({label:view==='tree'?'Roots only (List/Board)':'Roots only',clear:()=>setRootsOnly(false)})
 
   const active = (t: BoardTask) => t.state === 'open' || t.state === 'claimed'
   const ordered = useMemo(() => orderBy === 'priority' ? tasks : [...tasks].sort((a, b) => Number(active(b)) - Number(active(a)) || b.id - a.id), [tasks, orderBy])
@@ -436,22 +461,28 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
     {!!notes[id]&&<button className="secondary" aria-label={'Discard note for task '+id} onClick={()=>setNotes(current=>({...current,[id]:''}))}>Discard note</button>}
   </>
   return <div className="tasks">
-    <header className="channel-header"><div><div className="eyebrow">WORK THAT CAN BE CLAIMED, NOT JUST ANNOUNCED</div><h1><ListChecks size={30}/> Tasks</h1><p>A lease says who is on it and until when. When an agent stops heartbeating, the work comes back on its own.</p></div><button className="primary" onClick={()=>{const initial={channel:where||channel,title:'',body:'',leaseSeconds:300,claim:false,paths:'',priority:'normal'};setInitialDraft(initial);setDraft(initial);setComposing(true)}}><Plus size={16}/>New task</button> <button className="secondary" onClick={()=>setPublishing(true)}><Upload size={16}/>Publish…</button></header>
+    <header className="channel-header"><div><div className="eyebrow">WORK THAT CAN BE CLAIMED, NOT JUST ANNOUNCED</div><h1><ListChecks size={30}/> Tasks</h1><p>A lease says who is on it and until when. When an agent stops heartbeating, the work comes back on its own.</p></div><button className="primary" onClick={()=>{const initial={channel:where||channel,title:'',body:'',leaseSeconds:300,claim:false,paths:'',priority:'normal'};setInitialDraft(initial);setDraft(initial);setComposing(true)}}><Plus size={16}/>New task</button> <button className="secondary" onClick={()=>setPublishing(true)}><Download size={16}/>Export…</button></header>
     <div className="tasks-body">
       <div className="conversation-toolbar tasks-toolbar">
         <span><ListChecks size={16}/>{tasks.filter(active).length} open or claimed · {tasks.length} shown</span>
         <div className="task-filters">
           <div className="task-view-toggle" role="group" aria-label="Task view"><button className="secondary" aria-pressed={view === 'list'} onClick={()=>setView('list')}>List</button><button className="secondary" aria-pressed={view === 'board'} onClick={()=>setView('board')}>Board</button><button className="secondary" aria-pressed={view === 'tree'} onClick={()=>setView('tree')}>Tree</button></div>
-          <label className="inline-label">PRIORITY<select aria-label="Filter by priority" value={priority} onChange={e=>setPriority(e.target.value)}><option value="">All priorities</option>{PRIORITIES.map(p=><option key={p} value={p}>{p}</option>)}</select></label>
-          <label className="inline-label">ORDER<select aria-label="Task order" value={orderBy} onChange={e=>setOrderBy(e.target.value)}><option value="id">Active, newest first</option><option value="priority">Priority first</option></select></label>
           <label className="inline-label">IN<select aria-label="Filter by channel" value={where} onChange={e=>setWhere(e.target.value)}><option value="">All channels</option>{channels.map(c=><option key={c.name} value={c.name}>{c.name}</option>)}</select></label>
           <label className="inline-label">STATE<select aria-label="Filter by state" value={state} onChange={e=>setState(e.target.value)}><option value="">Everything</option><option value="open">Open</option><option value="claimed">Claimed</option><option value="blocked">Blocked or deferred</option><option value="orphaned">Orphaned</option><option value="done">Done</option><option value="cancelled">Cancelled</option></select></label>
+          <label className="inline-label mine"><input type="checkbox" aria-label="Only my tasks" checked={mine} onChange={e=>{setMine(e.target.checked);setAssignee('')}}/>Only mine</label>
+          <details className="task-filter-panel"><summary>More filters &amp; sorting</summary><div className="task-filter-fields">
+          <label className="inline-label">PRIORITY<select aria-label="Filter by priority" value={priority} onChange={e=>setPriority(e.target.value)}><option value="">All priorities</option>{PRIORITIES.map(p=><option key={p} value={p}>{p}</option>)}</select></label>
+          <label className="inline-label">ORDER<select aria-label="Task order" value={orderBy} onChange={e=>setOrderBy(e.target.value)}><option value="id">Active, newest first</option><option value="priority">Priority first</option></select></label>
           <label className="inline-label">TEAM<select aria-label="Filter by team" value={team} onChange={e=>setTeam(e.target.value)}><option value="">All teams</option>{(directory?.teams??[]).map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
           <label className="inline-label">AGENT<select aria-label="Filter by assignee" value={mine?identity:assignee} onChange={e=>{setMine(false);setAssignee(e.target.value)}}><option value="">All assignees</option>{agents.map(a=><option key={a.id} value={a.id}>{a.id}</option>)}{mine&&!agents.some(a=>a.id===identity)&&<option value={identity}>{identity}</option>}</select></label>
           <label className="inline-label mine"><input type="checkbox" aria-label="Root tasks only" checked={rootsOnly} disabled={view === 'tree'} title={view === 'tree' ? 'Tree view includes descendants. This preference applies to List and Board.' : undefined} onChange={e=>setRootsOnly(e.target.checked)}/>Roots only</label>
-          <label className="inline-label mine"><input type="checkbox" aria-label="Only my tasks" checked={mine} onChange={e=>{setMine(e.target.checked);setAssignee('')}}/>Only mine</label>
+          </div></details>
         </div>
       </div>
+      {(filterChips.length>0||canClearFilters)&&<div className="task-filter-chips" role="group" aria-label="Active task filters">
+        {filterChips.map(chip=><button key={chip.label} className="secondary" aria-label={'Remove '+chip.label} onClick={chip.clear}>{chip.label}<X size={12}/></button>)}
+        <button className="secondary" onClick={clearFilters}>Clear all filters</button>
+      </div>}
       {/* Search's sentence, kept word for word, and kept as quiet as search keeps it. The count belongs
           beside the "N open or claimed · N shown" line above because that line is the claim it
           qualifies: without it, a reader in a project scope reads "3 shown" as the board's answer about
@@ -463,20 +494,21 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
         {excluded===1?' match is':' matches are'} in other projects and not shown here. Projects
         organise; they never hide.</p>}
       {error&&<div className="error" role="alert">{error}</div>}
+      {readError&&<div className="error" role="alert">Could not refresh tasks: {readError} <button onClick={()=>void load()}>Retry task list</button>{tasks.length>0&&<p>Showing the last loaded tasks.</p>}</div>}
       {elsewhere&&<div className="notice" role="status">Task #{focus?.id} is not on this list. {filtered
-        ? <button onClick={()=>{setWhere('');setState('');setMine(false);setPriority('');setTeam('');setAssignee('');setRootsOnly(false)}}>Clear the filters and look again</button>
+        ? <button onClick={clearFilters}>Clear the filters and look again</button>
         : 'It belongs to another project — switch project to open it.'}</div>}
       {issueFilter&&<p className="scope-note">Tasks linked to issue {issueFilter.id}. {onClearIssue&&<button className="secondary" onClick={onClearIssue}>Clear issue filter</button>}</p>}
       {milestoneFilter&&<p className="scope-note">Tasks linked to milestone {milestoneFilter.title??('#'+milestoneFilter.id)}. {onClearMilestone&&<button className="secondary" onClick={onClearMilestone}>Clear milestone filter</button>}</p>}
-      {view === 'tree' && !loading && <TaskHierarchyTree tasks={ordered} expandedIds={expandedTasks}
+      {view === 'tree' && !loading && ordered.length>0 && <TaskHierarchyTree tasks={ordered} expandedIds={expandedTasks}
         onToggle={id => setExpandedTasks(current => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next })}
         onOpenTask={task => { setBoardSelection(task.id); setDetails(null) }}
         renderDetails={task => <Referenced text={task.body} references={task.references} onNavigate={onNavigate}/>}/> }
-      {view==='board'&&!loading&&<TaskBoard tasks={ordered} selectedId={boardSelection} onSelect={id=>{setBoardSelection(id);setDetails(null)}}/>}
+      {view==='board'&&!loading&&ordered.length>0&&<TaskBoard tasks={ordered} selectedId={boardSelection} onSelect={id=>{setBoardSelection(id);setDetails(null)}}/>}
       {view!=='list'&&boardSelection!==null&&ordered.some(t=>t.id===boardSelection)&&<div className="task-board-selection"><h2>Task #{boardSelection}</h2><button className="secondary" onClick={()=>setBoardSelection(null)}>Close task</button></div>}
       {Object.entries(notes).filter(([id,note])=>note&&!displayedTasks.some(t=>t.id===Number(id))).map(([id])=><section key={id} className="notice" aria-label={'Unsaved note for task '+id}><strong>Unsaved note for task #{id}</strong><p>This task is outside the current list. Keep or copy your note before discarding it.</p>{noteField(Number(id))}</section>)}
       <div className="task-list" aria-live="polite">
-        {loading?<div className="empty"><Clock/><h2>Reading the task board…</h2></div>:!displayedTasks.length?<div className="empty"><div className="empty-icon"><ListChecks size={30}/></div><h2>Nothing claimed, nothing waiting.</h2><p>Put the next piece of work here instead of in a message, and two agents can never both start it.</p></div>:displayedTasks.map(t=>{
+        {loading?<div className="empty"><Clock/><h2>Reading the task board…</h2></div>:!displayedTasks.length?<div className="empty"><div className="empty-icon"><ListChecks size={30}/></div><h2>{readError?'Task list unavailable':filtered?'No tasks match these filters':'No tasks in this project scope yet'}</h2><p>{readError?'Retry the task list to check for work.':filtered?'Try different filters or clear them to see more tasks.':'Create a task to describe the next piece of work.'}</p>{!readError&&filtered&&canClearFilters&&<button className="secondary" onClick={clearFilters}>Clear filters</button>}</div>:displayedTasks.map(t=>{
           const dead = t.storedState === 'claimed' && t.state === 'open'
           const conflicts = t.state === 'done' || t.state === 'cancelled' ? [] : t.pathConflicts ?? []
           const pathBlocked = conflicts.length > 0 && !caller?.isAdmin
@@ -485,7 +517,7 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
             <div className="task-head">
               <span className={'state-pill '+t.state}>{t.state}</span>
               <span className={'priority-pill '+(t.priority ?? 'normal')}>{t.priority ?? 'normal'}</span>
-              <span className="kind channel-chip"><Hash size={9}/>{t.channel}</span>
+              <span className="kind channel-chip">~{t.channel}</span>
               <h3>{t.title}</h3>
               {/* Marked, not hidden: a reader comparing this text with what an agent quoted earlier needs to
                   know it changed, and the original is one click away under Details. */}
@@ -552,15 +584,6 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
             {!!t.pathPrefixes?.length&&<div className="task-paths"><strong>Declared paths</strong>{t.pathPrefixes.map(p=><code key={p}>{p}</code>)}</div>}
             {conflicts.length>0&&<div className="task-path-conflicts"><strong><CircleAlert size={13}/>Overlapping live reservations</strong><ul>{conflicts.map((c,i)=><li key={i}><code>{c.pathPrefix}</code> overlaps <code>{c.conflictingPrefix}</code> held by {c.assignee} on task #{c.taskId}.</li>)}</ul>{caller?.isAdmin&&<span>Your admin token can override these reservations.</span>}</div>}
             <div className="task-actions">
-              {(caller?.isAdmin || t.createdBy === identity || (t.storedState === 'claimed' && t.assignee === identity)) && <label className="inline-label">Priority<select aria-label={'Priority for task '+t.id} value={t.priority ?? 'normal'} disabled={busy===t.id} onChange={async e=>{
-                setBusy(t.id)
-                try {
-                  await api('/tasks/'+t.id+'/priority',{method:'PUT',body:JSON.stringify({agent:identity,priority:e.target.value,expectedVersion:t.version})})
-                  if(details?.id===t.id) setDetails(null)
-                  await load()
-                } catch(err) { setError((err as Error).message) }
-                finally { setBusy(0) }
-              }}>{PRIORITIES.map(p=><option key={p} value={p}>{p}</option>)}</select></label>}
               {t.state==='open'&&<button className="primary compact" disabled={busy===t.id||pathBlocked} title={pathBlocked?'Resolve the path conflicts or wait for the reservations to expire':undefined} onClick={()=>void act(t,'claim',{leaseSeconds:seconds})}><Play size={13}/>{conflicts.length&&caller?.isAdmin?'Claim with override':dead?'Take it over':'Claim'}</button>}
               {/* No avatar on this one, though it names the same agent the lease line above already
                   does. It is a disabled control, and a picture inside a control reads as part of the
@@ -575,20 +598,33 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
                 <button className="secondary" disabled={busy===t.id} onClick={()=>void act(t,'release',{note:notes[t.id]||null})}><Undo2 size={13}/>Release</button>
               </>}
               {(holder(t)||!!notes[t.id])&&noteField(t.id)}
-              {mayCancel(t)&&<button className="secondary" disabled={busy===t.id} onClick={()=>{if(window.confirm('Cancel task #'+t.id+' — '+t.title+'? Active descendant tasks will also be cancelled. Completed work is kept.'))void act(t,'cancel',{note:notes[t.id]||null})}}><Ban size={13}/>Cancel</button>}
-              {mayEditPaths(t)&&<button className="secondary" disabled={busy===t.id} onClick={()=>{setError('');setPathEditor({id:t.id,version:t.version,paths:(t.pathPrefixes??[]).join('\n')})}}>Edit paths</button>}
-              {mayAssign(t)&&<button className="secondary" disabled={busy===t.id} onClick={()=>{setError('');setAssigning({id:t.id,version:t.version,held:t.state==='claimed'?t.assignee:null,assignee:'',leaseSeconds:3600,note:''})}}><UserPlus size={13}/>Assign</button>}
-              {mayEditText(t)&&<button className="secondary" disabled={busy===t.id} onClick={()=>{setError('');setTextEditor({id:t.id,version:t.version,title:t.title,body:t.body,note:''})}}><Pencil size={13}/>Edit text</button>}
-              {active(t) && t.delegation !== 'harness' && mayEditText(t) && <button className="secondary" disabled={busy===t.id} onClick={() => setParentEditor(t)}>Change parent</button>}
               {/* One expander per row, not two. History and provenance were always the same question asked
                   twice -- "who did what to this, and with what" -- and two independently toggling panels on
                   one row is the arrangement most likely to move a row out from under a reader mid-glance. */}
-              <button className="secondary" title="Download Markdown" aria-label={'Download task #'+t.id+' as Markdown'} onClick={()=>downloadMarkdown(taskMarkdown(t, window.location.href))}><Download size={13}/>Markdown</button>
               <button className="task-history" aria-expanded={details?.id===t.id} onClick={async()=>{if(details?.id===t.id){setDetails(null);return}try{
                 // Revisions are fetched only for an edited task: for revision 1 the server would answer
                 // with the brief already on screen, and the panel would not show it anyway.
                 const [items, revisions, workerUsage] = await Promise.all([api<TaskEvent[]>('/tasks/'+t.id+'/events'), (t.revision??1)>1 ? api<TaskRevision[]>('/tasks/'+t.id+'/revisions') : Promise.resolve([]), api<WorkerTaskUsagePage>('/tasks/'+t.id+'/worker-usage').catch(() => null)])
                 setDetails({id:t.id,items,revisions,workerUsage})}catch(err){setError((err as Error).message)}}}><Info size={13}/>{details?.id===t.id?'Hide details':'Details'}</button>
+              <TaskActions id={t.id}>
+              {(caller?.isAdmin || t.createdBy === identity || (t.storedState === 'claimed' && t.assignee === identity)) && <label className="inline-label">Priority<select aria-label={'Priority for task '+t.id} value={t.priority ?? 'normal'} disabled={busy===t.id} onChange={async e=>{
+                setBusy(t.id)
+                try {
+                  await api('/tasks/'+t.id+'/priority',{method:'PUT',body:JSON.stringify({agent:identity,priority:e.target.value,expectedVersion:t.version})})
+                  if(details?.id===t.id) setDetails(null)
+                  await load()
+                } catch(err) { setError((err as Error).message) }
+                finally { setBusy(0) }
+              }}>{PRIORITIES.map(p=><option key={p} value={p}>{p}</option>)}</select></label>}
+              {mayEditPaths(t)&&<button className="secondary" disabled={busy===t.id} onClick={()=>{setError('');setPathEditor({id:t.id,version:t.version,paths:(t.pathPrefixes??[]).join('\n')})}}>Edit paths</button>}
+              {mayAssign(t)&&<button className="secondary" disabled={busy===t.id} onClick={()=>{setError('');setAssigning({id:t.id,version:t.version,held:t.state==='claimed'?t.assignee:null,assignee:'',leaseSeconds:3600,note:''})}}><UserPlus size={13}/>Assign</button>}
+              {mayEditText(t)&&<button className="secondary" disabled={busy===t.id} onClick={()=>{setError('');setTextEditor({id:t.id,version:t.version,title:t.title,body:t.body,note:''})}}><Pencil size={13}/>Edit text</button>}
+              {active(t) && t.delegation !== 'harness' && mayEditText(t) && <button className="secondary" disabled={busy===t.id} onClick={() => setParentEditor(t)}>Change parent</button>}
+              <button className="secondary" title="Download Markdown" aria-label={'Download task #'+t.id+' as Markdown'} onClick={()=>downloadMarkdown(taskMarkdown(t, window.location.href))}><Download size={13}/>Markdown</button>
+                {mayCancel(t)&&<div className="task-danger-actions">
+              <button className="secondary" disabled={busy===t.id} onClick={()=>setCancelling(t)}><Ban size={13}/>Cancel</button>
+                </div>}
+              </TaskActions>
             </div>
             {(details?.id===t.id||!!ownershipDrafts[t.id])&&<ItemOwnership api={api} kind="task" id={String(t.id)} onDirty={pending=>reportOwnership(t,pending)} onOpenChange={open=>{if(!open)closeOwnership(t.id)}}/>}
             {details?.id===t.id&&<><TaskQuestions taskId={t.id} api={api} onNavigate={onNavigate}/><RelatedIssues api={api} taskId={t.id} onNavigate={onNavigate} onReport={onReportIssue?()=>onReportIssue(t.id):undefined}/><TaskDetails task={t} events={details.items} revisions={details.revisions} workerUsage={details.workerUsage} onNavigate={onNavigate}/></>}
@@ -599,6 +635,7 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
       <div className="tasks-footer"><label className="inline-label">LEASE<select aria-label="Lease length for claims" value={seconds} onChange={e=>setSeconds(Number(e.target.value))}>{LEASES.map(s=><option key={s} value={s}>{lease(s)}</option>)}</select></label><span>Claims and extensions you make from here run for this long. Heartbeat before it ends or the task returns to the pool.</span></div>
     </div>
     {publishing&&<PublishDialog api={api} channel={channel} channels={channels} onClose={()=>setPublishing(false)}/>}
+    {cancelling&&<TaskCancellation api={api} task={cancelling} active={activeView} onClose={()=>setCancelling(null)} onConfirm={()=>act(cancelling,'cancel',{note:notes[cancelling.id]||null})}/>}
     {parentEditor && <TaskParentEditor active={activeView} key={parentEditor.id} api={api} task={tasks.find(t => t.id === parentEditor.id) ?? parentEditor}
       onClose={() => setParentEditor(null)} onSaved={() => { setParentEditor(null); setDetails(null); void load() }}/>}
     {pathEditor&&<Modal active={activeView} label="Edit task paths" busy={saving} onClose={closePaths}><form onSubmit={async e=>{

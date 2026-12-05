@@ -38,7 +38,7 @@ test('an obsolete list response cannot replace triage results',async()=>{
 })
 test('saving details preserves pending links and uses the new version for their separate save',async()=>{
  const call=mockApi(async(path)=>path.endsWith('/links')?{...issue,version:4,taskIds:[41,42]}:{...issue,version:3,title:'Updated title'})
- render(<Issues {...props} api={call as Api} focus={{id:7}}/>);fireEvent.click(await screen.findByRole('button',{name:'Edit issue'}));fireEvent.change(screen.getByLabelText('Title'),{target:{value:'Updated title'}});fireEvent.click(screen.getByRole('button',{name:'Browse project tasks'}));fireEvent.click(await screen.findByRole('checkbox',{name:/Repair setup/}));fireEvent.click(screen.getByRole('button',{name:'Save issue'}));await screen.findByText('Issue saved. Review and save the selected work links below.');expect((screen.getByRole('checkbox',{name:/Repair setup/}) as HTMLInputElement).checked).toBe(true);fireEvent.click(screen.getByRole('button',{name:'Save work links'}));await waitFor(()=>expect(call.mock.calls.some(([p,o])=>p.endsWith('/links')&&o)).toBe(true));const [,options]=call.mock.calls.find(([p,o])=>p.endsWith('/links')&&o)!;expect(JSON.parse(String(options!.body))).toEqual({expectedVersion:3,taskIds:[41,42],milestoneIds:[3]});console.log('Verified: detail saving retains pending memberships and the next link save uses the returned optimistic version.')
+ render(<Issues {...props} api={call as Api} focus={{id:7}}/>);fireEvent.click(await screen.findByRole('button',{name:'Edit issue'}));fireEvent.change(screen.getByLabelText('Title'),{target:{value:'Updated title'}});fireEvent.click(screen.getByRole('button',{name:'Browse project tasks'}));fireEvent.click(await screen.findByRole('checkbox',{name:/Repair setup/}));fireEvent.click(screen.getByRole('button',{name:'Save issue'}));await screen.findByText('Issue saved. Review and save the selected work links below.');expect((screen.getByRole('checkbox',{name:/Repair setup/}) as HTMLInputElement).checked).toBe(true);fireEvent.click(screen.getByRole('button',{name:'Save work links'}));await waitFor(()=>expect(call.mock.calls.some(([p,o])=>p.endsWith('/links')&&o)).toBe(true));const [,options]=call.mock.calls.find(([p,o])=>p.endsWith('/links')&&o)!;expect(JSON.parse(String(options!.body))).toEqual({expectedVersion:3,taskIds:[41,42],milestoneIds:[3]});await screen.findByText('Work links: Saved');expect(screen.getByText('Details: Saved')).toBeDefined();expect(screen.queryByText('Issue saved. Review and save the selected work links below.')).toBeNull();fireEvent.change(screen.getByLabelText('Title'),{target:{value:'Another pending title'}});expect(screen.getByText('Details: Unsaved changes')).toBeDefined();expect(screen.getByText('Work links: Saved')).toBeDefined();console.log('Verified: detail saving retains pending memberships and the next link save uses the returned optimistic version.')
 })
 test('closed issues require a reason to reopen and prevent link changes until reopening is saved',async()=>{
  const call=vi.fn(async(p:string,o?:RequestInit)=>{if(o)return {...issue,status:'reported',version:3};if(p==='/ownership/actors')return [];if(p.startsWith('/issues?'))return page([issue]);return {issue:{...issue,status:'verified',resolutionNote:'Confirmed fixed'},events:[]}})
@@ -61,3 +61,73 @@ test('reported issue offers only valid first triage transitions and scoped navig
  expect(screen.queryByRole('link',{name:'#999'})).toBeNull();expect(screen.getByText('#999').className).toContain('missing')
  console.log('Verified: task and message references use resolved targets; missing references are visible and cannot navigate.')
  })
+
+
+test('linked issue scope stays explicit across lifecycle filters and clears without changing editor work links',async()=>{
+ const call=mockApi(async()=>({...issue,taskIds:[],milestoneIds:[]})),clear=vi.fn()
+ const view=render(<Issues {...props} api={call as Api} initialTaskId={41} initialMilestoneId={3} onClearContext={clear}/>)
+ expect(screen.getByRole('region',{name:'Linked issue filter'}).textContent).toContain('task #41 and milestone 3')
+ fireEvent.click(screen.getByRole('button',{name:'Triage'}))
+ fireEvent.click(screen.getByRole('button',{name:'All statuses'}))
+ expect(screen.getByRole('region',{name:'Linked issue filter'})).toBeTruthy()
+ fireEvent.click(screen.getByRole('button',{name:'Report issue'}))
+ fireEvent.change(screen.getByLabelText('Title'),{target:{value:'Retained contextual draft'}})
+ fireEvent.click(screen.getByRole('button',{name:'Clear linked-work filter'}))
+ expect(clear).toHaveBeenCalledOnce()
+ view.rerender(<Issues {...props} api={call as Api} onClearContext={clear}/>)
+ expect(screen.queryByRole('region',{name:'Linked issue filter'})).toBeNull()
+ expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Retained contextual draft')
+
+ await waitFor(()=>expect(call.mock.calls.some(([p])=>p.startsWith('/issues?')&&!p.includes('taskId=')&&!p.includes('milestoneId='))).toBe(true))
+ expect(call.mock.calls.every(([,o])=>!o)).toBe(true)
+ fireEvent.change(screen.getByLabelText('Description'),{target:{value:'Retained evidence'}})
+ fireEvent.click(screen.getByRole('button',{name:'Save issue'}))
+ await screen.findByText('Issue saved. Review and save the selected work links below.')
+ expect((screen.getByRole('checkbox',{name:/Linked task 41/}) as HTMLInputElement).checked).toBe(true)
+ expect((screen.getByRole('checkbox',{name:/Linked milestone 3/}) as HTMLInputElement).checked).toBe(true)
+ console.log('Verified: clearing list context retains draft text without writes; a subsequent explicit save still offers the original selected work links.')
+})
+
+
+test('failed issue list reads never claim that no issues match and refresh can recover',async()=>{
+ let reads=0
+ const api=vi.fn(async()=>{if(++reads===1)throw Error('Issue list unavailable');return page([])})
+ render(<Issues {...props} api={api as Api}/>)
+ await screen.findByText('Issue list unavailable')
+ expect(screen.queryByText('No issues match this view.')).toBeNull()
+ fireEvent.click(screen.getByText('Refresh issues'))
+ await screen.findByText('No issues match this view.')
+ expect(api.mock.calls.every(call=>call.length===0||call.length===1)).toBe(true)
+ console.log('Verified: failed issue retrieval remains distinct from a successful empty result and recovers with a read.')
+})
+
+test.each(['create','edit'] as const)('acknowledged issue %s survives repeated detail read failures without another write',async mode=>{
+ let writes=0,failedReads=0
+ const record={...issue,taskIds:[],milestoneIds:[]}
+ const api=vi.fn(async(path:string,init?:RequestInit)=>{
+  if(init){writes++;return {...record,version:3}}
+  if(path==='/ownership/actors')return []
+  if(path.startsWith('/issues?'))return page([record])
+  if(path==='/issues/7'){
+   if(writes&&++failedReads<=2)throw Error('Issue details unavailable')
+   return {issue:record,events:[]}
+  }
+  return []
+ })
+ render(<Issues {...props} api={api as Api} focus={mode==='edit'?{id:7}:undefined}/>)
+ if(mode==='edit')fireEvent.click(await screen.findByRole('button',{name:'Edit issue'}))
+ else {fireEvent.click(screen.getByRole('button',{name:'Report issue'}));fireEvent.change(screen.getByLabelText('Title'),{target:{value:'New report'}});fireEvent.change(screen.getByLabelText('Description'),{target:{value:'Reproduction evidence'}})}
+ fireEvent.click(screen.getByRole('button',{name:'Save issue'}))
+ await screen.findByText('Issue details unavailable')
+ expect(screen.getByText('Issue saved. The latest details could not be loaded.')).toBeTruthy()
+ fireEvent.click(screen.getByText('Retry issue'))
+ await waitFor(()=>expect(failedReads).toBe(2))
+ await screen.findByText('Issue saved. The latest details could not be loaded.')
+ fireEvent.click(screen.getByText('Retry issue'))
+ await screen.findByRole('heading',{name:record.title})
+ expect(screen.getByText('Issue saved.')).toBeTruthy()
+ expect(writes).toBe(1)
+ fireEvent.click(screen.getByRole('button',{name:'Edit issue'}))
+ expect(screen.queryByText('Issue saved.')).toBeNull()
+ console.log('Verified: acknowledged issue '+mode+' remains visible through detail GET retries and is cleared when starting another edit, without replaying the write.')
+})

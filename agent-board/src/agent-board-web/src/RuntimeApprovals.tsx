@@ -1,10 +1,12 @@
+import {useDraftReport} from './useDraftReport'
 import {useEffect,useRef,useState} from 'react'
 import type {Api} from './api'
 
 type Revision={id:string;agentId:string;reason:string;state:string;manifestSha256:string;expectedPreviousId:string|null;legacyUnknownProvenance:boolean;acknowledgement:null|{attemptsAfter:number;lifetimeLimitAfter:number};manifest:{effectiveLimits:{lifetimeTurns:number;turnTimeoutSeconds:number};sourceManifestSha256:string}}
-export function RuntimeApprovals({api,isAdmin,agentId}:{api:Api;isAdmin:boolean;agentId:string|null}){
+export function RuntimeApprovals({api,isAdmin,agentId,onDirty}:{api:Api;isAdmin:boolean;agentId:string|null;onDirty?:(dirty:boolean)=>void}){
  const [selected,setSelected]=useState(agentId??''),[agents,setAgents]=useState<{id:string}[]>([]),[rows,setRows]=useState<Revision[]>([])
  const [error,setError]=useState(''),[busy,setBusy]=useState(false),[draft,setDraft]=useState('')
+ useDraftReport(busy || draft.length>0,onDirty)
  const [events,setEvents]=useState<Record<string,{actor:string;kind:string;occurredAt:string}[]>>({})
  const [loading,setLoading]=useState(!!selected),[readError,setReadError]=useState(''),[receipt,setReceipt]=useState(''),[refresh,setRefresh]=useState(0)
  const historyRequest=useRef(0)

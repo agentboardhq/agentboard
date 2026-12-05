@@ -1,3 +1,4 @@
+import {useDraftReport} from './useDraftReport'
 import {useEffect,useRef,useState} from 'react'
 
 import type {Api} from './api'
@@ -10,7 +11,7 @@ type Ledger={ledgerVersion:number;originalTeamTurns:number;originalCommittedTurn
 
 const root='/provisioning/execution-allowances'
 
-export function ExecutionAllowances({api,isAdmin}:{api:Api;isAdmin:boolean}){
+export function ExecutionAllowances({api,isAdmin,onDirty}:{api:Api;isAdmin:boolean;onDirty?:(dirty:boolean)=>void}){
 
  const [plan,setPlan]=useState(''),[ledger,setLedger]=useState<Ledger|null>(null),[draft,setDraft]=useState(''),[kind,setKind]=useState('grants')
 
@@ -19,6 +20,7 @@ export function ExecutionAllowances({api,isAdmin}:{api:Api;isAdmin:boolean}){
  useEffect(()=>()=>{++request.current},[api])
  const [error,setError]=useState(''),[busy,setBusy]=useState(false)
 
+ useDraftReport(busy || draft.length>0 || plan!==loadedPlan || kind!=='grants',onDirty)
  // Reads and writes have different recovery contracts: a failed read must not turn an acknowledged
  // grant into a failed write or invite replaying it. Clearing the old ledger also removes stale actions.
  async function load(id=plan){

@@ -91,3 +91,24 @@
 .task-board-empty { color: #a9b6ca; font-size: 12px; }
 .task-board-selection { display: flex; align-items: center; justify-content: space-between; margin: 20px 0 12px; }
 .task-board-selection h2 { font-size: 18px; }
+
+
+/* Expand in the row so scrolling task lists cannot clip an overlaid action menu. */
+.task-row-actions>summary{cursor:pointer;list-style:none;padding:7px 10px;border:1px solid var(--board-border);border-radius:6px;color:var(--board-text);font-size:11px}
+.task-row-actions>summary::-webkit-details-marker{display:none}
+.task-row-actions>summary::after{content:' ▾'}
+.task-row-actions[open]{flex-basis:100%}
+.task-row-actions[open]>summary{width:max-content;margin-left:auto}
+.task-row-actions-panel{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;padding:12px;border:1px solid var(--board-border);border-radius:8px;background:var(--board-surface-alt)}
+.task-row-actions-panel .inline-label{min-height:32px}
+.task-danger-actions{width:100%;border-top:1px solid var(--board-border);padding-top:10px;margin-top:2px}
+.task-danger-actions button{color:var(--board-danger)}
+@media(max-width:760px){.task-row-actions-panel button,.task-row-actions>summary{min-height:44px}.task-row-actions-panel select{min-height:36px}}
+
+.task-filter-panel{border:1px solid var(--board-border);border-radius:8px;padding:8px 12px}
+.task-filter-panel>summary{cursor:pointer;color:var(--board-text);font-size:12px}
+.task-filter-panel[open]{flex-basis:100%}
+.task-filter-fields{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding-top:14px}
+.task-filter-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.task-filter-chips button{max-width:100%;overflow-wrap:anywhere;white-space:normal;text-align:left}
+@media(max-width:760px){.task-filter-panel>summary,.task-filter-chips button{min-height:44px}.task-filter-fields{align-items:stretch}.task-filter-fields label{max-width:100%}.task-filter-fields select{max-width:100%;min-height:36px}}

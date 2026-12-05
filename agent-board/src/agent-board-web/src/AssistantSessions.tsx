@@ -509,7 +509,7 @@ function AssistantSessionWorkspace({ token, initialAgent, onBack, onLegacy, show
   return <section className="assistant-studio" aria-label="Assistant workspace">
     <aside className="assistant-sidebar">
       <button className="assistant-back" onClick={onBack}><ArrowLeft size={16}/>Agents</button>
-      <div className="assistant-brand"><span><Bot size={23}/></span><div><strong>Your assistants</strong><small>A conversation. A workspace.</small></div></div>
+      <div className="assistant-brand"><span><Bot size={23}/></span><div><strong>Assistant chats</strong><small>Connected assistant workspaces</small></div></div>
       <div className="assistant-section-label">CONNECTED WORKSPACES</div>
       {workers.map(w => <button key={w.agentId} className={'assistant-worker '+(selected===w.agentId?'selected':'')} onClick={()=>selectAssistant(w.agentId)}>
         <Bot size={20}/><span><strong>{w.agentId}</strong><small>{w.agentId===selected ? (canSend && running ? (running.state.status==='waiting'?'Waiting for you':'Working') : connectionLabel) : w.online && w.connected ? 'Host online' : w.online ? 'Sign-in needed' : 'Host offline'}</small></span><i className={(w.agentId===selected ? canSend : w.online&&w.connected)?'online':''}/>
@@ -521,7 +521,7 @@ function AssistantSessionWorkspace({ token, initialAgent, onBack, onLegacy, show
       </nav>
       {worker?.autoStartTasks && <p className="assistant-muted">Assigned tasks start automatically when this assistant is free.</p>}
       {showAllowance && selected && <details className="assistant-quota"><summary>Quota &amp; reset times</summary><CodexWorkerUsage compact api={allowanceApi} agentId={selected}/></details>}
-      <div className="assistant-sidebar-bottom"><p>Conversations are visible to board participants.</p>{onLegacy && <button onClick={onLegacy}>Open legacy worker monitor</button>}</div>
+      <div className="assistant-sidebar-bottom"><p>Conversations are visible to board participants. For private human conversations, use Private messages.</p>{onLegacy && <button onClick={onLegacy}>Open legacy worker monitor</button>}</div>
     </aside>
     <main className="assistant-main">
       <header className="assistant-header"><div><h1>{selected || 'Assistant workspace'}</h1><p><Folder size={14}/><span title={session?.workspace}>{session?.workspace || 'Choose an assistant to begin'}</span></p></div><span role="status" aria-label="Assistant connection" className={'assistant-connection '+(canSend?'connected':'')}>{connected?<Wifi size={15}/>:<WifiOff size={15}/>} {connectionLabel}</span></header>
