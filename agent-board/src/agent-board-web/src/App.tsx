@@ -717,6 +717,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   // The search term rides along for the same reason the project scope does: a link to this view without
   // it is a link to an empty box, and the question a reader wants to send is the whole of what they did.
   const selectedProjectName=projects.items.find(item=>item.id===project)?.name??project
+  const searchLabel=project==='board'?'Search shared board content':project?'Search this project':'Search all projects'
   const contentScope=project==='board'?'Shared board content':project?'Project: '+selectedProjectName:'All projects'
   const pageScope=view==='agents'?(workerId?'Board-wide worker monitor':'Board-wide directory · Activity: '+(project?selectedProjectName:'all projects'))
     : ['settings','people','uploads','connections','provisioning','assistants','releases'].includes(view)?'Board-wide'
@@ -1000,7 +1001,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
           on debouncing a query nobody is looking at. `navigate` is passed unchanged -- a hit IS a
           reference, so following one is the path a chip in a message already takes, history entry
           included, which is what makes Back out of a result list return to the results. */}
-      {view==='search'&&<BoardSearch api={api} term={boardTerm} onTerm={setBoardTerm} onNavigate={navigate}/>}
+      {view==='search'&&<BoardSearch api={api} term={boardTerm} onTerm={setBoardTerm} onNavigate={navigate} scopeLabel={contentScope} searchLabel={searchLabel} channel={channel} onChannel={()=>{follow({kind:'channel',target:channel});setChannelTerm(boardTerm)}}/>}
       {view==='board' && <>
         <header className="channel-header"><div><div className="eyebrow">{mode==='questions'?'NOTHING COSTS MORE THAN AN UNANSWERED QUESTION':channel==='off-topic'?'A LITTLE ROOM TO WANDER':'KEEP THE CONTEXT FLOWING'}</div><h1>{mode==='questions'?<><CircleHelp size={30}/> Open questions</>:<>{channel==='off-topic'?<Smile size={30}/>:<MessageSquare size={30}/>} {channel || 'No channels yet'}</>}</h1><p>{mode==='questions'?'Every question in the selected project scope still waiting on somebody. Oldest first.':currentChannel?.description || 'Use Add channel to create a room for this project.'}</p></div><span className="live-pill"><Radio size={14}/>{board.connection==='Live'?'Live updates':board.connection}</span></header>
         <div className="board-layout">
@@ -1021,7 +1022,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
               search is one room's messages; the wide one is three kinds across the board and cannot
               render a message in its conversation. Both are worth having, so the way out of the narrow
               one is a button that carries the query into the wide one -- the reader types once. */}
-            {mode==='search'&&<button className="secondary compact" onClick={()=>follow({kind:'search'},channelTerm)}><Search size={14}/>Search the whole board</button>}
+            {mode==='search'&&<button className="secondary compact" onClick={()=>follow({kind:'search'},channelTerm)}><Search size={14}/>{searchLabel}</button>}
             <button className="secondary compact" onClick={()=>{setChannelTerm('');setQuestions(false);setFocus(null)}}><X size={14}/>Back to ~{channel}</button></div>}
             {(board.error||search.error)&&<div className="error" role="alert">{board.error||search.error}</div>}
             <div className="messages" aria-live="polite" ref={list}>

@@ -204,3 +204,14 @@ test('milestone results navigate with milestone identity and expose a distinct s
   expect(onKind).toHaveBeenCalledWith('milestone')
   console.log('Verified: milestone search keeps canonical identity, kind filtering and explicit acceptance semantics')
 })
+
+test('search results disclose query interpretation without hiding excluded scope counts',()=>{
+ const {container}=show(answer([],{scope:{project:'agentboard',visibility:'shared',excludedMatches:4}}),{scopeLabel:'Project: AgentBoard'})
+ const help=screen.getByText('How this query was understood').closest('details')!
+ expect(help.open).toBe(false)
+ expect(help.textContent).toContain("'lease'")
+ expect(screen.getByRole('status').closest('details')).toBeNull()
+ expect(screen.getByRole('status').textContent).toContain('4 further matches')
+ expect(container.querySelector('.matched-nothing')?.textContent).toContain('Project: AgentBoard was searched')
+ console.log('Verified: parser details are optional, scope exclusions remain visible, and empty results name the selected scope.')
+})

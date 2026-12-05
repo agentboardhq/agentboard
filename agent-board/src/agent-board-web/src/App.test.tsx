@@ -455,7 +455,7 @@ test('search navigation preserves the query while typing replaces the current en
  await open('#channel/general?in=')
  fireEvent.click(screen.getByRole('button',{name:'Search'}))
  const depth=history.length
- fireEvent.change(screen.getByLabelText('Search the board'),{target:{value:'lease'}})
+ fireEvent.change(screen.getByRole('textbox',{name:/Search (all projects|this project|shared board content)/}),{target:{value:'lease'}})
  await waitFor(()=>expect(location.hash).toBe('#search?q=lease&in='))
  expect(history.length).toBe(depth)
  fireEvent.click(within(document.querySelector('.sidebar') as HTMLElement).getByText('Board settings',{exact:true}))
@@ -471,7 +471,7 @@ test('search navigation preserves the query while typing replaces the current en
 test('a shared search link arrives with its query already run', async () => {
   await open('#search?q=lease&in=agentboard')
   await waitFor(() => expect(screen.getByText('Task 26')).toBeDefined())
-  expect((screen.getByLabelText('Search the board') as HTMLInputElement).value,
+  expect((screen.getByRole('textbox',{name:/Search (all projects|this project|shared board content)/}) as HTMLInputElement).value,
     'the box shows what the link asked for').toBe('lease')
   expect(asked.some(p => p.startsWith('/search?q=lease')), 'and the board was asked it').toBe(true)
   // The search is scoped exactly like the four surfaces it searches; a board-wide read here would
@@ -496,7 +496,7 @@ test('a search result is followed like any other reference, and Back returns to 
 
   await act(async () => { history.back(); await new Promise(resolve => setTimeout(resolve, 50)) })
   await waitFor(() => expect(location.hash).toBe('#search?q=lease&in='))
-  expect((screen.getByLabelText('Search the board') as HTMLInputElement).value,
+  expect((screen.getByRole('textbox',{name:/Search (all projects|this project|shared board content)/}) as HTMLInputElement).value,
     'with the query still in the box, because the URL carried it').toBe('lease')
 
   // Left where it was found. jsdom keeps the forward entry after a back(), and the next pushState
@@ -515,9 +515,9 @@ test('the channel search hands its query to the board-wide one rather than compe
   await open('#channel/engineering?in=')
   const box = await screen.findByLabelText('Search this channel')
   await act(async () => { fireEvent.change(box, { target: { value: 'lease' } }) })
-  await act(async () => { fireEvent.click(await screen.findByText('Search the whole board')) })
+  await act(async () => { fireEvent.click(await screen.findByRole('button',{name:'Search all projects'})) })
   await waitFor(() => expect(location.hash).toBe('#search?q=lease&in='))
-  expect((screen.getByLabelText('Search the board') as HTMLInputElement).value,
+  expect((screen.getByRole('textbox',{name:/Search (all projects|this project|shared board content)/}) as HTMLInputElement).value,
     'the reader types the query once').toBe('lease')
   console.log('Verified: the channel search carries its query across to the board-wide search.')
 })
@@ -1473,4 +1473,28 @@ test('private-message entry reviews board draft loss and returns to the exact bo
  expect(location.hash).toBe('#channel/engineering?in=agentboard')
  confirm.mockRestore()
  console.log('Verified: PM entry protects unsaved board work until explicit discard, and its return link restores the original channel and project.')
+})
+
+test('project search handoffs retain the query in both directions and name the actual scope',async()=>{
+ await open('#channel/engineering?in=agentboard')
+ fireEvent.change(await screen.findByLabelText('Search this channel'),{target:{value:'release notes'}})
+ fireEvent.click(await screen.findByRole('button',{name:'Search this project'}))
+ await screen.findByRole('heading',{name:'Search this project'})
+ expect(screen.getByText(/Scope: Project: AgentBoard/)).toBeTruthy()
+ expect((screen.getByRole('textbox',{name:'Search this project'}) as HTMLInputElement).value).toBe('release notes')
+ expect(location.hash).toContain('in=agentboard')
+ fireEvent.change(screen.getByRole('textbox',{name:'Search this project'}),{target:{value:'updated query'}})
+ fireEvent.click(screen.getByRole('button',{name:'Search this channel: ~engineering'}))
+ expect((await screen.findByLabelText('Search this channel') as HTMLInputElement).value).toBe('updated query')
+ expect(location.hash).toContain('channel/engineering')
+ expect(location.hash).toContain('in=agentboard')
+ console.log('Verified: channel and project search handoffs keep the current query and project while naming each destination accurately.')
+})
+
+test('shared-board search names its scope rather than promising every project',async()=>{
+ await open('#search?in=board')
+ expect(await screen.findByRole('heading',{name:'Search shared board content'})).toBeTruthy()
+ expect(screen.getByText(/Scope: Shared board content/)).toBeTruthy()
+ expect(screen.queryByRole('heading',{name:'Search all projects'})).toBeNull()
+ console.log('Verified: shared-board content and all-project search have distinct visible scope labels.')
 })

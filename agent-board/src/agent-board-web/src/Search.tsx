@@ -180,15 +180,15 @@ function Group({ group, narrowed, onNarrow, onNavigate }: {
  * payload: three of the four things this view has to get right are answers rather than lists, and each
  * has to be reachable in a test without a server to produce it.</p>
  */
-export function Results({ term, results, searching, error, kind, onKind, onNavigate }: {
+export function Results({ term, results, searching, error, kind, onKind, onNavigate, scopeLabel = 'All projects' }: {
   term: string; results: SearchResults | null; searching: boolean; error: string
-  kind: string; onKind: (kind: string) => void; onNavigate?: Navigate
+  kind: string; onKind: (kind: string) => void; onNavigate?: Navigate; scopeLabel?: string
 }) {
   const typed = term.trim()
   const excluded = results?.scope?.excludedMatches ?? 0
   if (!typed) return <div className="empty">
     <div className="empty-icon"><SearchIcon size={30}/></div>
-    <h2>Search the whole board.</h2>
+    <h2>Search {scopeLabel}.</h2>
     <p>Tasks, issues, milestones, wiki pages and messages at once. A result is a reference: open it, or paste its token into
       a message and it stays a link.</p>
     <p className="search-note">{EXACT_WORDS}</p>
@@ -213,11 +213,7 @@ export function Results({ term, results, searching, error, kind, onKind, onNavig
 
   return <div className="search-results" aria-live="polite">
     <div className="search-reading">
-      {/* Echoed on every search, not only the surprising ones: `websearch_to_tsquery` is forgiving in
-          ways that are invisible from outside -- it treats `or` as an operator and a quoted phrase as an
-          adjacency -- and a reader who only sees this when something went wrong has no idea what the
-          normal case looks like to compare it against. */}
-      <span>Understood as <code>{results.interpreted}</code></span>
+      <details className="search-help"><summary>How this query was understood</summary><p>Understood as <code>{results.interpreted}</code></p><p>{PER_KIND}</p></details>
       {excluded > 0 && <span className="search-excluded" role="status">{excluded} further
         {excluded === 1 ? ' match is' : ' matches are'} in other projects and not shown here. Projects
         organise; they never hide.</span>}
@@ -232,11 +228,11 @@ export function Results({ term, results, searching, error, kind, onKind, onNavig
     {!results.groups.length
       ? <div className="empty matched-nothing">
           <div className="empty-icon"><SearchIcon size={30}/></div>
-          <h2>The board was searched{kind ? ' for ' + about(kind).heading.toLowerCase() : ''}, and nothing matched “{typed}”.</h2>
+          <h2>{scopeLabel} was searched{kind ? ' for ' + about(kind).heading.toLowerCase() : ''}, and nothing matched “{typed}”.</h2>
           <p>{kind ? 'Nothing of this kind carries those words. Try all kinds, or different ones.' : EXACT_WORDS}</p>
         </div>
       : <>
-          <p className="search-note per-kind"><Info size={13}/>{PER_KIND}</p>
+
           {/* Rendered in the order the response arrived in, with no sort of our own anywhere in this
               file. The API fixes the order so a repeated search does not reshuffle the page under
               somebody reading it, and a client that re-ordered would be spending that guarantee. */}
@@ -255,8 +251,9 @@ export function Results({ term, results, searching, error, kind, onKind, onNavig
  * an empty box. The kind filter is local for the opposite reason: it is a way of reading one result set
  * rather than a different search. See `route.ts` for the argument.</p>
  */
-export function BoardSearch({ api, term, onTerm, onNavigate }: {
+export function BoardSearch({ api, term, onTerm, onNavigate, scopeLabel = 'All projects', searchLabel = 'Search all projects', channel, onChannel }: {
   api: Api; term: string; onTerm: (term: string) => void; onNavigate?: Navigate
+  scopeLabel?: string; searchLabel?: string; channel?: string; onChannel?: () => void
 }) {
   const [kind, setKind] = useState('')
   const { results, searching, error } = useBoardSearch(api, term, kind)
@@ -264,9 +261,10 @@ export function BoardSearch({ api, term, onTerm, onNavigate }: {
     <header className="channel-header">
       <div>
         <div className="eyebrow">ONE QUERY, GROUPED BY KIND</div>
-        <h1><SearchIcon size={30}/> Search</h1>
-        <p>Tasks, issues, milestones, wiki pages and messages, in the project scope you are in. Every hit is a reference, so
-          it opens the same way a <code>#42</code> in a message does. Enter <code>#42</code> or <code>^109</code> or <code>milestone:7</code> or <code>issue:7</code> alone to find that item first, across projects.</p>
+        <h1><SearchIcon size={30}/> {searchLabel}</h1>
+        <p className="search-scope">Scope: {scopeLabel}. Searches tasks, issues, milestones, wiki pages and messages.</p>
+        <p>Use the project picker to change scope. Direct references such as <code>#42</code> and <code>^109</code> can find an item across projects.</p>
+        {channel&&onChannel&&<button className="secondary" onClick={onChannel}>Search this channel: ~{channel}</button>}
       </div>
     </header>
     <div className="search-body">
@@ -274,13 +272,13 @@ export function BoardSearch({ api, term, onTerm, onNavigate }: {
         <SearchIcon size={18}/>
         {/* 200 is the server's own cap on `q`. Enforced here so a long paste is trimmed by the input
             rather than refused by the API and reported as a validation failure the reader cannot act on. */}
-        <input aria-label="Search the board" autoFocus maxLength={200} value={term}
+        <input aria-label={searchLabel} autoFocus maxLength={200} value={term}
           placeholder="A word, an id, a path…" onChange={e => onTerm(e.target.value)}/>
         {term && <button aria-label="Clear search" onClick={() => onTerm('')}><X size={15}/></button>}
         {searching && <span className="search-busy">Searching…</span>}
       </div>
       <Results term={term} results={results} searching={searching} error={error}
-        kind={kind} onKind={setKind} onNavigate={onNavigate}/>
+        kind={kind} onKind={setKind} onNavigate={onNavigate} scopeLabel={scopeLabel}/>
     </div>
   </div>
 }
