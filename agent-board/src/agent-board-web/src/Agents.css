@@ -186,3 +186,24 @@
 
 .liveness-note summary{cursor:pointer;margin-top:8px;font-size:12px;color:var(--board-text)}
 .liveness-note summary:focus-visible{outline:2px solid var(--board-accent);outline-offset:3px}
+
+.agent-details{margin-top:16px;border-top:1px solid var(--board-border);padding-top:16px;min-width:0}
+.agent-details[hidden],.agent-details section[hidden]{display:none}
+.agent-detail-nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.agent-detail-nav button[aria-pressed="true"]{background:var(--board-accent-soft);color:var(--board-accent);border-color:var(--board-accent)}
+.agent-details .instructions-embedded{width:100%;max-width:none;padding:0}
+.agent-details .recruitment-allowance{margin-top:18px}
+.agent-details h4{margin:12px 0 8px}
+
+.agent-detail-nav button{padding:8px 12px;border:1px solid var(--board-border);border-radius:7px}
+.agent-details input,.agent-details select{max-width:100%;min-width:0}
+.agent-details .upload-permission form,.agent-details .work-givers-add{min-width:0}
+.agent-details .upload-permission label{min-width:0;max-width:100%}
+.agents-actions{flex-wrap:wrap}
+@media(max-width:760px){
+  .agents>.channel-header{flex-direction:column;align-items:stretch}
+  .agents-actions{flex:none;width:100%}
+}
+
+.agent-card .agent-details>section{padding:0;border:0;background:transparent}
+.agent-details .instructions-embedded{border:0}

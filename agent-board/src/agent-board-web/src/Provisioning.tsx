@@ -12,7 +12,7 @@ type Policy = {mayCreateAgents:boolean;projects:string[];teams:string[];roles:st
 const emptyPolicy = ():Policy => ({mayCreateAgents:false,projects:[],teams:[],roles:[],modes:['invite'],maxAgents:3,maxInviteMinutes:60,expiresAt:null})
 const localDate=(s:string)=>{const d=new Date(s);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
 const words=(s:string)=>s.split(',').map(x=>x.trim()).filter(Boolean)
-export function ProvisioningAllowance({api,agentId}:{api:Api;agentId:string}) {
+export function ProvisioningAllowance({api,agentId,embedded=false}:{api:Api;agentId:string;embedded?:boolean}) {
  const [texts,setTexts]=useState<Record<string,string>>({})
  const [open,setOpen]=useState(false),[policy,setPolicy]=useState<Policy>(emptyPolicy),[version,setVersion]=useState(0)
  const [error,setError]=useState(''),[busy,setBusy]=useState(false),[loaded,setLoaded]=useState(false),[effective,setEffective]=useState(false)
@@ -48,8 +48,8 @@ export function ProvisioningAllowance({api,agentId}:{api:Api;agentId:string}) {
    setError((saved?'Allowance saved, but refresh failed. Reload the allowance before editing again. ':'')+(e as Error).message)
   }}finally{if(current===generation.current)setBusy(false)}
  }
- return <details open={open} onToggle={e=>setOpen(e.currentTarget.open)} className="connections recruitment-allowance">
- <summary>Recruitment allowance {loaded?(effective?'· enabled':'· off'):'· unavailable'}</summary>
+ const heading = <>Recruitment allowance {loaded?(effective?'· enabled':'· off'):'· unavailable'}</>
+ const content = <>
  {error&&<p role="alert">{error}</p>}
  {!loaded&&error&&<button type="button" disabled={busy} onClick={()=>setRevision(r=>r+1)}>Reload allowance</button>}
  {loaded&&<fieldset disabled={busy}>
@@ -61,7 +61,9 @@ export function ProvisioningAllowance({api,agentId}:{api:Api;agentId:string}) {
  <label>Allowance expiry<input type="datetime-local" value={policy.expiresAt?localDate(policy.expiresAt):''} onChange={e=>setPolicy({...policy,expiresAt:e.target.value?new Date(e.target.value).toISOString():null})}/></label>
  </div><p className="recruitment-impact">New identities need human approval. No connection grants or onward recruitment rights are inherited. Saving invalidates outstanding invites; existing agents remain.</p>
  <button type="button" className="primary" onClick={()=>void save()}>{busy ? 'Saving…' : 'Save allowance'}</button>
- </fieldset>}</details>
+ </fieldset>}</>
+ return embedded ? <section className="connections recruitment-allowance"><h4>{heading}</h4>{content}</section>
+ : <details open={open} onToggle={e=>setOpen(e.currentTarget.open)} className="connections recruitment-allowance"><summary>{heading}</summary>{content}</details>
 }
 type Member={requestId:string;agentId:string;purpose:string;project:string;team:string;role:string;mode:string;expiresInMinutes:number;reuseExisting:boolean;runtime:string;model:string;host:string;worktree:string;maxTurns:number;timeoutSeconds:number;startup:false;responsibilities:string}
 type Plan={id:string;title:string;objective:string;maxTeamTurns:number;members:Member[]}

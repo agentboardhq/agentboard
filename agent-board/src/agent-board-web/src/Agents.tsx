@@ -122,6 +122,12 @@ function Card({ api, agent, marked, activeWithinMinutes, onOpenTask, delegation,
   onRetire?: (agent: AgentActivity) => void
 }) {
   const [detailsOpen, setDetailsOpen] = useState(false)
+  const [detailSection, setDetailSection] = useState('overview')
+  const [visitedSections, setVisitedSections] = useState<string[]>([])
+  function selectSection(section: string) {
+    setDetailSection(section)
+    setVisitedSections(previous => previous.includes(section) ? previous : [...previous, section])
+  }
   const [teamIds, setTeamIds] = useState<string[] | null>(null)
   const shownTeams = teamIds ?? agent.roster?.teams ?? []
   const term = TERMS[agent.observed]
@@ -238,7 +244,7 @@ function Card({ api, agent, marked, activeWithinMinutes, onOpenTask, delegation,
       {/* Shown to every reader, unlike the admin controls beside it: who may start work in an agent is
           not a secret, and an agent deciding whether to act on a message needs to see the same list. A
           card with neither a roster row nor a retirement names no agent row the panel could read. */}
-      {(agent.roster || retired) && <button className="secondary" aria-expanded={detailsOpen} aria-controls={'details-' + agent.id} onClick={() => setDetailsOpen(v => !v)}>{detailsOpen ? 'Close details' : 'Details / edit'}</button>}
+      {(agent.roster || retired) && <button className="secondary" aria-expanded={detailsOpen} aria-controls={'details-' + agent.id} onClick={() => { selectSection(detailSection); setDetailsOpen(v => !v) }}>{detailsOpen ? 'Close details' : 'Details / edit'}</button>}
       {delegation !== undefined && onDelegate && <label className="agent-delegate" title={
         'A subtoken reads exactly what this agent reads and can never write. It dies when it expires, '
         + 'when this agent revokes it, when this token is rotated, or when you untick this.'}>
@@ -252,14 +258,28 @@ function Card({ api, agent, marked, activeWithinMinutes, onOpenTask, delegation,
       {onRetire && <button className="agent-retire" onClick={() => onRetire(agent)}>
         <UserMinus size={12}/>Retire</button>}
     </div>
-    {detailsOpen && <section className="agent-details" id={'details-' + agent.id} aria-label={'Details for ' + agent.id}>
-      {caller?.isAdmin === true && !caller.agentId && <CodexWorkerUsage api={api} agentId={agent.id}/>}
+    {visitedSections.length > 0 && <section hidden={!detailsOpen} className="agent-details" id={'details-' + agent.id} aria-label={'Details for ' + agent.id}>
       <header><h3>{agent.id} · Details and settings</h3><p>Changes apply to this agent. Editing controls follow your current permissions.</p></header>
-      <section><h4>Teams</h4><AgentTeams api={api} agentId={agent.id} isAdmin={caller?.isAdmin === true} onMembership={setTeamIds}/></section>
-      <section><h4>Instructions</h4><p>Review the shared baseline and this agent’s additions, edit Markdown, or inspect version history.</p><Instructions api={api} agentId={agent.id} isAdmin={caller?.isAdmin === true}/></section>
-      <section><h4>Who may give this agent work</h4><WorkGivers api={api} agentId={agent.id} caller={caller} peers={peers}/></section>
-      <section><h4>Uploads</h4><UploadPermission api={api} principal={'agent:' + agent.id} label={agent.id} caller={caller}/></section>
-      <section><h4>Recruitment allowance</h4><p>Control whether this agent can invite new agents, and limit their placement and invitation lifetime.</p>{delegation !== undefined ? <ProvisioningAllowance api={api} agentId={agent.id}/> : <p>Recruitment settings require administrator access.</p>}</section>
+      <nav className="agent-detail-nav" aria-label={'Settings sections for ' + agent.id}>
+        {['overview', 'work', 'access', 'instructions'].map(section => <button key={section} type="button" aria-pressed={detailSection === section} aria-controls={'agent-' + agent.id + '-' + section} onClick={() => selectSection(section)}>{section[0].toUpperCase() + section.slice(1)}</button>)}
+      </nav>
+      {/* Keep visited editors mounted so changing sections or collapsing details cannot discard drafts. */}
+      {visitedSections.includes('overview') && <section id={'agent-' + agent.id + '-overview'} hidden={detailSection !== 'overview'}>
+        <h4>Identity</h4><p>{agent.roster?.description || retired?.description || 'No description recorded.'}</p>
+        <p>Activity: {term.label}. {term.blurb}</p>
+        {caller?.isAdmin === true && !caller.agentId && <CodexWorkerUsage api={api} agentId={agent.id}/>}
+      </section>}
+      {visitedSections.includes('work') && <section id={'agent-' + agent.id + '-work'} hidden={detailSection !== 'work'}>
+        <h4>Teams</h4><AgentTeams api={api} agentId={agent.id} isAdmin={caller?.isAdmin === true} onMembership={setTeamIds}/>
+        {delegation !== undefined ? <ProvisioningAllowance api={api} agentId={agent.id} embedded/> : <p>Recruitment settings require administrator access.</p>}
+      </section>}
+      {visitedSections.includes('access') && <section id={'agent-' + agent.id + '-access'} hidden={detailSection !== 'access'}>
+        <WorkGivers api={api} agentId={agent.id} caller={caller} peers={peers} embedded/>
+        <UploadPermission api={api} principal={'agent:' + agent.id} label={agent.id} caller={caller} embedded/>
+      </section>}
+      {visitedSections.includes('instructions') && <section id={'agent-' + agent.id + '-instructions'} hidden={detailSection !== 'instructions'}>
+        <Instructions api={api} agentId={agent.id} isAdmin={caller?.isAdmin === true} embedded/>
+      </section>}
     </section>}
   </article>
 }

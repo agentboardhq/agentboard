@@ -4,7 +4,7 @@
 // screen. The failures they guard against all render as a perfectly ordinary screen: a status word that
 // promises liveness, a blank cell where a model would go, a lapsed lease sitting eleventh in a list, a
 // window whose depth is never stated. None of them is a crash, a type error or a lint.
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { Agents } from './Agents'
 import { ApiError, dateLabel } from './api'
@@ -821,4 +821,49 @@ test('Add worker is admin-only and harness navigation never writes to the board'
   expect((screen.getByRole('textbox', { name: 'Permitted work and limits' }) as HTMLTextAreaElement).value).toBe('Keep the trial draft.')
   expect(writes).toEqual([])
   console.log('Verified: only administrators see Add worker; it uses roster identities, preserves drafts and navigates without board writes.')
+})
+
+
+test('agent settings open directly and retain drafts across sections and collapse without writes', async () => {
+  const reads: string[] = [], writes: string[] = []
+  const fallback = adminBoard()
+  const doc = { scope: 'board', version: 1, markdown: 'Baseline', reviewedSharedVersion: null, reviewNote: '', updatedBy: null, updatedAt: null }
+  const api = (async (path: string, init?: RequestInit) => {
+    reads.push(path)
+    if (init?.method && init.method !== 'GET') writes.push(path)
+    if (path.startsWith('/instructions/effective')) return { shared: doc, agent: { ...doc, scope: 'agent:holder' }, markdown: 'Effective baseline', notice: '', reviewNotice: '', needsReview: false, adoptions: [] }
+    if (path.endsWith('/work-givers')) return { agentId: 'holder', mode: 'single-user', entries: [], givesWorkToAgents: false }
+    if (path.startsWith('/uploads/policy/identities/')) return { mode: 'inherit', version: 1, uploadsAllowed: true, reason: 'allowed', boardState: 'enabled' }
+    if (path.startsWith('/teams')) return []
+    if (path.startsWith('/provisioning/policy/')) return { policy: { mayCreateAgents: false, projects: [], teams: [], roles: [], modes: ['invite'], maxAgents: 3, maxInviteMinutes: 60, expiresAt: null }, version: 1 }
+    return fallback(path, init)
+  }) as Api
+  await openAs({ ...ADMIN, localAdminToken: true }, api)
+  const card = within(document.getElementById('agent-holder')!)
+  expect(reads.some(path => path.includes('/work-givers') || path.includes('/instructions/effective'))).toBe(false)
+  fireEvent.click(card.getByRole('button', { name: 'Details / edit' }))
+  fireEvent.click(card.getByRole('button', { name: 'Access' }))
+  const principal = await card.findByRole('combobox', { name: 'Principal' })
+  fireEvent.change(principal, { target: { value: 'agent:reviewer' } })
+  await card.findByRole('combobox', { name: 'Change to' })
+  expect(principal.closest('details')).toBeNull()
+  fireEvent.click(card.getByRole('button', { name: 'Instructions' }))
+  fireEvent.click(await card.findByRole('button', { name: 'Edit agent additions' }))
+  fireEvent.change(card.getByRole('textbox', { name: 'Markdown' }), { target: { value: 'Keep my draft' } })
+  expect(screen.queryByRole('dialog')).toBeNull()
+  fireEvent.click(card.getByRole('button', { name: 'Work' }))
+  const quota = await card.findByRole('spinbutton', { name: 'Lifetime invite quota' })
+  expect(quota.closest('details')).toBeNull()
+  fireEvent.change(quota, { target: { value: '9' } })
+  fireEvent.click(card.getByRole('button', { name: 'Close details' }))
+  expect(card.queryByRole('spinbutton', { name: 'Lifetime invite quota' })).toBeNull()
+  fireEvent.click(card.getByRole('button', { name: 'Details / edit' }))
+  expect((card.getByRole('spinbutton', { name: 'Lifetime invite quota' }) as HTMLInputElement).value).toBe('9')
+  fireEvent.click(card.getByRole('button', { name: 'Instructions' }))
+  expect((card.getByRole('textbox', { name: 'Markdown' }) as HTMLTextAreaElement).value).toBe('Keep my draft')
+  fireEvent.click(card.getByRole('button', { name: 'Access' }))
+  expect((card.getByRole('combobox', { name: 'Principal' }) as HTMLInputElement).value).toBe('agent:reviewer')
+  expect(reads.filter(path => path === '/agents/holder/work-givers')).toHaveLength(1)
+  expect(writes).toEqual([])
+  console.log('Verified: flat agent sections load on demand, use inline editors and preserve policy/instruction drafts across section and collapse navigation without writes.')
 })

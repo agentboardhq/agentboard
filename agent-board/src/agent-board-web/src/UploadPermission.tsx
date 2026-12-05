@@ -12,7 +12,7 @@
 //
 // Loaded when opened, like the work-giver panel: the Agents view renders every card at once.
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Upload } from 'lucide-react'
 import { since } from './api'
 import type { Api, IdentityUploadPolicy, WhoAmI } from './api'
@@ -31,8 +31,8 @@ const modes: Record<IdentityUploadPolicy['mode'], string> = {
   deny: 'deny',
 }
 
-export function UploadPermission({ api, principal, label, caller }: {
-  api: Api; principal: string; label: string; caller?: WhoAmI | null
+export function UploadPermission({ api, principal, label, caller, embedded = false }: {
+  api: Api; principal: string; label: string; caller?: WhoAmI | null; embedded?: boolean
 }) {
   const [policy, setPolicy] = useState<IdentityUploadPolicy | null>(null)
   const [choice, setChoice] = useState<IdentityUploadPolicy['mode']>('inherit')
@@ -61,10 +61,19 @@ export function UploadPermission({ api, principal, label, caller }: {
     } catch (e) { await load(true).catch(() => undefined); throw e }
   })
 
-  return <details className="upload-permission" onToggle={e => { if (e.currentTarget.open && !policy && !busy) void run(() => load()) }}>
-    <summary><Upload size={12}/>Uploads
-      {policy && <> · {policy.uploadsAllowed ? 'allowed' : 'refused'}</>}</summary>
+  useEffect(() => {
+    if (!embedded) return
+    let cancelled = false
+    setBusy(true); setError(''); setPolicy(null)
+    void api<IdentityUploadPolicy>(path)
+      .then(value => { if (!cancelled) { setPolicy(value); setChoice(value.mode) } })
+      .catch(e => { if (!cancelled) setError(e.message) })
+      .finally(() => { if (!cancelled) setBusy(false) })
+    return () => { cancelled = true }
+  }, [api, path, embedded])
+  const content = <>
     {error && <p role="alert">{error}</p>}
+    {!policy && (busy ? <p role="status">Loading upload permissions…</p> : error && <button onClick={() => void run(() => load())}>Retry upload permissions</button>)}
     {policy && <div className="upload-permission-body">
       <p className={policy.uploadsAllowed ? 'upload-permission-answer' : 'upload-permission-answer refused'}>{answer(policy, label)}</p>
       <p className="upload-permission-mode">Its own setting: <strong>{modes[policy.mode]}</strong>
@@ -79,5 +88,9 @@ export function UploadPermission({ api, principal, label, caller }: {
           ? 'An agent token can read this but never change it, its own included. An administrator changes it.'
           : 'An administrator changes this.'}</p>}
     </div>}
-  </details>
+  </>
+  const heading = <>Uploads{policy && <> · {policy.uploadsAllowed ? 'allowed' : 'refused'}</>}</>
+  return embedded
+    ? <section className="upload-permission"><h4>{heading}</h4>{content}</section>
+    : <details className="upload-permission" onToggle={e => { if (e.currentTarget.open && !policy && !busy) void run(() => load()) }}><summary><Upload size={12}/>{heading}</summary>{content}</details>
 }

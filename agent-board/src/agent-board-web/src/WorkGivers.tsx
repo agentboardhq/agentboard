@@ -18,7 +18,7 @@
 // Loaded when opened, not with the card: the Agents view renders every agent at once, and a request per
 // card for a panel most readers never open is the cost of a closed <details> paid in full.
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ShieldCheck } from 'lucide-react'
 import { since } from './api'
 import type { Api, WhoAmI, WorkGiverEntry, WorkGiverPolicy } from './api'
@@ -35,8 +35,8 @@ function status(entry: WorkGiverEntry): string {
   return entry.allowed ? 'may give it work' : 'refused'
 }
 
-export function WorkGivers({ api, agentId, caller, peers }: {
-  api: Api; agentId: string; caller?: WhoAmI | null
+export function WorkGivers({ api, agentId, caller, peers, embedded = false }: {
+  api: Api; agentId: string; caller?: WhoAmI | null; embedded?: boolean
   /** Agent ids offered as suggestions when adding an entry. Suggestions only: any principal can be typed. */
   peers?: readonly string[]
 }) {
@@ -65,10 +65,19 @@ export function WorkGivers({ api, agentId, caller, peers }: {
   const suggestions = ['operator', ...(caller?.humanId && !caller.localAdminToken ? ['human:' + caller.humanId] : []),
     ...(peers ?? []).filter(id => id !== agentId).map(id => 'agent:' + id)]
 
-  return <details className="work-givers" onToggle={e => { if (e.currentTarget.open && !policy && !busy) void load() }}>
-    <summary><ShieldCheck size={12}/>Who may give it work
-      {policy && <> · {policy.entries.filter(e => e.allowed && !e.suspendedAtBootstrap).length || 'nobody'} allowed</>}</summary>
+  useEffect(() => {
+    if (!embedded) return
+    let cancelled = false
+    setBusy(true); setError(''); setPolicy(null)
+    void api<WorkGiverPolicy>(base + '/work-givers')
+      .then(value => { if (!cancelled) setPolicy(value) })
+      .catch(e => { if (!cancelled) setError(e.message) })
+      .finally(() => { if (!cancelled) setBusy(false) })
+    return () => { cancelled = true }
+  }, [api, base, embedded])
+  const content = <>
     {error && <p role="alert">{error}</p>}
+    {!policy && (busy ? <p role="status">Loading work permissions…</p> : error && <button onClick={() => void load()}>Retry work permissions</button>)}
     {policy && <fieldset disabled={busy || !edit.can}>
       <p className="work-givers-note">A message or task from someone allowed here can start work in {agentId}'s session,
         where that session's own settings also allow it. <strong>Nobody else's can</strong>: an empty list means nobody,
@@ -103,5 +112,9 @@ export function WorkGivers({ api, agentId, caller, peers }: {
           where that agent's host also allows it. A refusal on the other agent's list always wins.</span></label>
       {!edit.can && <p className="work-givers-why">{edit.why}</p>}
     </fieldset>}
-  </details>
+  </>
+  const heading = <>Who may give it work{policy && <> · {policy.entries.filter(e => e.allowed && !e.suspendedAtBootstrap).length || 'nobody'} allowed</>}</>
+  return embedded
+    ? <section className="work-givers"><h4>{heading}</h4>{content}</section>
+    : <details className="work-givers" onToggle={e => { if (e.currentTarget.open && !policy && !busy) void load() }}><summary><ShieldCheck size={12}/>{heading}</summary>{content}</details>
 }
