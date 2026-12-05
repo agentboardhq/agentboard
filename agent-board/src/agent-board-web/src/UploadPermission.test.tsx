@@ -90,3 +90,67 @@ test('a refused save shows the reason and what is stored now, keeping the admini
   expect(select.value, 'the refused choice is still there to resubmit').toBe('allow')
   console.log('Verified: a 409 is shown, the panel re-reads the current answer, and the chosen mode is kept.')
 })
+
+
+test('acknowledged upload permission saves remain successful when effective-policy refresh fails', async () => {
+ let reads=0, recover=false
+ const api=vi.fn(async (_path:string, init?:RequestInit)=>{
+  if(init?.method==='PUT')return {principal:policy().principal,mode:'deny',version:1,updatedBy:null,updatedAt:null}
+  if(++reads===1)return policy()
+  if(!recover)throw new Error('Read unavailable')
+  return policy({mode:'deny',version:1,uploadsAllowed:false,reason:'uploads-denied-for-identity'})
+ })
+ render(<UploadPermission api={api as unknown as Api} principal="agent:agent-two" label="agent-two" caller={admin} embedded/>)
+ fireEvent.change(await screen.findByLabelText('Change to'),{target:{value:'deny'}})
+ fireEvent.click(screen.getByText('Save'))
+ await screen.findByText('Upload permission saved.')
+ await screen.findByText(/Read unavailable/)
+ expect(screen.queryByText('agent-two can upload while uploads are on for the board.')).toBeNull()
+ expect((screen.getByText('Save') as HTMLButtonElement).disabled).toBe(true)
+ expect(reads).toBe(2)
+ recover=true
+ fireEvent.click(screen.getByRole('button',{name:'Refresh upload permissions'}))
+ await screen.findByText(/turned uploads off for agent-two/)
+ expect(screen.getByText('Upload permission saved.')).toBeDefined()
+ expect(api.mock.calls.filter(([,init])=>init?.method==='PUT')).toHaveLength(1)
+ console.log('Verified: acknowledged upload changes remain successful through failed read-back and GET-only recovery.')
+})
+
+test('failed upload writes and failed reconciliation retain the choice and block writes until read recovery', async()=>{
+ let reads=0,recover=false
+ const api=vi.fn(async(_path:string,init?:RequestInit)=>{
+  if(init?.method==='PUT')throw new Error('Write outcome unknown')
+  if(++reads===1)return policy()
+  if(!recover)throw new Error('Read unavailable')
+  return policy({mode:'deny',version:2,uploadsAllowed:false,reason:'uploads-denied-for-identity'})
+ })
+ render(<UploadPermission api={api as unknown as Api} principal="agent:agent-two" label="agent-two" caller={admin} embedded/>)
+ fireEvent.change(await screen.findByLabelText('Change to'),{target:{value:'allow'}})
+ fireEvent.click(screen.getByText('Save'))
+ await screen.findByText(/Read unavailable/)
+ expect(screen.getByText(/Write outcome unknown/)).toBeDefined()
+ expect((screen.getByLabelText('Change to') as HTMLSelectElement).value).toBe('allow')
+ expect((screen.getByText('Save') as HTMLButtonElement).disabled).toBe(true)
+ expect(screen.queryByText('Upload permission saved.')).toBeNull()
+ recover=true
+ fireEvent.click(screen.getByRole('button',{name:'Refresh upload permissions'}))
+ await screen.findByText(/turned uploads off for agent-two/)
+ expect((screen.getByLabelText('Change to') as HTMLSelectElement).value).toBe('allow')
+ expect(screen.getByText(/Write outcome unknown/)).toBeDefined()
+ expect((screen.getByText('Save') as HTMLButtonElement).disabled).toBe(false)
+ expect(api.mock.calls.filter(([,init])=>init?.method==='PUT')).toHaveLength(1)
+ console.log('Verified: uncertain upload writes retain draft and failure receipt, require a fresh read and never replay automatically.')
+})
+
+
+test('manual upload permission refresh preserves an unsaved selection while showing the latest effective policy',async()=>{
+ let reads=0
+ const api=vi.fn(async()=>++reads===1?policy():policy({mode:'deny',version:4,uploadsAllowed:false,reason:'uploads-denied-for-identity'}))
+ render(<UploadPermission api={api as unknown as Api} principal="agent:agent-two" label="agent-two" caller={admin} embedded/>)
+ fireEvent.change(await screen.findByLabelText('Change to'),{target:{value:'allow'}})
+ fireEvent.click(screen.getByRole('button',{name:'Refresh upload permissions'}))
+ await screen.findByText(/turned uploads off for agent-two/)
+ expect((screen.getByLabelText('Change to') as HTMLSelectElement).value).toBe('allow')
+ expect(api).toHaveBeenCalledTimes(2)
+ console.log('Verified: read-only permission refresh retains the unsaved selection beside the current effective policy.')
+})
