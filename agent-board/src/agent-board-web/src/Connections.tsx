@@ -1,3 +1,4 @@
+import {PageHeader} from './PageHeader'
 import { useEffect, useState } from 'react'
 import type { Api } from './api'
 import { newId } from './api'
@@ -64,7 +65,7 @@ export function Connections({ api, isAdmin, dedicatedProject, onDirty }: { api: 
       .finally(() => { if (current) setLoading(false) })
     return () => { current = false }
   }, [api, isAdmin, dedicatedProject, retry])
-  if (!isAdmin) return <section className="connections"><h1>Connections</h1><p>Connection settings require workspace administration. Agents receive only their own explicit permissions.</p></section>
+  if (!isAdmin) return <section className="connections settings-page"><PageHeader scope="SHARED ACROSS THE BOARD" title="Connections">Connection settings require workspace administration. Agents receive only their own explicit permissions.</PageHeader></section>
   function edit(row: Connection, acknowledged=false) {
     if(!acknowledged&&!mayReplace())return
     replaceDraft({...row, grants: row.grants.map(g => ({...g, actions: [...g.actions], resources: [...g.resources]}))},row.resources.join('\n'))
@@ -89,9 +90,8 @@ export function Connections({ api, isAdmin, dedicatedProject, onDirty }: { api: 
     } catch (e) { setError(String((e as Error).message || e)) }
     finally { setBusy(false) }
   }
-  return <section className="connections">
-    <header><div><h1>Connections</h1><p>Choose which agents may use each account, and exactly what they may do.</p></div>
-      <button disabled={busy || loading || initialError} onClick={reset}>New connection</button></header>
+  return <section className="connections settings-page">
+    <PageHeader scope="SHARED ACROSS THE BOARD" title="Connections" actions={<button className="secondary" disabled={busy || loading || initialError} onClick={reset}>New connection</button>}>Choose which agents may use each account, and exactly what they may do.</PageHeader>
     <p className="connection-note">Configuration only · Provider adapters are not installed yet. Saving settings does not read mail, create tickets or contact external services.</p>
     {error && <p role="alert">{error}</p>}
     {readError && <p role="alert">{readError}{initialError && <> <button disabled={loading} onClick={()=>setRetry(value=>value+1)}>Retry connection settings</button></>}</p>}

@@ -1,3 +1,4 @@
+import {PageHeader} from './PageHeader'
 import { Settings, ArrowUpRight } from 'lucide-react'
 import type { Api, ProjectList } from './api'
 import { Instructions } from './Instructions'
@@ -5,8 +6,8 @@ import { ProjectModeSettings } from './ProjectMode'
 import './BoardSettings.css'
 
 export function BoardSettings({api,projects,isAdmin,onConnections,onPeople,onUploads,onDirty}:{api:Api;projects:ProjectList;isAdmin:boolean;onConnections:()=>void;onPeople?:()=>void;onUploads?:()=>void;onDirty:(dirty:boolean)=>void}) {
- return <section className="board-settings">
-  <header className="channel-header"><div><div className="eyebrow">SHARED ACROSS THE BOARD</div><h1><Settings size={30}/>Board settings</h1><p>Shared agent behavior and workspace configuration. These settings apply across projects.</p></div></header>
+ return <section className="board-settings settings-page">
+  <PageHeader scope="SHARED ACROSS THE BOARD" title="Board settings" icon={<Settings size={28}/>}>Shared agent behavior and workspace configuration. These settings apply across projects.</PageHeader>
   {isAdmin&&<section className="board-settings-options" aria-label="Board administration">
    <article><h2>Project mode</h2><p>Choose single-project or multi-project navigation. Usually configured during first setup.</p><ProjectModeSettings api={api} projects={projects}/></article>
    <article><h2>People</h2><p>Create and manage human accounts, upload permissions and legacy sponsor links.</p><a href="#people" onClick={event=>{if(onPeople){event.preventDefault();onPeople()}}}>Manage people</a></article>
