@@ -17,3 +17,11 @@
 .account-actions { display:flex; gap:8px; align-items:center; }
 
 .human-account-panel header > button { width:36px; height:36px; flex-shrink:0; }
+
+.human-account-page{width:100%;max-height:none;box-shadow:none;border:0;border-radius:0;padding:24px 32px}
+.human-account-page header>button{width:auto;height:auto}
+.editor-dialog .human-account-panel{padding:0;border:0;box-shadow:none;width:100%;max-height:none;overflow:visible}
+@media(max-width:700px){.human-account-page{padding:16px}}
+dialog.editor-dialog:has(.human-account-panel){width:680px}
+
+.human-account-panel>fieldset{border:0;padding:0;margin:0;min-width:0}

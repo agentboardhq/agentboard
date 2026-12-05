@@ -173,3 +173,11 @@ test('board settings have a shareable view route without an item identifier',()=
  expect(parseRoute('#settings/1')).toBeNull()
  console.log('Verified: board settings route round-trips without inventing an item identity.')
 })
+
+test.each(['people','uploads'])('the %s administration page is shareable without implying project access isolation',kind=>{
+ const route=parseRoute('#'+kind+'?in=demo-project')
+ expect(route).toEqual({kind})
+ expect(routeHref(route!,'demo-project')).toBe('#'+kind+'?in=demo-project')
+ expect(unopenable('#'+kind)).toBe('')
+ console.log('Verified: '+kind+' routes round-trip the navigation context.')
+})

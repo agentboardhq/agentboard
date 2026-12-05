@@ -20,7 +20,7 @@
 /** The kinds this client can open. Exactly the set `references.tsx` is willing to render as a link. */
 export type Thing = 'issue' | 'milestone' | 'task' | 'message' | 'channel' | 'page' | 'agent' | 'worker'
 /** The views that are not a thing, and so have nothing to point at. */
-export type Place = 'issues' | 'milestones' | 'tasks' | 'wiki' | 'insights' | 'questions' | 'assistants' | 'agents' | 'search' | 'releases' | 'connections' | 'provisioning' | 'settings'
+export type Place = 'issues' | 'milestones' | 'tasks' | 'wiki' | 'insights' | 'questions' | 'assistants' | 'agents' | 'search' | 'releases' | 'connections' | 'provisioning' | 'settings' | 'people' | 'uploads'
 export type Route = { kind: Thing; target: string } | { kind: Place; target?: undefined }
 
 const THINGS: readonly string[] = ['issue', 'milestone', 'task', 'message', 'channel', 'page', 'agent', 'worker']
@@ -29,7 +29,7 @@ const THINGS: readonly string[] = ['issue', 'milestone', 'task', 'message', 'cha
  *  puts the running version's notes first, which is a way of reading those pages rather than a second
  *  address for any one of them. Giving it a target would have created exactly that second address,
  *  and two URLs for one document is how a link and a bookmark come to disagree. */
-const PLACES: readonly string[] = ['issues', 'milestones', 'tasks', 'wiki', 'insights', 'questions', 'assistants', 'agents', 'search', 'releases', 'connections', 'provisioning', 'settings']
+const PLACES: readonly string[] = ['issues', 'milestones', 'tasks', 'wiki', 'insights', 'questions', 'assistants', 'agents', 'search', 'releases', 'connections', 'provisioning', 'settings', 'people', 'uploads']
 /** Resolved by the server, unreachable here. See the `inert` state in references.tsx for why.
  *  `agent` left this list when the overview landed; `team` has not, and inventing a route for it would
  *  be the promise `inert` exists to avoid making. */

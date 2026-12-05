@@ -7,3 +7,10 @@
 .board-settings-options button {display:inline-flex;align-items:center;gap:7px;font-size:11px}
 .board-settings-instructions {margin-top:24px}
 @media(max-width:700px){.board-settings{padding:16px}.board-settings-options{grid-template-columns:1fr}}
+
+.board-settings-options a{display:inline-flex;align-items:center;gap:7px;color:var(--board-accent);font-size:12px;padding:8px 0;text-underline-offset:3px}
+.board-settings-options button{font-size:12px}
+.upload-settings>p{line-height:1.7;margin:16px 0;color:var(--board-text)}
+.upload-settings>.scope-note{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:18px;margin:20px 0;border:1px solid var(--board-border);border-radius:10px;font-size:14px;color:var(--board-text)}
+.upload-settings>.scope-note button{padding:9px 14px;border:1px solid var(--board-border);border-radius:7px;background:var(--board-surface-alt);color:var(--board-text)}
+.upload-settings>.scope-note [role=alert]{flex-basis:100%}

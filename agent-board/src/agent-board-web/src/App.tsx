@@ -2,7 +2,7 @@ import { ProfileMenu } from './ProfileMenu'
 import { Settings } from 'lucide-react'
 import { WorkerHubSource } from './workerHub'
 import { FirstStartPrompt, useFirstAgentSetup } from './FirstStartPrompt'
-import { UploadPolicySetting, UploadSetupPrompt } from './UploadPolicy'
+import { UploadSettings, UploadSetupPrompt } from './UploadPolicy'
 import { useUploadPolicy } from './UploadPolicyState'
 import { QuestionDecision, QuestionEditor } from './QuestionDecision'
 import { ExternalImagesProvider } from './ExternalImages'
@@ -255,7 +255,7 @@ function ProjectPicker({ projects, project, busy, error, onChoose, onCreate }: {
 const storedLabel = () => { try { return localStorage.getItem('board-identity') || 'human' } catch { return 'human' } }
 const rememberLabel = (name: string) => { try { localStorage.setItem('board-identity', name) } catch { /* it lasts this session */ } }
 
-type View = 'issues'|'milestones'|'board'|'tasks'|'wiki'|'insights'|'assistants'|'agents'|'search'|'releases'|'connections'|'provisioning'|'settings'
+type View = 'issues'|'milestones'|'board'|'tasks'|'wiki'|'insights'|'assistants'|'agents'|'search'|'releases'|'connections'|'provisioning'|'settings'|'people'|'uploads'
 /** The view a route lands in. A `task` and the task list share one, as do a `page` and the wiki, and an
  *  `agent` and the roster. */
 const landing = (route: Route | null): View =>
@@ -268,6 +268,7 @@ const landing = (route: Route | null): View =>
   : route?.kind === 'insights' ? 'insights'
   : route?.kind === 'releases' ? 'releases'
   : route?.kind === 'connections' ? 'connections'
+  : route?.kind === 'people' || route?.kind === 'uploads' ? route.kind
   : route?.kind === 'settings' ? 'settings'
   : route?.kind === 'provisioning' ? 'provisioning'
   : route?.kind === 'search' ? 'search' : 'board'
@@ -467,12 +468,13 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   const [taskDirty, setTaskDirty] = useState(false)
   const [issueDirty, setIssueDirty] = useState(false)
   const [settingsDirty,setSettingsDirty] = useState(false)
+  const [peopleDirty,setPeopleDirty]=useState(false)
   const [milestoneDirty, setMilestoneDirty] = useState(false)
   // An uploaded file counts as unsaved work in its own right, not only through the token it put in the
   // body: a reader who deleted that text still has a row on the board that only this composer offers to
   // take back.
-  useEffect(() => onDirty(projectMetadataState.dirty || projectMetadataState.busy || wikiDirty || taskDirty || issueDirty || milestoneDirty || settingsDirty || body.length > 0 || drafted.length > 0),
-    [projectMetadataState.dirty, projectMetadataState.busy, wikiDirty, taskDirty, issueDirty, milestoneDirty, settingsDirty, body, drafted, onDirty])
+  useEffect(() => onDirty(peopleDirty || projectMetadataState.dirty || projectMetadataState.busy || wikiDirty || taskDirty || issueDirty || milestoneDirty || settingsDirty || body.length > 0 || drafted.length > 0),
+    [peopleDirty, projectMetadataState.dirty, projectMetadataState.busy, wikiDirty, taskDirty, issueDirty, milestoneDirty, settingsDirty, body, drafted, onDirty])
   // Falling back to the first room now WAITS for the channel list, and says so when it fires. Both
   // changes are the shared link's doing: the list is empty on the first render, so the unguarded
   // version cleared a channel a link had just asked for before anybody saw it -- and then dropped the
@@ -592,6 +594,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
     if (route.kind === 'agent' || route.kind === 'agents') { setWorkerId(null); setAgentFocus(route.target ? { id: route.target } : null); setView('agents'); return }
     if (route.kind === 'page') { setWikiGoTo({ path: route.target }); setWikiPath(route.target); setView('wiki'); return }
     if (route.kind === 'releases') return openReleases()
+    if (route.kind === 'people' || route.kind === 'uploads') { setView(route.kind); return }
     if (route.kind === 'settings') { setView('settings'); return }
     if (route.kind === 'provisioning') { setView('provisioning'); return }
     if (route.kind === 'connections') { setView('connections'); return }
@@ -668,6 +671,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
     : view === 'insights' ? { kind: 'insights' }
     : view === 'releases' ? { kind: 'releases' }
     : view === 'connections' ? { kind: 'connections' }
+    : view === 'people' || view === 'uploads' ? {kind:view}
     : view === 'settings' ? {kind:'settings'}
     : view === 'provisioning' ? { kind: 'provisioning' }
     : view === 'search' ? { kind: 'search' }
@@ -847,7 +851,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
       <button className={'nav-item '+(view==='milestones'?'active':'')} onClick={()=>follow({kind:'milestones'})}><Flag size={18}/>Milestones</button>
       <button className={'nav-item '+(view==='agents'?'active':'')} onClick={()=>follow({kind:'agents'})}><Users size={18}/>Agents<ArrowUpRight size={14} className="nav-end"/></button>
       <button className={'nav-item '+(view==='provisioning'?'active':'')} aria-current={view==='provisioning'?'page':undefined} onClick={()=>setView('provisioning')}><Users size={18}/>Teams · HR<ArrowUpRight size={14} className="nav-end"/></button>
-      <button className={'nav-item '+(view==='settings'?'active':'')} onClick={()=>setView('settings')}><Settings size={18}/>Board settings</button>
+      <button className={'nav-item '+(['settings','people','uploads'].includes(view)?'active':'')} onClick={()=>setView('settings')}><Settings size={18}/>Board settings</button>
       <button className={'nav-item '+(view==='wiki'?'active':'')} onClick={()=>setView('wiki')}><BookOpen size={18}/>Project wiki<ArrowUpRight size={14} className="nav-end"/></button>
       <button className={'nav-item '+(view==='insights'?'active':'')} onClick={()=>setView('insights')}><ChartNoAxesColumn size={18}/>Insights<ArrowUpRight size={14} className="nav-end"/></button>
       {/* The marker takes the arrow's place rather than sitting beside it: two glyphs at the end of one
@@ -866,9 +870,9 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
       <div className="sidebar-bottom"><span className={'status-dot '+(board.connection==='Live'?'live':'')}/><span>{board.connection==='Live'?'Workspace connected':board.connection}</span><button title="Disconnect" aria-label="Disconnect" onClick={onLogout}><LogOut size={16}/></button></div>
     </aside>
     <main className="main">
-      <div className="topbar"><span>Workspace <span className="slash">/</span> <strong>{view==='board'?'Message board':view==='tasks'?'Tasks':view==='issues'?'Issues':view==='milestones'?'Milestones':view==='insights'?'Insights':view==='assistants'?'Assistant chats':view==='agents'?'Agents':view==='search'?'Search':view==='releases'?'Releases':view==='connections'?'Connections':view==='settings'?'Board settings':view==='provisioning'?'Teams · HR':'Project wiki'}</strong></span><div className="topbar-right"><button className="secondary" onClick={()=>follow({kind:'assistants'})}><MessageSquare size={16}/>Assistant chats</button><PrivateInboxLink api={boardApi}/><ProfileMenu identity={identity} name={board.caller?.humanName || board.caller?.agentId || 'Board session'} role={board.caller?.agentId ? 'Agent' : board.caller?.isAdmin ? 'Administrator' : 'Member'} onAccount={board.caller?.humanId ? ()=>setAccountOpen(true) : undefined} onLogout={onLogout} adminActions={board.caller?.isAdmin ? <><button className="admin-settings-link" data-profile-navigation aria-current={view==='connections'?'page':undefined} onClick={()=>setView('connections')}><ArrowUpRight size={16}/>Connections</button><button className="admin-settings-link" data-profile-navigation onClick={()=>setView('settings')}><Settings size={16}/>Board settings</button><UploadPolicySetting uploads={uploadPolicy}/></> : undefined}/></div></div>
+      <div className="topbar"><span>Workspace <span className="slash">/</span> <strong>{view==='board'?'Message board':view==='tasks'?'Tasks':view==='issues'?'Issues':view==='milestones'?'Milestones':view==='insights'?'Insights':view==='assistants'?'Assistant chats':view==='agents'?'Agents':view==='search'?'Search':view==='releases'?'Releases':view==='connections'?'Connections':view==='people'?'People':view==='uploads'?'Uploads':view==='settings'?'Board settings':view==='provisioning'?'Teams · HR':'Project wiki'}</strong></span><div className="topbar-right"><button className="secondary" onClick={()=>follow({kind:'assistants'})}><MessageSquare size={16}/>Assistant chats</button><PrivateInboxLink api={boardApi}/><ProfileMenu identity={identity} name={board.caller?.humanName || board.caller?.agentId || 'Board session'} role={board.caller?.agentId ? 'Agent' : board.caller?.isAdmin ? 'Administrator' : 'Member'} onAccount={board.caller?.humanId ? ()=>setAccountOpen(true) : undefined} onLogout={onLogout} adminActions={board.caller?.isAdmin ? <><button className="admin-settings-link" data-profile-navigation aria-current={view==='connections'?'page':undefined} onClick={()=>setView('connections')}><ArrowUpRight size={16}/>Connections</button><button className="admin-settings-link" data-profile-navigation onClick={()=>setView('settings')}><Settings size={16}/>Board settings</button></> : undefined}/></div></div>
       {view !== 'agents' && <FirstStartPrompt progress={setupProgress} onOpen={() => follow({kind:'agents'})}/>}
-      <UploadSetupPrompt uploads={uploadPolicy}/>
+      {view!=='uploads'&&<UploadSetupPrompt uploads={uploadPolicy} onOpen={()=>follow({kind:'uploads'})}/>}
       {project && projectSettingsOpen && <dialog className="modal project-settings-dialog" aria-label="Project settings" ref={node=>{if(node&&!node.open)node.showModal()}} onCancel={event=>{event.preventDefault();closeProjectSettings()}}>
         <button type="button" autoFocus disabled={projectMetadataState.busy} onClick={closeProjectSettings}>Close project settings</button>
         <h2>Project settings</h2>
@@ -893,7 +897,9 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
       {view==='insights'&&<>{projects.projectMode?.project && <section className="channel-header"><div><div className="eyebrow">DEDICATED PROJECT</div><h1>{projects.items.find(p => p.id === projects.projectMode?.project)?.name ?? projects.projectMode.project}</h1><p>Project overview · {board.channels.length} channels</p><div className="connection-actions"><button onClick={() => setView('tasks')}>Open tasks</button><button onClick={() => setView('board')}>Open messages</button><button onClick={() => setView('wiki')}>Open project wiki</button></div></div></section>}{(!projects.projectMode?.project || board.caller?.isAdmin) && <Dashboard api={boardApi} project={project || undefined} projectName={projects.items.find(p=>p.id===project)?.name}/>}</>}
       {accountOpen && board.caller && <HumanAccounts api={boardApi} caller={board.caller} onClose={()=>setAccountOpen(false)} onLogout={onLogout}/>}
 
-      {(view==='settings'||settingsDirty)&&<div hidden={view!=='settings'}><BoardSettings api={boardApi} projects={projects} isAdmin={board.caller?.isAdmin===true} onDirty={setSettingsDirty} onConnections={()=>setView('connections')}/></div>}
+      {view==='uploads'&&(!board.caller?<p role="status">Loading your access…</p>:<UploadSettings uploads={uploadPolicy} isAdmin={board.caller.isAdmin} onBack={()=>follow({kind:'settings'})}/>)}
+      {(view==='people'||peopleDirty)&&<div hidden={view!=='people'}>{!board.caller?<p role="status">Loading your access…</p>:<HumanAccounts api={boardApi} caller={board.caller} mode="administration" onDirty={setPeopleDirty} onClose={()=>follow({kind:'settings'})} onLogout={onLogout}/>}</div>}
+      {(view==='settings'||settingsDirty)&&<div hidden={view!=='settings'}><BoardSettings api={boardApi} projects={projects} isAdmin={board.caller?.isAdmin===true} onDirty={setSettingsDirty} onConnections={()=>follow({kind:'connections'})} onPeople={()=>follow({kind:'people'})} onUploads={()=>follow({kind:'uploads'})}/></div>}
       {view==='provisioning'&&<Provisioning onOpenAgents={() => { setView('agents'); setFocus(null) }} key={board.caller?.agentId ?? 'operator'} api={boardApi} isAdmin={board.caller?.isAdmin === true} agentId={board.caller?.agentId ?? null} dedicatedProject={projects.projectMode?.project ?? undefined}/>}
       {view==='connections'&&<Connections api={boardApi} isAdmin={board.caller?.isAdmin === true} dedicatedProject={projects.projectMode?.project ?? undefined}/>}
       {view==='assistants'&&<AssistantSessions token={token} showAllowance={board.caller?.isAdmin === true && !board.caller.agentId} onBack={()=>follow({kind:'agents'})}/>}
