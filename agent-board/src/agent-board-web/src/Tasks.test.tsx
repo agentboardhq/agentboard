@@ -1097,3 +1097,37 @@ test('active filters remain visible outside one flat advanced panel and clear wi
  expect(screen.queryByRole('group',{name:'Active task filters'})).toBeNull()
  console.log('Verified: advanced filters use one flat panel; active chips stay outside, remove independently and clear without resetting the chosen layout.')
 })
+
+ test('ownership proposals survive hidden task details and refreshed rows outside the list',async()=>{
+ tasks=[task(1)];events={1:[event(1,1)]}
+ const dirty=vi.fn()
+ const ownerApi=(async(path:string,options?:RequestInit)=>path==='/ownership/actors'?[{id:'human:owner',name:'Owner',kind:'human'}]:path.startsWith('/ownership/')?{ownerId:null,version:0,canTransfer:true,notice:'Ownership fixture',events:[],historyTruncated:false}:api(path,options)) as Parameters<typeof Tasks>[0]['api']
+ const view=(tick:number)=><Tasks api={ownerApi} identity={ME} caller={{agentId:ME,isAdmin:true}} channels={channels} channel="engineering" change={null} tick={tick} onDirty={dirty}/>
+ const rendered=render(view(0));const row=await openDetails(1)
+ const details=row.querySelector('details.item-ownership') as HTMLDetailsElement;details.open=true;fireEvent(details,new Event('toggle'))
+ await screen.findByLabelText('Reason');fireEvent.change(screen.getByLabelText('Reason'),{target:{value:'Keep task ownership'}})
+ await waitFor(()=>expect(dirty).toHaveBeenLastCalledWith(true))
+ fireEvent.click([...row.querySelectorAll('button')].find(b=>b.textContent==='Hide details')!)
+ expect((screen.getByLabelText('Reason') as HTMLInputElement).value).toBe('Keep task ownership')
+ tasks=[];rendered.rerender(view(1))
+ await waitFor(()=>expect(screen.getByText('This task remains visible while its ownership editor is open.')).toBeTruthy())
+ expect((screen.getByLabelText('Reason') as HTMLInputElement).value).toBe('Keep task ownership')
+ console.log('Verified: task ownership drafts report pending work and survive detail closure and a refreshed listing that excludes their row.')
+ })
+
+ test('a task ownership acknowledgement stays readable after the task leaves the refreshed list',async()=>{
+ tasks=[task(1)];events={1:[event(1,1)]}
+ let finish!:(value:unknown)=>void;const pending=new Promise(resolve=>{finish=resolve});const dirty=vi.fn()
+ const ownerApi=(async(path:string,options?:RequestInit)=>options?pending:path==='/ownership/actors'?[{id:'human:owner',name:'Owner',kind:'human'}]:path.startsWith('/ownership/')?{ownerId:null,version:0,canTransfer:true,notice:'Ownership fixture',events:[],historyTruncated:false}:api(path,options)) as Parameters<typeof Tasks>[0]['api']
+ const view=(tick:number)=><Tasks api={ownerApi} identity={ME} caller={{agentId:ME,isAdmin:true}} channels={channels} channel="engineering" change={null} tick={tick} onDirty={dirty}/>
+ const rendered=render(view(0));const row=await openDetails(1)
+ const details=row.querySelector('details.item-ownership') as HTMLDetailsElement;details.open=true;fireEvent(details,new Event('toggle'))
+ await screen.findByLabelText('Reason');fireEvent.change(screen.getByLabelText('Reason'),{target:{value:'Pending transfer'}});fireEvent.change(screen.getByLabelText('New owner'),{target:{value:'human:owner'}})
+ fireEvent.click(screen.getByRole('button',{name:'Assign first owner'}))
+ tasks=[];rendered.rerender(view(1));await screen.findByText('This task remains visible while its ownership editor is open.')
+ finish({ownerId:'human:owner',version:1,canTransfer:false,notice:'Transfer acknowledged',events:[],historyTruncated:false})
+ await screen.findByText('Transfer acknowledged');await waitFor(()=>expect(dirty).toHaveBeenLastCalledWith(false))
+ details.open=false;fireEvent(details,new Event('toggle'))
+ await waitFor(()=>expect(document.getElementById('task-1')).toBeNull())
+ console.log('Verified: an excluded task retains ownership acknowledgement until the editor is closed, without reporting a settled write as dirty.')
+ })

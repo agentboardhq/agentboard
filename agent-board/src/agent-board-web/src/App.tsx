@@ -445,6 +445,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   const [projectSettingsSection,setProjectSettingsSection]=useState<'general'|'teams'|'responsibilities'>(opened?.kind==='project-settings'?opened.target as 'general'|'teams'|'responsibilities':'general')
   // Keep the visited page mounted: its independent team/role editors also hold choices that metadata's dirty flag cannot describe.
   const [projectSettingsVisited,setProjectSettingsVisited]=useState(opened?.kind==='project-settings')
+  const [projectOwnershipDirty,setProjectOwnershipDirty]=useState(false)
   const [projectMetadataState,setProjectMetadataState]=useState({dirty:false,busy:false})
 
   /**
@@ -529,8 +530,8 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   // An uploaded file counts as unsaved work in its own right, not only through the token it put in the
   // body: a reader who deleted that text still has a row on the board that only this composer offers to
   // take back.
-  useLayoutEffect(() => onDirty(connectionDirty || hrDirty || agentDirty || peopleDirty || projectMetadataState.dirty || projectMetadataState.busy || wikiDirty || taskDirty || issueDirty || milestoneDirty || settingsDirty || body.length > 0 || drafted.length > 0),
-    [connectionDirty, hrDirty, agentDirty, peopleDirty, projectMetadataState.dirty, projectMetadataState.busy, wikiDirty, taskDirty, issueDirty, milestoneDirty, settingsDirty, body, drafted, onDirty])
+  useLayoutEffect(() => onDirty(projectOwnershipDirty || connectionDirty || hrDirty || agentDirty || peopleDirty || projectMetadataState.dirty || projectMetadataState.busy || wikiDirty || taskDirty || issueDirty || milestoneDirty || settingsDirty || body.length > 0 || drafted.length > 0),
+    [projectOwnershipDirty, connectionDirty, hrDirty, agentDirty, peopleDirty, projectMetadataState.dirty, projectMetadataState.busy, wikiDirty, taskDirty, issueDirty, milestoneDirty, settingsDirty, body, drafted, onDirty])
   // Falling back to the first room now WAITS for the channel list, and says so when it fires. Both
   // changes are the shared link's doing: the list is empty on the first render, so the unguarded
   // version cleared a channel a link had just asked for before anybody saw it -- and then dropped the
@@ -967,12 +968,12 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
       <div className="topbar"><div className="workspace-location"><span className="workspace-scope">{pageScope}</span><strong>{view==='board'?'Message board':view==='tasks'?'Tasks':view==='issues'?'Issues':view==='milestones'?'Milestones':view==='insights'?'Insights':view==='assistants'?'Assistant chats':view==='agents'?'Agents':view==='search'?'Search':view==='releases'?'Releases':view==='connections'?'Connections':view==='people'?'People':view==='uploads'?'Uploads':view==='project-settings'?'Project settings':view==='settings'?'Board settings':view==='provisioning'?(['runtime','allowances','reports'].includes(hrSection)?'Runtime administration':'Teams · HR'):'Project wiki'}</strong></div><div className="topbar-right"><button className="secondary" onClick={()=>follow({kind:'assistants'})}><MessageSquare size={16}/>Assistant chats</button><PrivateInboxLink api={boardApi}/><ProfileMenu identity={identity} name={board.caller?.humanName || board.caller?.agentId || 'Board session'} role={board.caller?.agentId ? 'Agent' : board.caller?.isAdmin ? 'Administrator' : 'Member'} onAccount={board.caller?.humanId ? ()=>setAccountOpen(true) : undefined} onLogout={onLogout}/></div></div>
       {view !== 'agents' && <FirstStartPrompt progress={setupProgress} onOpen={() => follow({kind:'agents'})}/>}
       {view!=='uploads'&&<UploadSetupPrompt uploads={uploadPolicy} onOpen={()=>follow({kind:'uploads'})}/>}
-      {(view==='project-settings'||projectSettingsVisited)&&<div hidden={view!=='project-settings'}>{project&&projects.items.some(p=>p.id===project)?<ProjectSettings key={project} api={boardApi} project={projects.items.find(p=>p.id===project)!} caller={board.caller} section={projectSettingsSection} onSection={section=>follow({kind:'project-settings',target:section})} onSaved={onProjectUpdated} onState={setProjectMetadataState}/>:<p role="status">Choose a project to open its settings.</p>}</div>}
+      {(view==='project-settings'||projectSettingsVisited)&&<div hidden={view!=='project-settings'}>{project&&projects.items.some(p=>p.id===project)?<ProjectSettings onOwnershipDirty={setProjectOwnershipDirty} key={project} api={boardApi} project={projects.items.find(p=>p.id===project)!} caller={board.caller} section={projectSettingsSection} onSection={section=>follow({kind:'project-settings',target:section})} onSaved={onProjectUpdated} onState={setProjectMetadataState}/>:<p role="status">Choose a project to open its settings.</p>}</div>}
       {linkNotice && <div className="notice link-notice" role="status"><TriangleAlert size={14}/><span>{linkNotice}</span><button onClick={()=>setLinkNotice('')}><X size={13}/>Dismiss</button></div>}
       {/* Kept mounted rather than unmounted on view change: the wiki holds an unsaved draft, and
           switching to a channel for a moment must not be the thing that throws it away. */}
       <div hidden={view!=='wiki'} className="wiki-container">
-        <Wiki project={project} onDirty={setWikiDirty} api={api} identity={identity} caller={board.caller} change={board.wikiChange} tick={board.wikiTick} goTo={wikiGoTo} onOpen={(path,history)=>{if(view==='wiki'&&path&&history==='push')pushLocation(routeHref({kind:'page',target:path},project));setWikiPath(path)}} onNavigate={navigate}/>
+        <Wiki activeView={view==='wiki'} project={project} onDirty={setWikiDirty} api={api} identity={identity} caller={board.caller} change={board.wikiChange} tick={board.wikiTick} goTo={wikiGoTo} onOpen={(path,history)=>{if(view==='wiki'&&path&&history==='push')pushLocation(routeHref({kind:'page',target:path},project));setWikiPath(path)}} onNavigate={navigate}/>
       </div>
       {/* Retain an issue draft while inspecting linked work; project changes still use the workspace discard guard. */}
       {(view==='issues'||issueDirty)&&<div hidden={view!=='issues'}><Issues api={api} project={project || undefined} projects={projects.items} caller={board.caller} focus={issueFocus || undefined} onNavigate={navigate} onDirty={setIssueDirty} initialTaskId={issueContext.taskId} initialMilestoneId={issueContext.milestoneId} onClearContext={()=>setIssueContext({})} onOpenTasks={id=>follow({kind:'tasks',linked:{kind:'issue',id}})}/></div>}
