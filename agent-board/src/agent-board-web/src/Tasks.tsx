@@ -417,6 +417,14 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
   const canClearFilters=localFiltered||!!(issueFilter&&onClearIssue)||!!(milestoneFilter&&onClearMilestone)
   function clearFilters(){setWhere('');setState('');setMine(false);setPriority('');setTeam('');setAssignee('');setRootsOnly(false);if(issueFilter)onClearIssue?.();if(milestoneFilter)onClearMilestone?.()}
 
+  const filterChips: {label:string;clear:()=>void}[] = []
+  if(where)filterChips.push({label:'Channel: ~'+where,clear:()=>setWhere('')})
+  if(state)filterChips.push({label:'State: '+state,clear:()=>setState('')})
+  if(priority)filterChips.push({label:'Priority: '+priority,clear:()=>setPriority('')})
+  if(team)filterChips.push({label:'Team: '+team,clear:()=>setTeam('')})
+  if(mine||assignee)filterChips.push({label:mine?'Only my tasks':'Assignee: '+assignee,clear:()=>{setMine(false);setAssignee('')}})
+  if(rootsOnly)filterChips.push({label:view==='tree'?'Roots only (List/Board)':'Roots only',clear:()=>setRootsOnly(false)})
+
   const active = (t: BoardTask) => t.state === 'open' || t.state === 'claimed'
   const ordered = useMemo(() => orderBy === 'priority' ? tasks : [...tasks].sort((a, b) => Number(active(b)) - Number(active(a)) || b.id - a.id), [tasks, orderBy])
   // A deep link remains reachable without mounting all the preceding cards.
@@ -446,16 +454,22 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
         <span><ListChecks size={16}/>{tasks.filter(active).length} open or claimed · {tasks.length} shown</span>
         <div className="task-filters">
           <div className="task-view-toggle" role="group" aria-label="Task view"><button className="secondary" aria-pressed={view === 'list'} onClick={()=>setView('list')}>List</button><button className="secondary" aria-pressed={view === 'board'} onClick={()=>setView('board')}>Board</button><button className="secondary" aria-pressed={view === 'tree'} onClick={()=>setView('tree')}>Tree</button></div>
-          <label className="inline-label">PRIORITY<select aria-label="Filter by priority" value={priority} onChange={e=>setPriority(e.target.value)}><option value="">All priorities</option>{PRIORITIES.map(p=><option key={p} value={p}>{p}</option>)}</select></label>
-          <label className="inline-label">ORDER<select aria-label="Task order" value={orderBy} onChange={e=>setOrderBy(e.target.value)}><option value="id">Active, newest first</option><option value="priority">Priority first</option></select></label>
           <label className="inline-label">IN<select aria-label="Filter by channel" value={where} onChange={e=>setWhere(e.target.value)}><option value="">All channels</option>{channels.map(c=><option key={c.name} value={c.name}>{c.name}</option>)}</select></label>
           <label className="inline-label">STATE<select aria-label="Filter by state" value={state} onChange={e=>setState(e.target.value)}><option value="">Everything</option><option value="open">Open</option><option value="claimed">Claimed</option><option value="blocked">Blocked or deferred</option><option value="orphaned">Orphaned</option><option value="done">Done</option><option value="cancelled">Cancelled</option></select></label>
+          <label className="inline-label mine"><input type="checkbox" aria-label="Only my tasks" checked={mine} onChange={e=>{setMine(e.target.checked);setAssignee('')}}/>Only mine</label>
+          <details className="task-filter-panel"><summary>More filters &amp; sorting</summary><div className="task-filter-fields">
+          <label className="inline-label">PRIORITY<select aria-label="Filter by priority" value={priority} onChange={e=>setPriority(e.target.value)}><option value="">All priorities</option>{PRIORITIES.map(p=><option key={p} value={p}>{p}</option>)}</select></label>
+          <label className="inline-label">ORDER<select aria-label="Task order" value={orderBy} onChange={e=>setOrderBy(e.target.value)}><option value="id">Active, newest first</option><option value="priority">Priority first</option></select></label>
           <label className="inline-label">TEAM<select aria-label="Filter by team" value={team} onChange={e=>setTeam(e.target.value)}><option value="">All teams</option>{(directory?.teams??[]).map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
           <label className="inline-label">AGENT<select aria-label="Filter by assignee" value={mine?identity:assignee} onChange={e=>{setMine(false);setAssignee(e.target.value)}}><option value="">All assignees</option>{agents.map(a=><option key={a.id} value={a.id}>{a.id}</option>)}{mine&&!agents.some(a=>a.id===identity)&&<option value={identity}>{identity}</option>}</select></label>
           <label className="inline-label mine"><input type="checkbox" aria-label="Root tasks only" checked={rootsOnly} disabled={view === 'tree'} title={view === 'tree' ? 'Tree view includes descendants. This preference applies to List and Board.' : undefined} onChange={e=>setRootsOnly(e.target.checked)}/>Roots only</label>
-          <label className="inline-label mine"><input type="checkbox" aria-label="Only my tasks" checked={mine} onChange={e=>{setMine(e.target.checked);setAssignee('')}}/>Only mine</label>
+          </div></details>
         </div>
       </div>
+      {(filterChips.length>0||canClearFilters)&&<div className="task-filter-chips" role="group" aria-label="Active task filters">
+        {filterChips.map(chip=><button key={chip.label} className="secondary" aria-label={'Remove '+chip.label} onClick={chip.clear}>{chip.label}<X size={12}/></button>)}
+        <button className="secondary" onClick={clearFilters}>Clear all filters</button>
+      </div>}
       {/* Search's sentence, kept word for word, and kept as quiet as search keeps it. The count belongs
           beside the "N open or claimed · N shown" line above because that line is the claim it
           qualifies: without it, a reader in a project scope reads "3 shown" as the board's answer about

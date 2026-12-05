@@ -357,7 +357,8 @@ test('following a reference pushes one destination that Back undoes', async () =
 
   await act(async () => { history.back(); await new Promise(resolve => setTimeout(resolve, 50)) })
   await waitFor(() => expect(location.hash).toBe('#channel/engineering?in='))
-  expect(screen.queryByText('Task 26'), 'and Back returns to the room it was followed from').toBeNull()
+  expect(screen.getByText('Task 26').closest('[hidden]'), 'the retained task queue is hidden after Back').toBeTruthy()
+  expect(screen.getByLabelText('Message').closest('[hidden]'), 'Back restores the channel composer').toBeNull()
   console.log('Verified: a followed reference pushes one entry, and Back restores the view behind it.')
 })
 
@@ -1427,4 +1428,27 @@ test('linked messages in archived channels offer history without promising a wri
  expect(screen.queryByLabelText('Message')).toBeNull()
  expect(screen.queryByRole('button',{name:'Reply in ~engineering'})).toBeNull()
  console.log('Verified: archived-message handoff opens preserved history without offering a writable reply.')
+})
+
+
+test('task filters and layout survive workspace navigation without becoming unsaved edits',async()=>{
+ await open('#tasks?in=agentboard')
+ await screen.findByText('Task 26')
+ fireEvent.change(screen.getByLabelText('Filter by state'),{target:{value:'claimed'}})
+ fireEvent.click(screen.getByText('More filters & sorting'))
+ fireEvent.change(screen.getByLabelText('Filter by priority'),{target:{value:'high'}})
+ fireEvent.click(within(screen.getByRole('group',{name:'Task view'})).getByRole('button',{name:'Board'}))
+ fireEvent.click(screen.getByRole('button',{name:'Agents'}))
+ await screen.findByRole('heading',{name:'Agents'})
+ fireEvent.click(within(document.querySelector('aside')!).getByRole('button',{name:/^Tasks/}))
+ expect((screen.getByLabelText('Filter by state') as HTMLSelectElement).value).toBe('claimed')
+ expect((screen.getByLabelText('Filter by priority') as HTMLSelectElement).value).toBe('high')
+ expect(within(screen.getByRole('group',{name:'Task view'})).getByRole('button',{name:'Board'}).getAttribute('aria-pressed')).toBe('true')
+ const confirm=vi.spyOn(window,'confirm')
+ fireEvent.click(document.querySelector('.project-trigger')!)
+ fireEvent.click(screen.getByRole('option',{name:'demo-project'}))
+ expect(confirm).not.toHaveBeenCalled()
+ await waitFor(()=>expect((screen.getByLabelText('Filter by state') as HTMLSelectElement).value).toBe(''))
+ confirm.mockRestore()
+ console.log('Verified: navigation retains task filters/layout, while a project switch resets the queue without a false unsaved-work prompt.')
 })

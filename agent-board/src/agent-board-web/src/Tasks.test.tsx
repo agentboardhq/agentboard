@@ -1064,3 +1064,27 @@ test('a note remains accessible when a refreshed task list no longer contains it
  expect(screen.queryByLabelText('Note for task 983')).toBeNull()
  console.log('Verified: notes outside the refreshed list remain editable and explicitly discardable.')
 })
+
+
+test('active filters remain visible outside one flat advanced panel and clear without changing layout',async()=>{
+ tasks=[task(990)]
+ render(list());await rowFor(990)
+ const panel=document.querySelector<HTMLDetailsElement>('.task-filter-panel')!
+ expect(panel.open).toBe(false)
+ fireEvent.click(screen.getByText('More filters & sorting'))
+ expect(panel.querySelector('details')).toBeNull()
+ fireEvent.change(screen.getByLabelText('Filter by priority'),{target:{value:'urgent'}})
+ fireEvent.change(screen.getByLabelText('Filter by channel'),{target:{value:'engineering'}})
+ fireEvent.click(screen.getByText('More filters & sorting'))
+ expect(panel.open).toBe(false)
+ expect(screen.getByRole('button',{name:'Remove Priority: urgent'}).closest('details')).toBeNull()
+ fireEvent.click(screen.getByRole('button',{name:'Remove Priority: urgent'}))
+ expect((screen.getByLabelText('Filter by priority') as HTMLSelectElement).value).toBe('')
+ expect((screen.getByLabelText('Filter by channel') as HTMLSelectElement).value).toBe('engineering')
+ fireEvent.click(within(screen.getByRole('group',{name:'Task view'})).getByRole('button',{name:'Board'}))
+ fireEvent.click(screen.getByRole('button',{name:'Clear all filters'}))
+ expect((screen.getByLabelText('Filter by channel') as HTMLSelectElement).value).toBe('')
+ expect(within(screen.getByRole('group',{name:'Task view'})).getByRole('button',{name:'Board'}).getAttribute('aria-pressed')).toBe('true')
+ expect(screen.queryByRole('group',{name:'Active task filters'})).toBeNull()
+ console.log('Verified: advanced filters use one flat panel; active chips stay outside, remove independently and clear without resetting the chosen layout.')
+})

@@ -104,3 +104,11 @@
 .task-danger-actions{width:100%;border-top:1px solid var(--board-border);padding-top:10px;margin-top:2px}
 .task-danger-actions button{color:var(--board-danger)}
 @media(max-width:760px){.task-row-actions-panel button,.task-row-actions>summary{min-height:44px}.task-row-actions-panel select{min-height:36px}}
+
+.task-filter-panel{border:1px solid var(--board-border);border-radius:8px;padding:8px 12px}
+.task-filter-panel>summary{cursor:pointer;color:var(--board-text);font-size:12px}
+.task-filter-panel[open]{flex-basis:100%}
+.task-filter-fields{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding-top:14px}
+.task-filter-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.task-filter-chips button{max-width:100%;overflow-wrap:anywhere;white-space:normal;text-align:left}
+@media(max-width:760px){.task-filter-panel>summary,.task-filter-chips button{min-height:44px}.task-filter-fields{align-items:stretch}.task-filter-fields label{max-width:100%}.task-filter-fields select{max-width:100%;min-height:36px}}
