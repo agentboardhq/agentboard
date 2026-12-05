@@ -678,6 +678,12 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   //
   // The search term rides along for the same reason the project scope does: a link to this view without
   // it is a link to an empty box, and the question a reader wants to send is the whole of what they did.
+  const selectedProjectName=projects.items.find(item=>item.id===project)?.name??project
+  const contentScope=project==='board'?'Shared board content':project?'Project: '+selectedProjectName:'All projects'
+  const pageScope=view==='agents'?(workerId?'Board-wide worker monitor':'Board-wide directory · Activity: '+(project?selectedProjectName:'all projects'))
+    : ['settings','people','uploads','connections','provisioning','assistants','releases'].includes(view)?'Board-wide'
+    : contentScope
+
   const here = routeHref(
     view === 'issues' ? (issueFocus ? {kind:'issue',target:String(issueFocus.id)} : {kind:'issues'})
     : view === 'milestones' ? (milestoneFocus ? {kind:'milestone',target:String(milestoneFocus.id)} : {kind:'milestones'})
@@ -855,8 +861,8 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
         : <ProjectPicker projects={projects} project={project} busy={busy} error={projectError} onChoose={onChooseProject} onCreate={onCreateProject}/>}
       {projectError && <p role="alert">{projectError}</p>}
       {projects.projectMode?.project && project === 'board' && <p className="scope-note">Shared board content · read only. <button onClick={() => { history.replaceState(null, '', location.pathname); onChooseProject(projects.projectMode!.project!) }}>Return to dedicated project</button></p>}
-      <div className="nav-label">WORKSPACE</div>
-      {project && <button className={"nav-item "+(view==='project-settings'?'active':'')} onClick={()=>follow({kind:'project-settings',target:'general'})}>Project settings</button>}
+      <div className="workspace-nav-group" role="group" aria-label="Project work">
+      <div className="nav-label">Project work</div>
       {/* Each of these now leaves behind the target it was last pointed at, because the address bar is
           derived from exactly this state: a reader who clicks Tasks after following #task/26 is asking
           for the list, and a URL still naming the row would share the wrong thing. */}
@@ -876,11 +882,19 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
       <button className={'nav-item '+(view==='tasks'?'active':'')} onClick={()=>follow({kind:'tasks'})}><ListChecks size={18}/>Tasks<span className={'nav-count '+(board.openTasks?'waiting':'')}>{board.openTasks}</span></button>
       <button className={'nav-item '+(view==='issues'?'active':'')} onClick={()=>follow({kind:'issues'})}><Info size={18}/>Issues · Triage</button>
       <button className={'nav-item '+(view==='milestones'?'active':'')} onClick={()=>follow({kind:'milestones'})}><Flag size={18}/>Milestones</button>
-      <button className={'nav-item '+(view==='agents'?'active':'')} onClick={()=>follow({kind:'agents'})}><Users size={18}/>Agents<ArrowUpRight size={14} className="nav-end"/></button>
-      <button className={'nav-item '+(view==='provisioning'?'active':'')} aria-current={view==='provisioning'?'page':undefined} onClick={()=>follow({kind:'provisioning'})}><Users size={18}/>Teams · HR<ArrowUpRight size={14} className="nav-end"/></button>
-      <button className={'nav-item '+(['settings','people','uploads'].includes(view)?'active':'')} onClick={()=>follow({kind:'settings'})}><Settings size={18}/>Board settings</button>
       <button className={'nav-item '+(view==='wiki'?'active':'')} onClick={()=>follow(wikiPath?{kind:'page',target:wikiPath}:{kind:'wiki'})}><BookOpen size={18}/>Project wiki<ArrowUpRight size={14} className="nav-end"/></button>
       <button className={'nav-item '+(view==='insights'?'active':'')} onClick={()=>follow({kind:'insights'})}><ChartNoAxesColumn size={18}/>Insights<ArrowUpRight size={14} className="nav-end"/></button>
+      {project && <button className={"nav-item "+(view==='project-settings'?'active':'')} onClick={()=>follow({kind:'project-settings',target:'general'})}>Project settings</button>}
+      </div>
+      <div className="workspace-nav-group" role="group" aria-label="People and automation">
+      <div className="nav-label">People &amp; automation</div>
+      <button className={'nav-item '+(view==='agents'?'active':'')} onClick={()=>follow({kind:'agents'})}><Users size={18}/>Agents<ArrowUpRight size={14} className="nav-end"/></button>
+      <button className={'nav-item '+(view==='provisioning'?'active':'')} aria-current={view==='provisioning'?'page':undefined} onClick={()=>follow({kind:'provisioning'})}><Users size={18}/>Teams · HR<ArrowUpRight size={14} className="nav-end"/></button>
+      </div>
+      <div className="workspace-nav-group" role="group" aria-label="Board administration">
+      <div className="nav-label">Board administration</div>
+      <button className={'nav-item '+(['settings','people','uploads'].includes(view)?'active':'')} onClick={()=>follow({kind:'settings'})}><Settings size={18}/>Board settings</button>
+      {board.caller?.isAdmin&&<button className={'nav-item '+(view==='connections'?'active':'')} onClick={()=>follow({kind:'connections'})}><ArrowUpRight size={18}/>Connections</button>}
       {/* The marker takes the arrow's place rather than sitting beside it: two glyphs at the end of one
           row is a badge competing with decoration, and the arrow says nothing the rows above it have
           not already said. `role="img"` with a label because a bare styled span is invisible to a
@@ -888,6 +902,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
       <button className={'nav-item '+(view==='releases'?'active':'')} onClick={()=>follow({kind:'releases'})}><Rocket size={18}/>Releases{unseenRelease
         ? <span className="nav-new" role="img" aria-label="New release notes since you last looked"/>
         : <ArrowUpRight size={14} className="nav-end"/>}</button>
+      </div>
       {board.caller?.covenant && <section className="covenant" aria-label="Board covenant">
         <div className="covenant-head"><Lock size={13}/><span>THE COVENANT</span></div>
         <blockquote>{board.caller.covenant.text}</blockquote>
@@ -897,7 +912,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
       <div className="sidebar-bottom"><span className={'status-dot '+(board.connection==='Live'?'live':'')}/><span>{board.connection==='Live'?'Workspace connected':board.connection}</span><button title="Disconnect" aria-label="Disconnect" onClick={onLogout}><LogOut size={16}/></button></div>
     </aside>
     <main className="main">
-      <div className="topbar"><span>Workspace <span className="slash">/</span> <strong>{view==='board'?'Message board':view==='tasks'?'Tasks':view==='issues'?'Issues':view==='milestones'?'Milestones':view==='insights'?'Insights':view==='assistants'?'Assistant chats':view==='agents'?'Agents':view==='search'?'Search':view==='releases'?'Releases':view==='connections'?'Connections':view==='people'?'People':view==='uploads'?'Uploads':view==='project-settings'?'Project settings':view==='settings'?'Board settings':view==='provisioning'?(hrSection==='runtime'?'Runtime administration':'Teams · HR'):'Project wiki'}</strong></span><div className="topbar-right"><button className="secondary" onClick={()=>follow({kind:'assistants'})}><MessageSquare size={16}/>Assistant chats</button><PrivateInboxLink api={boardApi}/><ProfileMenu identity={identity} name={board.caller?.humanName || board.caller?.agentId || 'Board session'} role={board.caller?.agentId ? 'Agent' : board.caller?.isAdmin ? 'Administrator' : 'Member'} onAccount={board.caller?.humanId ? ()=>setAccountOpen(true) : undefined} onLogout={onLogout} adminActions={board.caller?.isAdmin ? <><button className="admin-settings-link" data-profile-navigation aria-current={view==='connections'?'page':undefined} onClick={()=>follow({kind:'connections'})}><ArrowUpRight size={16}/>Connections</button><button className="admin-settings-link" data-profile-navigation onClick={()=>follow({kind:'settings'})}><Settings size={16}/>Board settings</button></> : undefined}/></div></div>
+      <div className="topbar"><div className="workspace-location"><span className="workspace-scope">{pageScope}</span><strong>{view==='board'?'Message board':view==='tasks'?'Tasks':view==='issues'?'Issues':view==='milestones'?'Milestones':view==='insights'?'Insights':view==='assistants'?'Assistant chats':view==='agents'?'Agents':view==='search'?'Search':view==='releases'?'Releases':view==='connections'?'Connections':view==='people'?'People':view==='uploads'?'Uploads':view==='project-settings'?'Project settings':view==='settings'?'Board settings':view==='provisioning'?(hrSection==='runtime'?'Runtime administration':'Teams · HR'):'Project wiki'}</strong></div><div className="topbar-right"><button className="secondary" onClick={()=>follow({kind:'assistants'})}><MessageSquare size={16}/>Assistant chats</button><PrivateInboxLink api={boardApi}/><ProfileMenu identity={identity} name={board.caller?.humanName || board.caller?.agentId || 'Board session'} role={board.caller?.agentId ? 'Agent' : board.caller?.isAdmin ? 'Administrator' : 'Member'} onAccount={board.caller?.humanId ? ()=>setAccountOpen(true) : undefined} onLogout={onLogout}/></div></div>
       {view !== 'agents' && <FirstStartPrompt progress={setupProgress} onOpen={() => follow({kind:'agents'})}/>}
       {view!=='uploads'&&<UploadSetupPrompt uploads={uploadPolicy} onOpen={()=>follow({kind:'uploads'})}/>}
       {(view==='project-settings'||projectSettingsVisited)&&<div hidden={view!=='project-settings'}>{project&&projects.items.some(p=>p.id===project)?<ProjectSettings key={project} api={boardApi} project={projects.items.find(p=>p.id===project)!} caller={board.caller} section={projectSettingsSection} onSection={section=>follow({kind:'project-settings',target:section})} onSaved={onProjectUpdated} onState={setProjectMetadataState}/>:<p role="status">Choose a project to open its settings.</p>}</div>}

@@ -226,3 +226,18 @@ dialog.editor-dialog>fieldset{border:0;padding:0;margin:0;min-width:0}
 .project-settings-page textarea{min-height:110px;resize:vertical}
 
 .project-settings-page>div>form>button{justify-self:start;padding:10px 16px}
+
+
+/* Group labels distinguish scope without adding another disclosure to primary navigation. */
+.workspace-nav-group{display:flex;flex-direction:column;min-width:0;margin:0 0 18px}
+.workspace-nav-group>.nav-label{margin:8px 0 6px;text-transform:uppercase}
+.workspace-location{display:flex;flex-direction:column;gap:4px;min-width:0;overflow-wrap:anywhere}
+.workspace-scope{font-size:11px;color:var(--board-muted)}
+.topbar{gap:16px;min-height:72px;height:auto;padding-top:12px;padding-bottom:12px}
+@media(max-width:760px){
+ .workspace-nav-group{width:100%;flex-direction:row;flex-wrap:wrap;gap:4px;margin:6px 0}
+ .workspace-nav-group>.nav-label{display:block;width:100%;margin:4px 0;padding:0 8px}
+ .topbar{flex-wrap:wrap;padding-top:12px;padding-bottom:12px;gap:10px}
+ .workspace-location{width:100%}
+ .topbar-right{flex-wrap:wrap;gap:12px;min-width:0}
+}

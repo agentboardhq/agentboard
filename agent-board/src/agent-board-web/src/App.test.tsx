@@ -253,7 +253,7 @@ async function open(hash: string) {
   history.replaceState(null, '', '/' + hash)
   sessionStorage.setItem('board-token', token)
   render(<App/>)
-  await waitFor(() => expect(screen.getByText('WORKSPACE')).toBeDefined())
+  await waitFor(() => expect(screen.getByRole('group',{name:'Project work'})).toBeDefined())
 }
 
 test('a fragment opens the view it names, and marks what it named', async () => {
@@ -275,7 +275,7 @@ test('a shared link survives the sign-in it was always going to meet', async () 
   // The recipient holds no token, so the board is a login form and nothing else.
   fireEvent.click(await screen.findByText('Local admin / agent token'))
   const field = await screen.findByLabelText('Workspace token')
-  expect(screen.queryByText('WORKSPACE'), 'not signed in, so no workspace yet').toBeNull()
+  expect(screen.queryByRole('group',{name:'Project work'}), 'not signed in, so no workspace yet').toBeNull()
 
   await act(async () => {
     fireEvent.change(field, { target: { value: token } })
@@ -884,7 +884,7 @@ test('an explicit foreign-project bookmark is refused rather than silently reass
   sessionStorage.setItem('board-token', token)
   render(<App/>)
   expect((await screen.findByRole('alert')).textContent).toContain('another project')
-  expect(screen.queryByText('WORKSPACE')).toBeNull()
+  expect(screen.queryByRole('group',{name:'Project work'})).toBeNull()
   console.log('Verified: conflicting explicit project bookmarks show a refusal before loading content.')
 })
 
@@ -1020,7 +1020,7 @@ test('board settings replace the agent subnavigation and retain instruction draf
 })
 
 
-test('avatar menu groups preferences and navigates directly to board settings then closes', async () => {
+test('avatar preferences stay separate from sidebar administration and dismiss on outside navigation', async () => {
   humanCaller = { agentId: null, localAdminToken: true, isAdmin: true }
   await open('#agents?in=agentboard')
   await screen.findByRole('heading', { name: 'Agents' })
@@ -1031,11 +1031,16 @@ test('avatar menu groups preferences and navigates directly to board settings th
   expect(within(menu).getByLabelText('Color theme')).toBeTruthy()
   expect(within(menu).getByLabelText('Automatically load external images')).toBeTruthy()
   expect(within(menu).queryByText('Admin settings')).toBeNull()
-  fireEvent.click(within(menu).getByRole('button', { name: 'Board settings' }))
+  expect(within(menu).queryByRole('button', {name:'Board settings'})).toBeNull()
+  const settings=within(screen.getByRole('group',{name:'Board administration'})).getByRole('button',{name:'Board settings'})
+  await act(async()=>{})
+  fireEvent.pointerDown(settings)
+  expect(menu.open,'outside pointer dismisses before navigation').toBe(false)
+  fireEvent.click(settings)
   await screen.findByText('Shared test rules')
   expect(menu.open).toBe(false)
   expect(parseRoute(location.hash)?.kind).toBe('settings')
-  console.log('Verified: avatar preferences and direct administration navigation work together and navigation dismisses the menu.')
+  console.log('Verified: personal preferences remain in the avatar menu; board administration is directly visible in the sidebar and outside navigation dismisses the menu.')
 })
 
 test('non-administrator avatar menu retains preferences without administrator actions', async () => {
@@ -1280,4 +1285,37 @@ test('cancelling cross-project history restores the source entry and retains its
  await waitFor(()=>expect(parseProject(location.hash)).toBe('demo-project'))
  confirm.mockRestore()
  console.log('Verified: cancelled project traversal restores the original history entry and draft; accepting a retry changes scope without corrupting Forward.')
+})
+
+
+test('flat sidebar groups distinguish project work from board-wide people and administration',async()=>{
+ await open('#tasks?in=agentboard')
+ await screen.findByRole('button',{name:'New task'})
+ const work=screen.getByRole('group',{name:'Project work'})
+ const people=screen.getByRole('group',{name:'People and automation'})
+ const administration=screen.getByRole('group',{name:'Board administration'})
+ expect(within(work).getByRole('button',{name:'Project settings'})).toBeDefined()
+ expect(within(work).getByRole('button',{name:'Project wiki'})).toBeDefined()
+ expect(within(people).getByRole('button',{name:'Agents'})).toBeDefined()
+ expect(within(people).getByRole('button',{name:'Teams · HR'})).toBeDefined()
+ expect(within(administration).getByRole('button',{name:'Connections'})).toBeDefined()
+ expect(document.querySelector('.workspace-scope')?.textContent).toBe('Project: AgentBoard')
+ fireEvent.click(within(people).getByRole('button',{name:'Agents'}))
+ expect(document.querySelector('.workspace-scope')?.textContent).toBe('Board-wide directory · Activity: AgentBoard')
+ fireEvent.click(within(administration).getByRole('button',{name:'Board settings'}))
+ expect(document.querySelector('.workspace-scope')?.textContent).toBe('Board-wide')
+ expect(document.querySelector('.profile-menu')?.textContent).not.toContain('Connections')
+ console.log('Verified: flat sidebar groups expose primary destinations and page scope distinguishes project content, shared directories and board settings.')
+})
+
+test('non-admin sidebar omits administrative connection entry without hiding shared settings',async()=>{
+ humanCaller={agentId:'reader',isAdmin:false}
+ await open('#settings?in=')
+ const group=screen.getByRole('group',{name:'Board administration'})
+ expect(within(group).getByRole('button',{name:'Board settings'})).toBeDefined()
+ expect(within(group).queryByRole('button',{name:'Connections'})).toBeNull()
+ expect(document.querySelector('.workspace-scope')?.textContent).toBe('Board-wide')
+ fireEvent.click(within(screen.getByRole('group',{name:'Project work'})).getByText('Tasks',{exact:true}))
+ expect(document.querySelector('.workspace-scope')?.textContent).toBe('All projects')
+ console.log('Verified: shared settings remain visible to members while Connections stays an administrator entry; all-project content is labelled explicitly.')
 })
