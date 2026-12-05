@@ -82,6 +82,17 @@ failed on `d5238a7` before the fix. This is UI recovery correctness, not evidenc
 of an authorization bypass or a server permission change; broader draft wiring
 remains excluded.
 
+Project-mode follow-up `c6037bc` separates the retained review and pending request
+from native dialog visibility. Leaving Board settings removes the modal from the
+top layer so another destination remains usable; returning restores selection,
+acknowledgement and any pending-write error without replaying the write. Pending
+mode changes participate in the shell guard independently of shared instructions.
+Three candidate regressions failed before the fix. Settled synthetic browser
+checks reproduce the hidden modal on the old source and verify Back/Forward,
+Escape focus restoration and a failed PUT completing while hidden. Early scripts
+used incorrect sidebar-history and locator assumptions; corrected direct-route
+checks establish the result. Existing candidate navigation behavior is unchanged.
+
 ## Verification
 
 | Check | Observed result and scope |
@@ -90,7 +101,7 @@ remains excluded.
 | Final parenting regression | 10 tests passed on the final backend source, including additional non-null creation-parent retry and dependency/revision/history preservation assertions. The full run above contained the original nine cases. |
 | Migration backfill | The actual migration SQL preserved root and nested original parents in a populated transaction-local temporary-table check. Fresh startup and runtime-role checks also passed in the container runs. |
 | Separate write-rate fixture | Passed with a five-write window: 429 plus Retry-After, separate read budget and independent credential partitions. |
-| Final frontend regression | After the draft-preservation and permission/approval/allowance recovery fixes, 84 files / 969 tests passed on the exact candidate runtime source at `2ffd8a0`; production build and dependency-notice generation passed. The upload-permission batch adds three tests to the prior 966-test candidate. The original candidate passed 926 tests before these missing guarantees were added. |
+| Final frontend regression | After the draft-preservation, dialog-visibility and permission/approval/allowance recovery fixes, 84 files / 972 tests passed on the exact candidate runtime source at `c6037bc`; production build and dependency-notice generation passed. The project-mode batch adds three tests to the prior 969-test candidate. The original candidate passed 926 tests before these missing guarantees were added. |
 | MCP | 44 tests passed, including explicit parent clearing, errors, no mutation replay and HTTP transport boundaries. |
 | Plugin packaging/native installer | 27 tests passed with Codex CLI `0.173.0-alpha.4.1` in a disposable profile, including install/update/rollback and preserved identity binding. Board responses and Docker builds in that native test are test doubles. |
 
