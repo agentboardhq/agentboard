@@ -8,13 +8,14 @@ type Props={api:Api;project:string;isAdmin:boolean}
 export function ProjectTeams(props:Props){return <Teams key={props.project} {...props}/>}
 function Teams({api,project,isAdmin}:Props){
  const [data,setData]=useState<Snapshot|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[selected,setSelected]=useState('')
+ const [notice,setNotice]=useState('')
  const generation=useRef(0),locked=useRef(false)
  const base='/projects/'+encodeURIComponent(project)+'/teams'
  async function read(n:number){
   const [links,teams]=await Promise.all([api<{version:number;teamIds:string[]}>(base),api<Team[]>('/teams?includeArchived=true')])
   if(n===generation.current)setData({...links,teams})
  }
- useEffect(()=>{const n=++generation.current;locked.current=true;setBusy(true);setData(null);setError('')
+ useEffect(()=>{const n=++generation.current;locked.current=true;setBusy(true);setData(null);setError('');setNotice('')
   void read(n).catch(e=>{if(n===generation.current)setError(e.message)}).finally(()=>{if(n===generation.current){locked.current=false;setBusy(false)}})
   return()=>{generation.current++}
  },[api,project])
@@ -23,16 +24,17 @@ function Teams({api,project,isAdmin}:Props){
  }
  async function change(team:string,linked:boolean){
   if(locked.current||!data||!isAdmin)return
-  const n=generation.current;locked.current=true;setBusy(true);setError('')
+  const n=generation.current;locked.current=true;setBusy(true);setError('');setNotice('');let acknowledged=false
   try{await api(base+'/'+encodeURIComponent(team),{method:'PUT',body:JSON.stringify({expectedVersion:data.version,linked})})
    if(n!==generation.current)return
-   setData(null);setSelected('');await read(n)
-  }catch(e){if(n===generation.current){setData(null);setError('Could not confirm project teams. Refresh before changing them again. '+(e as Error).message)}}
+   acknowledged=true;setNotice('Project team change saved.');setData(null);setSelected('');await read(n)
+  }catch(e){if(n===generation.current){setData(null);setError((acknowledged?'The change was saved, but current teams could not be loaded. Refresh teams. ':'Could not confirm project teams. Refresh before changing them again. ')+(e as Error).message)}}
   finally{if(n===generation.current){locked.current=false;setBusy(false)}}
  }
  return <section className="project-responsibilities" aria-label="Project teams">
   <header><h3>Teams</h3><button type="button" disabled={busy} onClick={()=>void refresh()}>Refresh teams</button></header>
   <p>Teams organize this project; they grant no access, work-giver or recruitment permissions. A team can belong to several projects. Member counts reflect current team membership when refreshed; no individual project roles are assigned.</p>
+  {notice&&<p role="status">{notice}</p>}
   {error&&<p role="alert">{error}</p>}
   {!data?(!error&&<p role="status">Loading teams…</p>):<>
    {data.teamIds.length?<ul>{data.teamIds.map(id=>{const team=data.teams.find(t=>t.id===id);return <li key={id}>

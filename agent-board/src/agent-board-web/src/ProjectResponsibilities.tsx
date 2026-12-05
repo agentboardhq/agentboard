@@ -13,6 +13,7 @@ export function ProjectResponsibilities(props:Props){
 function Responsibilities({api,project,caller}:Props){
  const [data,setData]=useState<Snapshot|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('')
  const [agent,setAgent]=useState(''),[role,setRole]=useState(''),[removing,setRemoving]=useState<Assignment|null>(null)
+ const [notice,setNotice]=useState('')
  const generation=useRef(0),locked=useRef(false)
  const base='/projects/'+encodeURIComponent(project)+'/roles'
  const mayEdit=(id:string)=>caller?.isAdmin===true||caller?.agentId===id
@@ -21,7 +22,7 @@ function Responsibilities({api,project,caller}:Props){
    api<{items:Assignment[]}>(base),api<{roles:Definition[]}>('/roles'),api<{agents:{id:string}[]}>('/roster')])
   if(n===generation.current){setData({items:assignments.items,roles:vocabulary.roles,agents:roster.agents});setRemoving(null)}
  }
- useEffect(()=>{const n=++generation.current;setData(null);setError('');setBusy(true);locked.current=true
+ useEffect(()=>{const n=++generation.current;setData(null);setError('');setNotice('');setBusy(true);locked.current=true
   void read(n).catch(e=>{if(n===generation.current)setError(e.message)}).finally(()=>{if(n===generation.current){setBusy(false);locked.current=false}})
   return()=>{generation.current++}
  },[api,project])
@@ -30,15 +31,15 @@ function Responsibilities({api,project,caller}:Props){
  }
  async function save(subject:string,value:string,remove:boolean){
   if(locked.current||!data||!mayEdit(subject))return
-  const n=generation.current;locked.current=true;setBusy(true);setError('')
+  const n=generation.current;locked.current=true;setBusy(true);setError('');setNotice('');let acknowledged=false
   try{
    await api(remove?base+'/'+encodeURIComponent(subject)+'/'+encodeURIComponent(value):base,
     remove?{method:'DELETE'}:{method:'POST',body:JSON.stringify({agentId:subject,role:value})})
    if(n!==generation.current)return
-   setData(null);setAgent('');setRole('');await read(n)
+   acknowledged=true;setNotice(remove?'Responsibility removed.':'Responsibility assigned.');setData(null);setAgent('');setRole('');await read(n)
   }catch(e){
-   // A lost response cannot distinguish refusal from a saved change. Require a fresh read instead of retrying the write.
-   if(n===generation.current){setData(null);setError('Could not confirm current responsibilities. Refresh before changing them again. '+(e as Error).message)}
+   // Preserve a confirmed write separately from its failed read-back. An unconfirmed write still needs a fresh read, never automatic replay.
+   if(n===generation.current){setData(null);setError((acknowledged?'The change was saved, but current responsibilities could not be loaded. Refresh responsibilities. ':'Could not confirm current responsibilities. Refresh before changing them again. ')+(e as Error).message)}
   }finally{if(n===generation.current){locked.current=false;setBusy(false)}}
  }
  const available=data?.agents.filter(a=>mayEdit(a.id))??[]
@@ -46,6 +47,7 @@ function Responsibilities({api,project,caller}:Props){
  return <section className="project-responsibilities" aria-label="Project agent responsibilities">
   <header><h3>Agent responsibilities</h3><button type="button" disabled={busy} onClick={()=>void refresh()}>Refresh responsibilities</button></header>
   <p>Roles describe responsibility in this project. They grant no access or permissions, do not change team membership, and do not start work.</p>
+  {notice&&<p role="status">{notice}</p>}
   {error&&<p role="alert">{error}</p>}
   {!data?(!error&&<p role="status">Loading responsibilities…</p>):<>
    {data.items.length?<ul>{data.items.map(a=><li key={a.agentId+'/'+a.role}>
