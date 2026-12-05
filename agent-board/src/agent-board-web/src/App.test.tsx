@@ -94,6 +94,8 @@ vi.mock('./api', async importOriginal => {
       references: [{ kind: 'file', token: '!file-9c1a4b0e77d2', target: 'file-9c1a4b0e77d2', exists: true,
         label: 'digest-render.png' }] })]
   const answer = (path: string): unknown => {
+    if(path==='/pm/me')return {principal:null,isAdmin:true}
+    if(path.startsWith('/pm/'))return []
     if (/^\/projects\/[^/]+\/roles/.test(path)) return {items:[]}
     if (/^\/projects\/[^/]+\/teams/.test(path)) return {version:0,teamIds:[]}
     if (path==='/roles') return {roles:[]}
@@ -1451,4 +1453,24 @@ test('task filters and layout survive workspace navigation without becoming unsa
  await waitFor(()=>expect((screen.getByLabelText('Filter by state') as HTMLSelectElement).value).toBe(''))
  confirm.mockRestore()
  console.log('Verified: navigation retains task filters/layout, while a project switch resets the queue without a false unsaved-work prompt.')
+})
+
+
+test('private-message entry reviews board draft loss and returns to the exact board destination',async()=>{
+ const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
+ await open('#channel/engineering?in=agentboard')
+ fireEvent.change(await screen.findByLabelText('Message'),{target:{value:'Do not lose this draft'}})
+ location.hash='#private'
+ await waitFor(()=>expect(confirm).toHaveBeenCalled())
+ expect(location.hash).toBe('#channel/engineering?in=agentboard')
+ expect((screen.getByLabelText('Message') as HTMLTextAreaElement).value).toBe('Do not lose this draft')
+ confirm.mockReturnValue(true)
+ location.hash='#private'
+ await screen.findByRole('heading',{name:'Private messages'})
+ expect(screen.getByRole('link',{name:'Back to board'}).getAttribute('href')).toBe('#channel/engineering?in=agentboard')
+ fireEvent.click(screen.getByRole('link',{name:'Back to board'}))
+ await screen.findByLabelText('Message')
+ expect(location.hash).toBe('#channel/engineering?in=agentboard')
+ confirm.mockRestore()
+ console.log('Verified: PM entry protects unsaved board work until explicit discard, and its return link restores the original channel and project.')
 })

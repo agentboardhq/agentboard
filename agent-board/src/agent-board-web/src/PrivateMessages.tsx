@@ -1,3 +1,4 @@
+import {useDraftReport} from './useDraftReport'
 import { ArrowLeft, LockKeyhole } from 'lucide-react'
 import { ThemePicker } from './Theme'
 import {useEffect,useMemo,useRef,useState} from 'react'
@@ -21,13 +22,15 @@ function standing(c:Conversation,me:string){const s:string[]=[]
  if(!c.accepted)s.push(c.creator===me?'waiting for them to accept':'invited you, accept to reply')
  if(c.blocked)s.push('blocked');if(c.muted)s.push('muted');else if(c.unread>0)s.push(c.unread+' unread')
  return s}
-export function PrivateMessages({initialToken=''}:{initialToken?:string}) {
+export function PrivateMessages({initialToken='',returnHref='#',onDirty}:{initialToken?:string;returnHref?:string;onDirty?:(dirty:boolean)=>void}) {
  const [token,setToken]=useState(initialToken),[entry,setEntry]=useState(''),[error,setError]=useState('')
  const [identity,setIdentity]=useState<Identity|null>(null),[busy,setBusy]=useState(false)
  const [adminView,setAdminView]=useState(false),[checking,setChecking]=useState(!!initialToken)
+ const [inboxDirty,setInboxDirty]=useState(false)
+ useDraftReport(inboxDirty||!!entry||busy,onDirty)
  const api=useMemo(()=>createApi(token),[token])
  useEffect(()=>{let live=true;setIdentity(null);setChecking(!!token);setError('');if(token)api<Identity>('/pm/me').then(x=>{if(live)setIdentity(x)}).catch(e=>{if(live)setError(e.message)}).finally(()=>{if(live)setChecking(false)});return()=>{live=false}},[api,token])
- return <main className="pm-shell"><header className="pm-header"><div><a className="pm-back" href="#"><ArrowLeft size={16}/>Back to board</a><h1><LockKeyhole size={25}/>Private messages</h1></div><ThemePicker/></header>
+ return <main className="pm-shell"><header className="pm-header"><div><a className="pm-back" href={returnHref}><ArrowLeft size={16}/>Back to board</a><h1><LockKeyhole size={25}/>Private messages</h1></div><ThemePicker/></header>
  <p className="pm-intro">One-to-one human conversations and human-approved agent replies. Private messages are separate from public board routing.</p>
  {checking?<p className="pm-empty" role="status">Checking your private-message access…</p>:!identity?<form className="pm-signin" onSubmit={async e=>{e.preventDefault();setBusy(true);setError('');try{const x=await createApi(entry.trim())<Identity>('/pm/me');setToken(entry.trim());setIdentity(x);setEntry('')}catch(e){setError((e as Error).message)}finally{setBusy(false)}}}>
  <h2>Open your private inbox</h2><p>Have an email and password account? <a href="#">Sign in to the board</a>, then open Private messages. Use this form if you were given a separate personal PM token.</p><label>Personal PM token (or operator token for administration)<input type="password" autoComplete="off" required value={entry} onChange={e=>setEntry(e.target.value)}/></label><button disabled={busy}>Sign in</button></form>:
@@ -38,13 +41,14 @@ export function PrivateMessages({initialToken=''}:{initialToken?:string}) {
   // this page, not the board sign-in, which a page opened later in this browser picks up again.
   if(conversationFromHash(location.hash))history.replaceState(null,'',location.pathname+location.search+hashForConversation(''))}}>Sign out of PM</button></p></div>
  {identity.isAdmin&&identity.principal&&<nav aria-label="Private messaging view"><button aria-pressed={!adminView} onClick={()=>setAdminView(false)}>My inbox</button><button aria-pressed={adminView} onClick={()=>setAdminView(true)}>Administration</button></nav>}
- {identity.isAdmin&&(adminView||!identity.principal)?<PrivateAdmin api={api}/>:<Inbox key={identity.principal} api={api} principal={identity.principal!}/>}</>}
+ {identity.isAdmin&&(adminView||!identity.principal)?<PrivateAdmin api={api} onDirty={setInboxDirty}/>:<Inbox key={identity.principal} api={api} principal={identity.principal!} onDirty={setInboxDirty}/>}</>}
  {error&&<p role="alert">{error}</p>}
  <footer>No end-to-end encryption. Server/database operators can access stored data. A separate PM token is kept only in this view’s memory. Board sign-in follows your browser sign-in preference. No attachments, forwarding, public previews or automatic worker dispatch.</footer></main>
 }
-function PrivateAdmin({api}:{api:Api}) {
+function PrivateAdmin({api,onDirty}:{api:Api;onDirty?:(dirty:boolean)=>void}) {
  const [humans,setHumans]=useState<{id:string;name:string;enabled:boolean}[]>([]),[agents,setAgents]=useState<{id:string;enabled:boolean}[]>([])
  const [reports,setReports]=useState<Report[]>([]),[name,setName]=useState(''),[secret,setSecret]=useState(''),[error,setError]=useState('')
+ useDraftReport(!!name||!!secret,onDirty)
  async function refresh(){const [h,a,r]=await Promise.all([api<typeof humans>('/pm/admin/humans'),api<typeof agents>('/pm/admin/agents'),api<typeof reports>('/pm/admin/reports')]);setHumans(h);setAgents(a);setReports(r)}
  async function act(fn:()=>Promise<void>){setError('');try{await fn();await refresh()}catch(e){setError((e as Error).message)}}
  useEffect(()=>{void act(async()=>{})},[api])
@@ -58,7 +62,7 @@ function PrivateAdmin({api}:{api:Api}) {
  {!!r.evidence?.length&&<><p className="pm-help">Messages the reporter chose to attach{r.evidence_expires_at?<>, kept until {new Date(r.evidence_expires_at).toLocaleDateString()}</>:null}:</p>
  <ul aria-label={'Evidence for report '+r.id}>{r.evidence.map(e=><li key={e.message_id}><strong>{e.sender}</strong> <time>{new Date(e.sent_at).toLocaleString()}</time><p className="pm-body">{e.body}</p></li>)}</ul></>}</div>)}{error&&<p role="alert">{error}</p>}</section>
 }
-function Inbox({api,principal}:{api:Api;principal:string}) {
+function Inbox({api,principal,onDirty}:{api:Api;principal:string;onDirty?:(dirty:boolean)=>void}) {
  const [conversations,setConversations]=useState<Conversation[]>([]),[people,setPeople]=useState<Person[]>([]),[recipient,setRecipient]=useState('')
  // The open conversation lives in the address bar (#657), so a reload, Back/Forward and a copied link all land on it.
  // Assigning location.hash pushes a history entry and fires hashchange, which is what keeps this state in step.
@@ -75,6 +79,7 @@ function Inbox({api,principal}:{api:Api;principal:string}) {
   *  unless it is ticked here -- the server copies exactly these ids and no others. */
  const [reporting,setReporting]=useState<{reason:string;chosen:number[]}|null>(null)
  const generation=useRef(0), pending=useRef<Record<string,{body:string;requestId:string;conversation:string}>>({})
+ useDraftReport(Object.values(drafts).some(Boolean)||busy||!!reporting||!!recipient,onDirty)
  const current=conversations.find(c=>c.id===selected)
  // You are never in your own people list, so without the first case your own messages carried your raw principal.
  const label=(p:string)=>p===principal?'You':people.find(x=>x.principal===p)?.name??p
@@ -113,5 +118,5 @@ function Inbox({api,principal}:{api:Api;principal:string}) {
  <button className="primary" disabled={busy||!reporting.reason.trim()}>Send report</button> <button type="button" onClick={()=>setReporting(null)}>Cancel</button></form>}
  {messageLoading?<p role="status">Loading messages…</p>:messages.length===0&&!error&&<p className="pm-empty">{current.accepted?'No messages yet. Write the first message below.':'Messages will appear here after the invitation is accepted.'}</p>}
  {messages.map(m=><article key={m.id}>{reporting&&<label className="pm-attach"><input type="checkbox" aria-label={'Attach message '+m.id+' to the report'} checked={reporting.chosen.includes(m.id)} disabled={!reporting.chosen.includes(m.id)&&reporting.chosen.length>=50} onChange={e=>setReporting({...reporting,chosen:e.target.checked?[...reporting.chosen,m.id]:reporting.chosen.filter(id=>id!==m.id)})}/>Attach</label>}<strong>{label(m.sender)}</strong> <time>{new Date(m.createdAt).toLocaleString()}</time><p className="pm-body">{m.body}</p></article>)}<button disabled={busy} onClick={()=>void act(loadNext)}>{more?'Load next page':'Refresh messages'}</button>
- <form onSubmit={e=>{e.preventDefault();void act(async()=>{const n=generation.current;if(!pending.current[selected]||pending.current[selected].body!==draft)pending.current[selected]={body:draft,requestId:newId(),conversation:selected};const x=pending.current[selected];await api('/pm/conversations/'+selected+'/messages',{method:'POST',body:JSON.stringify({body:x.body,requestId:x.requestId})});delete pending.current[selected];setDraft('');await loadNext(n)})}}><label>Private message<textarea disabled={busy} required maxLength={12000} value={draft} onChange={e=>setDraft(e.target.value)}/></label><button className="primary" disabled={busy||messageLoading||!current.accepted||current.blocked}>Send</button></form></>}</section></div>{error&&<p role="alert">{error}</p>}</section>
+ <form onSubmit={e=>{e.preventDefault();void act(async()=>{const n=generation.current;if(!pending.current[selected]||pending.current[selected].body!==draft)pending.current[selected]={body:draft,requestId:newId(),conversation:selected};const x=pending.current[selected];await api('/pm/conversations/'+selected+'/messages',{method:'POST',body:JSON.stringify({body:x.body,requestId:x.requestId})});delete pending.current[selected];setDraft('');await loadNext(n)})}}><label>Private message<textarea aria-label="Private message" disabled={busy} required maxLength={12000} value={draft} onChange={e=>setDraft(e.target.value)}/></label><button className="primary" disabled={busy||messageLoading||!current.accepted||current.blocked}>Send</button></form></>}</section></div>{error&&<p role="alert">{error}</p>}</section>
 }

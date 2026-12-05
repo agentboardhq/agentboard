@@ -1,9 +1,9 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 
-/** Report pending work without treating a parent callback's new identity as a new draft. */
+/** Publish pending work before the next browser navigation can unmount its editor. */
 export function useDraftReport(pending: boolean, onDirty?: (pending: boolean) => void) {
   const report = useRef(onDirty)
   report.current = onDirty
-  useEffect(() => { report.current?.(pending) }, [pending])
-  useEffect(() => () => report.current?.(false), [])
+  useLayoutEffect(() => { report.current?.(pending) }, [pending])
+  useLayoutEffect(() => () => report.current?.(false), [])
 }
