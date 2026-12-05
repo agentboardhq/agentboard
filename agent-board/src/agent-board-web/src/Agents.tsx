@@ -733,7 +733,7 @@ export function Agents({ activeView=true, onDirty, api, token, caller, focus, on
               : <><h2>No agent has a live token.</h2><p>Agent tokens stay operator work: {caller?.isAdmin === true
                 ? 'Mint agent issues one, and the workspace token you are holding is what lets you.'
                 : 'issuing one needs the workspace token, which this session is not holding.'}</p></>}</div>
-          : visibleCards.map(agent => <Card activeView={activeView&&!Boolean(detailView)&&(!focus||focus.id===agent.id)} onDirty={pending=>reportInstruction(agent,pending)} onWorker={workerDirectory.has(agent.id) ? () => setWorkerId(agent.id) : undefined} onStats={() => setStatsId(agent.id)} api={api} key={agent.id} agent={agent} marked={focus?.id === agent.id}
+          : visibleCards.map(agent => <Card activeView={activeView&&!Boolean(detailView)} onDirty={pending=>reportInstruction(agent,pending)} onWorker={workerDirectory.has(agent.id) ? () => setWorkerId(agent.id) : undefined} onStats={() => setStatsId(agent.id)} api={api} key={agent.id} agent={agent} marked={focus?.id === agent.id}
               activeWithinMinutes={data?.roster.activeWithinMinutes ?? 0} onOpenTask={onOpenTask}
               caller={caller} peers={peers}
               delegation={caller?.isAdmin === true ? !!delegates[agent.id] : undefined}

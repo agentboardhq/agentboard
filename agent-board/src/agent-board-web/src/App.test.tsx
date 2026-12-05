@@ -31,6 +31,7 @@ vi.mock('@microsoft/signalr', () => {
 
 /** Every request the app makes, in order, so a test can assert what was read rather than only what was shown. */
 let instructionListing = false
+let secondInstructionAgent = false
 let archivedChannel = false
 let humanCaller: WhoAmI | null = null
 let dedicatedProject: string | null = null
@@ -113,6 +114,7 @@ vi.mock('./api', async importOriginal => {
     if (path.startsWith('/roster')) return { agents: [
       { id: 'agent-two', description: 'Working agent on the AgentBoard project', teams: ['demo-project'],
         roles: [], lastSeenAt: '2026-09-12T23:30:00.000Z', active: false },
+      ...(secondInstructionAgent?[{id:'agent-other',description:'Another visible agent',teams:[],roles:[],lastSeenAt:null,active:false}]:[]),
     ], activeWithinMinutes: 30, basis: 'Every agent with a live token.', rolesNotice: 'A role is a label.' } satisfies Roster
     if (path.startsWith('/channels')) return [
       { name: 'engineering', description: 'Implementation notes.', messageCount: 96, project: 'unassigned', archived: archivedChannel },
@@ -213,6 +215,7 @@ const token = 'f'.repeat(64)
 beforeEach(() => {
   HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','')}; HTMLDialogElement.prototype.close=function(){this.removeAttribute('open')}
 
+  secondInstructionAgent = false
   instructionListing = false
   archivedChannel = false
   humanCaller = null
@@ -1198,4 +1201,18 @@ test('agent instruction drafts survive Back and Forward without leaking the hidd
  const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
  try{location.hash='#private';await waitFor(()=>expect(confirm).toHaveBeenCalled());expect((screen.getByLabelText('Markdown') as HTMLTextAreaElement).value).toBe('Retained agent instructions')}finally{confirm.mockRestore()}
  console.log('Verified: Back/Forward, filtered cards and monitor navigation retain instruction drafts, hide inactive portals and report dirty state to the shell guard.')
+})
+
+
+test('a focused agent URL still allows another visible agent to open its own instructions',async()=>{
+ secondInstructionAgent=true
+ await open('#agent/agent-two?in=agentboard')
+ await screen.findByRole('heading',{name:'agent-other'})
+ const other=document.getElementById('agent-agent-other')!
+ fireEvent.click(within(other).getByRole('button',{name:'Details / edit'}))
+ fireEvent.click(within(other).getByRole('button',{name:'Agent instructions'}))
+ await screen.findByRole('dialog',{name:'Instructions for agent-other'})
+ expect(parseRoute(location.hash)).toEqual({kind:'agent',target:'agent-two'})
+ expect(asked.some(path=>path.includes('/instructions/effective?agentId=agent-other'))).toBe(true)
+ console.log('Verified: focused URLs highlight one card without disabling instruction editors on other visible cards.')
 })
