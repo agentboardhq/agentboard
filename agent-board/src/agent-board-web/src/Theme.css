@@ -1,8 +1,37 @@
-/* Light values stay beside each component as fallbacks. Only dark tokens are overridden, so
-   themes cannot change layout or invert images, avatars, project icons or chart series. */
-:root { color-scheme: light; }
+/* Every theme supplies the same tokens: newer panels cannot rely on the fallbacks in older
+   components, because an unresolved variable invalidates the entire colour or border declaration. */
+:root {
+  color-scheme: light;
+  --board-bg: #f7f8fa;
+  --board-surface: #ffffff;
+  --board-surface-alt: #f1f4f9;
+  --board-border: #dfe4ee;
+  --board-text: #253047;
+  --board-muted: #5f6e86;
+  --board-accent: #5266c5;
+  --board-success: #28694c;
+  --board-warning: #805c12;
+  --board-danger: #a62525;
+  --board-purple: #7050a0;
+  --board-accent-soft: #eef1fc;
+  --board-success-soft: #edf8f2;
+  --board-warning-soft: #fff5dc;
+  --board-danger-soft: #fef2f2;
+  --board-purple-soft: #f3edfa;
+}
+/* The navigation intentionally remains dark in light mode. Inheriting the light text palette
+   here would make the newly shared tokens reduce contrast on its existing dark surfaces. */
+:root:not([data-theme="dark"]) .sidebar {
+  --board-text: #e2e8f2;
+  --board-muted: #b0b9cd;
+  --board-accent: #c0cbe0;
+  --board-surface: #181f30;
+  --board-surface-alt: #232d43;
+  --board-border: #39445c;
+}
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --board-bg: #101722;
   --board-surface: #17202e;
   --board-surface-alt: #1d2838;
   --board-border: #354255;
