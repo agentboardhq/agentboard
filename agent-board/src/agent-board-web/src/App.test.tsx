@@ -225,7 +225,7 @@ beforeEach(() => {
   URL.createObjectURL = () => 'blob:agentboard/render'
   URL.revokeObjectURL = () => {}
 })
-afterEach(cleanup)
+afterEach(()=>{cleanup();vi.unstubAllGlobals()})
 
 test('worker selection survives remount and returns to the directory with scope preserved', async () => {
   await open('#worker/agent-two?in=agentboard')
@@ -1318,4 +1318,54 @@ test('non-admin sidebar omits administrative connection entry without hiding sha
  fireEvent.click(within(screen.getByRole('group',{name:'Project work'})).getByText('Tasks',{exact:true}))
  expect(document.querySelector('.workspace-scope')?.textContent).toBe('All projects')
  console.log('Verified: shared settings remain visible to members while Connections stays an administrator entry; all-project content is labelled explicitly.')
+})
+
+
+function mobileViewport(initial=true){
+ let matches=initial
+ const listeners=new Set<()=>void>()
+ vi.stubGlobal('matchMedia',(query:string)=>({get matches(){return query==='(max-width: 760px)'&&matches},addEventListener:(_:string,listener:()=>void)=>{if(query==='(max-width: 760px)')listeners.add(listener)},removeEventListener:(_:string,listener:()=>void)=>listeners.delete(listener)}))
+ return (next:boolean)=>act(()=>{matches=next;listeners.forEach(listener=>listener())})
+}
+
+test('mobile navigation is a named dismissible drawer and destination selection closes it',async()=>{
+ mobileViewport()
+ history.replaceState(null,'','/#tasks?in=agentboard');sessionStorage.setItem('board-token',token);render(<App/>)
+ const trigger=await screen.findByRole('button',{name:'Navigation'})
+ expect(screen.queryByRole('group',{name:'Project work'})).toBeNull()
+ expect(document.querySelector('.workspace-scope')?.textContent).toBe('Project: AgentBoard')
+ trigger.focus();fireEvent.click(trigger)
+ let drawer=screen.getByRole('dialog',{name:'Workspace navigation'})
+ expect(trigger.getAttribute('aria-expanded')).toBe('true')
+ fireEvent(drawer,new Event('cancel',{cancelable:true}))
+ expect(screen.queryByRole('dialog',{name:'Workspace navigation'})).toBeNull()
+ expect(document.activeElement).toBe(trigger)
+ fireEvent.click(trigger);drawer=screen.getByRole('dialog',{name:'Workspace navigation'})
+ fireEvent.click(within(drawer).getByRole('button',{name:'Board settings'}))
+ expect(screen.queryByRole('dialog',{name:'Workspace navigation'})).toBeNull()
+ expect(parseRoute(location.hash)?.kind).toBe('settings')
+ expect(trigger.getAttribute('aria-expanded')).toBe('false')
+ console.log('Verified: mobile navigation starts closed, has a named dialog, restores opener on cancellation and closes on destination selection.')
+})
+
+test('responsive navigation changes preserve project creation drafts and release an open drawer',async()=>{
+ const resize=mobileViewport()
+ history.replaceState(null,'','/#tasks?in=agentboard');sessionStorage.setItem('board-token',token);render(<App/>)
+ await screen.findByRole('button',{name:'Navigation'})
+ fireEvent.click(document.querySelector('.project-trigger')!);fireEvent.click(screen.getByRole('button',{name:'New project'}))
+ fireEvent.change(screen.getByRole('textbox',{name:'Project name'}),{target:{value:'Still creating'}})
+ resize(false)
+ expect((screen.getByRole('textbox',{name:'Project name'}) as HTMLInputElement).value).toBe('Still creating')
+ expect(screen.getByRole('group',{name:'Project work'})).toBeDefined()
+ resize(true)
+ expect((screen.getByRole('textbox',{name:'Project name'}) as HTMLInputElement).value).toBe('Still creating')
+ fireEvent.click(screen.getByRole('button',{name:'Navigation'}))
+ expect(screen.getByRole('dialog',{name:'Workspace navigation'})).toBeDefined()
+ resize(false)
+ expect(screen.queryByRole('dialog',{name:'Workspace navigation'})).toBeNull()
+ expect(screen.queryByRole('button',{name:'Navigation'})).toBeNull()
+ expect(screen.getByRole('group',{name:'Project work'})).toBeDefined()
+ expect((screen.getByRole('textbox',{name:'Project name'}) as HTMLInputElement).value).toBe('Still creating')
+ expect(sent.some(path=>path.startsWith('POST /projects'))).toBe(false)
+ console.log('Verified: resizing preserves the project picker draft and closes the mobile top-layer drawer when desktop navigation returns, without writes.')
 })

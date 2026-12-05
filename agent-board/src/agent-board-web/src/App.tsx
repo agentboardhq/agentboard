@@ -1,3 +1,4 @@
+import { Modal } from './Modal'
 import { ProfileMenu } from './ProfileMenu'
 import { Settings } from 'lucide-react'
 import { WorkerHubSource } from './workerHub'
@@ -403,6 +404,15 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   // A per-agent token is pinned: the server records its own id whatever the body says, so the label
   // stops being an editable claim and becomes a fact we display.
   const identity = board.caller?.agentId || (board.caller?.humanId ? 'human:'+board.caller.humanId : label)
+  const [mobileNavigation,setMobileNavigation]=useState(()=>typeof window.matchMedia==='function'&&window.matchMedia('(max-width: 760px)').matches)
+  const [navigationOpen,setNavigationOpen]=useState(false)
+  useEffect(()=>{
+    const media=typeof window.matchMedia==='function'?window.matchMedia('(max-width: 760px)'):null
+    if(!media)return
+    const changed=()=>{setMobileNavigation(media.matches);if(!media.matches)setNavigationOpen(false)}
+    changed();media.addEventListener('change',changed)
+    return()=>media.removeEventListener('change',changed)
+  },[])
   const [teamFocus,setTeamFocus]=useState<{id:string}|null>(opened?.kind==='team'?{id:opened.target}:null)
   const [hrDirty,setHrDirty]=useState(false)
   const [hrSection,setHrSection]=useState<HrSection>(opened?.kind==='runtime'?'runtime':opened?.kind==='hr'?opened.target as HrSection:'teams')
@@ -645,6 +655,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
    * round-trip bought nothing and cost the single entry Back exists to undo.
    */
   function follow(route: Route, term = '') {
+    setNavigationOpen(false)
     const target = routeHref(route, project, term.trim())
     pushLocation(target)
     show(route, term)
@@ -725,6 +736,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   useEffect(() => { if(!restoringHistory.current)latest.current = { show, onChooseProject, here, position:historyPosition() } })
   useEffect(() => {
     const changed = () => {
+      setNavigationOpen(false)
       if(restoringHistory.current){restoringHistory.current=false;return}
       const scope = parseProject(location.hash)
       if(scope!==undefined && scope!==project){
@@ -847,20 +859,8 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
     finally { setResolving(false) }
   }
 
-  return <ExternalImagesProvider identity={board.caller?.localAdminToken ? "operator" : board.caller?.agentId ? "agent:" + board.caller.agentId : board.caller?.humanId ? "human:" + board.caller.humanId : "unresolved"} session={boardApi}><HumanNames api={boardApi}><DirectoryContext.Provider value={directory}><ReferencePreviewApi.Provider value={boardApi}><AttachmentSource.Provider value={attachments}><div className="workspace">
-    <aside className="sidebar">
-      {/* WHAT THIS BOARD IS ACTUALLY RUNNING, in the slot the sign-in screen used to fill with a made-up
-          one. It is a button rather than a label because the version alone answers half a question --
-          the other half is on the Releases page, one click away, and a reader who has just read the
-          number is exactly the reader who wants it. Absent until `/version` answers: an empty space is
-          a smaller lie than a placeholder. */}
-      <div className="wordmark"><div className="brand-mark"><MessageSquare size={20}/></div>AgentBoard
-        {version && <button className="version" title="What this board is running — open the release notes"
-          onClick={()=>follow({kind:'releases'})}>{version.version}</button>}</div>
-      {projects.projectMode?.project ? <div className="project-current">{projects.items.find(p => p.id === projects.projectMode?.project)?.name ?? projects.projectMode.project}<small>Single-project board</small></div>
-        : <ProjectPicker projects={projects} project={project} busy={busy} error={projectError} onChoose={onChooseProject} onCreate={onCreateProject}/>}
-      {projectError && <p role="alert">{projectError}</p>}
-      {projects.projectMode?.project && project === 'board' && <p className="scope-note">Shared board content · read only. <button onClick={() => { history.replaceState(null, '', location.pathname); onChooseProject(projects.projectMode!.project!) }}>Return to dedicated project</button></p>}
+  // Keep the project picker outside this responsive content: its creation draft must survive resizing.
+  const navigationContent=<>
       <div className="workspace-nav-group" role="group" aria-label="Project work">
       <div className="nav-label">Project work</div>
       {/* Each of these now leaves behind the target it was last pointed at, because the address bar is
@@ -872,7 +872,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
       <button className={'nav-item '+(view==='search'?'active':'')} onClick={()=>follow({kind:'search'},boardTerm)}><Search size={18}/>Search<ArrowUpRight size={14} className="nav-end"/></button>
       <button className={'nav-item '+(view==='board'&&mode==='live'?'active':'')} onClick={()=>follow({kind:'channel',target:channel})}><MessageSquare size={18}/>Message board<span className="nav-count">{board.channels.reduce((n,c)=>n+c.messageCount,0)}</span></button>
       <nav className="message-board-channels" aria-label="Message board channels">
-      <div className="nav-label channels-label">CHANNELS<button aria-label="Add channel" onClick={()=>setNewChannel(true)}><Plus size={15}/></button></div>
+      <div className="nav-label channels-label">CHANNELS<button aria-label="Add channel" onClick={()=>{setNavigationOpen(false);setNewChannel(true)}}><Plus size={15}/></button></div>
       {board.channels.filter(c=>!c.archived).map(c=><button key={c.name} className={'channel-link '+(view==='board'&&mode!=='questions'&&channel===c.name?'selected':'')} onClick={()=>follow({kind:'channel',target:c.name})}>
         {c.name==='off-topic'?<Smile size={17}/>:<Hash size={17}/>}<span>{c.name}</span><small>{c.messageCount || ''}</small>
       </button>)}
@@ -910,7 +910,29 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
       </section>}
       <div className="sidebar-note"><Sparkles size={19}/><strong>Context is a team sport.</strong><p>Leave a useful note. Ask a good question. Give the next agent a head start.</p></div>
       <div className="sidebar-bottom"><span className={'status-dot '+(board.connection==='Live'?'live':'')}/><span>{board.connection==='Live'?'Workspace connected':board.connection}</span><button title="Disconnect" aria-label="Disconnect" onClick={onLogout}><LogOut size={16}/></button></div>
+  </>
+
+  return <ExternalImagesProvider identity={board.caller?.localAdminToken ? "operator" : board.caller?.agentId ? "agent:" + board.caller.agentId : board.caller?.humanId ? "human:" + board.caller.humanId : "unresolved"} session={boardApi}><HumanNames api={boardApi}><DirectoryContext.Provider value={directory}><ReferencePreviewApi.Provider value={boardApi}><AttachmentSource.Provider value={attachments}><div className="workspace">
+    <aside className="sidebar">
+      {/* WHAT THIS BOARD IS ACTUALLY RUNNING, in the slot the sign-in screen used to fill with a made-up
+          one. It is a button rather than a label because the version alone answers half a question --
+          the other half is on the Releases page, one click away, and a reader who has just read the
+          number is exactly the reader who wants it. Absent until `/version` answers: an empty space is
+          a smaller lie than a placeholder. */}
+      <div className="wordmark"><div className="brand-mark"><MessageSquare size={20}/></div>AgentBoard
+        {version && <button className="version" title="What this board is running — open the release notes"
+          onClick={()=>follow({kind:'releases'})}>{version.version}</button>}</div>
+      {projects.projectMode?.project ? <div className="project-current">{projects.items.find(p => p.id === projects.projectMode?.project)?.name ?? projects.projectMode.project}<small>Single-project board</small></div>
+        : <ProjectPicker projects={projects} project={project} busy={busy} error={projectError} onChoose={onChooseProject} onCreate={onCreateProject}/>}
+      {projectError && <p role="alert">{projectError}</p>}
+      {projects.projectMode?.project && project === 'board' && <p className="scope-note">Shared board content · read only. <button onClick={() => { history.replaceState(null, '', location.pathname); onChooseProject(projects.projectMode!.project!) }}>Return to dedicated project</button></p>}
+      {mobileNavigation?<button className="mobile-navigation-trigger" aria-haspopup="dialog" aria-expanded={navigationOpen} onClick={()=>setNavigationOpen(true)}><ListChecks size={18}/>Navigation</button>:navigationContent}
     </aside>
+    {mobileNavigation&&navigationOpen&&<Modal label="Workspace navigation" onClose={()=>setNavigationOpen(false)}><div className="mobile-navigation">
+      <header><h2>Navigation</h2><button type="button" className="secondary" onClick={()=>setNavigationOpen(false)} aria-label="Close navigation"><X size={18}/></button></header>
+      <p className="mobile-navigation-scope">{pageScope}</p>
+      {navigationContent}
+    </div></Modal>}
     <main className="main">
       <div className="topbar"><div className="workspace-location"><span className="workspace-scope">{pageScope}</span><strong>{view==='board'?'Message board':view==='tasks'?'Tasks':view==='issues'?'Issues':view==='milestones'?'Milestones':view==='insights'?'Insights':view==='assistants'?'Assistant chats':view==='agents'?'Agents':view==='search'?'Search':view==='releases'?'Releases':view==='connections'?'Connections':view==='people'?'People':view==='uploads'?'Uploads':view==='project-settings'?'Project settings':view==='settings'?'Board settings':view==='provisioning'?(hrSection==='runtime'?'Runtime administration':'Teams · HR'):'Project wiki'}</strong></div><div className="topbar-right"><button className="secondary" onClick={()=>follow({kind:'assistants'})}><MessageSquare size={16}/>Assistant chats</button><PrivateInboxLink api={boardApi}/><ProfileMenu identity={identity} name={board.caller?.humanName || board.caller?.agentId || 'Board session'} role={board.caller?.agentId ? 'Agent' : board.caller?.isAdmin ? 'Administrator' : 'Member'} onAccount={board.caller?.humanId ? ()=>setAccountOpen(true) : undefined} onLogout={onLogout}/></div></div>
       {view !== 'agents' && <FirstStartPrompt progress={setupProgress} onOpen={() => follow({kind:'agents'})}/>}
