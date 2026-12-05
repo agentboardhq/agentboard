@@ -16,7 +16,8 @@ vulnerability reporting.
 
 ## Acceptance requires two independent audits
 
-A PR is eligible for maintainer consideration only when:
+Except for the temporary repository-owner exception below, a PR is eligible for
+maintainer consideration only when:
 
 1. Two eligible independent people listed in the [reviewer roster](.github/REVIEWERS.md)
    endorse complete audits of the current PR head and identified base revision.
@@ -75,7 +76,8 @@ For initial bootstrap only, the repository owner may admit the first reviewers
 through explicit, evidence-linked roster decisions. This establishes the initial
 trust anchors; it is not proof of independence. An owner, an agent or a second
 account must never be invented as an independent reviewer. The roster currently
-lists no admitted independent reviewers. PRs wait until the required people exist.
+lists no admitted independent reviewers. Non-owner PRs wait until the required
+people exist unless a separate scoped exception is explicitly authorized.
 
 Reviewers disclose shared control and material conflicts. Suspected duplicate
 identities, collusion, fabricated evidence, undisclosed conflicts or account
@@ -108,8 +110,33 @@ for exploitable details rather than publishing them in audit logs.
 manual checks and GitHub settings. Native approval counts cannot validate report
 quality or independent people. Maintainers must perform that part manually.
 
-The policy applies to maintainer-authored PRs too. Insufficient reviewers means the
-PR waits. There is no standing emergency bypass. Any exceptional departure requires
-an explicit owner decision recorded with scope, rationale and follow-up review;
-label it as an exception, never as satisfying quorum. Publication and deployments
-still require their own authorization.
+### Temporary repository-owner exception — 5 December 2026
+
+The repository owner explicitly exempted their own changes from the two-independent-
+reviewer requirement for now. This covers changes authored by owner `agentboardhq`
+and work performed by an agent on the owner's instructions, within that authorized
+scope. Ownership must be established through the repository account and recorded
+owner instruction, not a commit author string or an agent's claim.
+
+The owner may accept these changes without two independent audit reports. Record
+"owner exception" with the exact revision, owner authorization and validation
+results; never mark missing reviews as completed or describe this as quorum.
+Relevant tests, evidence, resolution of known blockers and an explicit merge decision
+still apply. An agent has no independent authority to merge unrelated work.
+
+The exception remains in effect until the owner revokes or replaces it. Review its
+continued use before public release. It does not grant reviewer eligibility, extra
+votes, collaborator permissions, or a blanket waiver for third-party contributions.
+Other maintainers and contributors still follow the two-person requirement.
+
+This owner decision also authorizes adopting this exception and integrating the
+pending documentation candidate `3cb9b965ae355982e74bf00add2d62ff8062f513`.
+It is an explicit governance decision, not a PR silently approving its own rules.
+No independent human review is claimed. Independent review remains welcome and
+must be recorded if performed; it is not a prerequisite for owner changes while
+this exception applies.
+
+Other departures still require an explicit owner decision with scope, rationale
+and follow-up review. Publication and deployments require separate authorization.
+The written exception does not itself configure a GitHub bypass; see the
+[enforcement plan](.github/REVIEW_ENFORCEMENT.md).

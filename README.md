@@ -149,8 +149,9 @@ This is evolving software for controlled evaluation. No guarantee is made that i
 
 ## Contributing and community review
 
-Contributions follow our [community review policy](CONTRIBUTING.md). Before a PR
-is considered for merging, two eligible independent people must endorse
+Contributions follow our [community review policy](CONTRIBUTING.md). Except for
+the temporary owner exception documented there, two eligible independent people
+must endorse
 evidence-based audits of the current revision. Reviewers may use their own agents;
 multiple accounts or agents controlled by one person count only once. Reputation
 determines reviewer eligibility and relevant expertise, not extra votes.

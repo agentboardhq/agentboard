@@ -1,5 +1,28 @@
 # Review policy enforcement
 
+## Temporary owner exception — 5 December 2026
+
+The owner explicitly exempted their own changes from two independent reviews for
+now; scope and remaining requirements are in CONTRIBUTING.md. This decision covers
+adopting the exception and integrating documentation candidate
+`3cb9b965ae355982e74bf00add2d62ff8062f513`. The rationale is to let the owner continue
+release preparation while the independent reviewer roster is empty. Validation
+and known-blocker resolution still apply. This is not independent-review quorum.
+Revisit the exception before public release; it remains until revoked or replaced.
+
+No GitHub permission or protection setting was changed to implement this written
+policy. At the 3 December inspection, no classic branch rule was saved; do not
+claim enforcement is active. The future configuration below is a target, not a
+verified selective-bypass capability. Before activation, verify an owner-only
+review exception can be implemented without also bypassing checks or granting all
+administrators/collaborators an exception. If the platform cannot express that
+scope, record the limitation and obtain the owner's configuration decision rather
+than silently weakening unrelated protections. Test both owner and non-owner
+paths. Agent credentials do not become owner credentials through this policy.
+
+The earlier adoption/status sections below are historical. The 5 December decision
+supersedes their no-standing-owner-exception wording, not their other safeguards.
+
 ## Initial policy adoption — 3 December 2026
 
 The repository owner authorized reviewing and integrating the private release fixes
@@ -46,7 +69,8 @@ For exact branch `main`, preserve stronger existing rules and configure:
 - Dismiss stale approvals when reviewable changes are pushed.
 - Require approval of the most recent reviewable push by another reviewer.
 - Require conversation resolution.
-- Apply protections to administrators; no routine bypass.
+- Apply protections to administrators, with only the explicitly scoped owner review
+  exception if separately configured and verified; no general administrator bypass.
 - Disallow force pushes and branch deletion.
 
 These settings count eligible GitHub permissions, not the independent-person
@@ -83,11 +107,13 @@ Before changing visibility:
 - [ ] Finish the separate alpha security, history/secrets, license and release checks
   for the exact publication candidate. Obtain explicit owner authorization to publish.
 - [ ] Review and adopt the contribution policy/templates, and record real reviewer
-  eligibility. If the required independent people are unavailable, new PRs wait;
+  eligibility. If the required independent people are unavailable, non-owner PRs wait;
   do not count owner-operated agents as additional people.
 - [ ] Agree the CI execution path while preserving the existing automatic-CI pause
   unless the owner explicitly changes it. Record exact required job names and their
   trusted publishing source from real runs; no invented passing checks.
+- [ ] Revisit the temporary owner exception and verify its platform scope. Keep
+  required tests/checks and force/deletion protections separate from review counts.
 - [ ] Prepare the `main` settings listed above, including the agreed required checks.
   Complete GitHub account verification when saving. Record whether the rule is
   actually saved; a form or pending verification screen is not saved configuration.
@@ -101,7 +127,8 @@ At the separately authorized public transition:
 - [ ] Re-read the saved rule: two approvals, stale dismissal, latest-push approval,
   conversation resolution, administrator enforcement, no force push/deletion, and
   the agreed required status checks with the trusted source and up-to-date branch rule.
-- [ ] Verify insufficient approvals and missing/failed checks prevent merging; verify
+- [ ] Verify insufficient approvals block non-owner contributions, owner review
+  exceptions stay owner-only, and missing/failed checks still prevent merging; verify
   a reviewable update invalidates approvals. Use a disposable PR without merging it.
 - [ ] Verify denied direct pushes and force/deletion settings on a disposable test
   branch with equivalent protections. Never probe destructively against `main`.

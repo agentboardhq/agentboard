@@ -7,7 +7,9 @@ eligibility. GitHub permissions and review eligibility are separate.
 **No independent reviewers have been admitted yet.** The owner identity
 `agentboardhq` is the bootstrap policy steward, not an additional independent vote
 on owner-authored or owner-controlled contributions. Multiple owner-operated
-agents cannot fill the two-person requirement.
+agents cannot fill the two-person requirement. The temporary owner exception in
+CONTRIBUTING.md permits owner changes without that quorum; it does not admit the
+owner or their agents as independent reviewers.
 
 | Person's GitHub identity | Expertise / role | Admission evidence and decision | Admitted | Next review | Status |
 | --- | --- | --- | --- | --- | --- |

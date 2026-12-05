@@ -19,6 +19,9 @@ Reviewers post their own [audit reports](https://github.com/agentboardhq/agentbo
 against the current head/base SHAs. These links target the adopted policy on main;
 before its initial adoption, use the policy files in this PR's Files changed view.
 
+- Acceptance route: standard review / temporary owner exception.
+- Owner route only: owner authorization, scope and exact head SHA; mark independent
+  reviewer fields N/A rather than supplying fictional reports.
 - Independent eligible reviewer 1 report:
 - Independent eligible reviewer 2 report:
 - Relevant maintainer/security expertise:
