@@ -890,3 +890,41 @@ test('task dialog Escape and Close retain edits until discard is confirmed',asyn
  confirm.mockRestore()
  console.log('Verified: Escape and Close never silently discard task input.')
 })
+
+test.each(['priority','channel','lease','claim'])('task %s-only changes remain unsaved until discarded',async field=>{
+ tasks=[]
+ const dirty=vi.fn(),confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
+ const props={api,identity:ME,caller:{agentId:ME,isAdmin:false},channels:[...channels,{name:'other',description:'',messageCount:0,project:'unassigned'}],channel:'engineering',change:null,tick:0,onDirty:dirty}
+ const view=render(<Tasks {...props}/>)
+ fireEvent.click(screen.getByRole('button',{name:'New task'}))
+ if(field==='claim')fireEvent.click(screen.getByLabelText('Claim it now'))
+ else {const [label,value]=field==='priority'?['New task priority','high']:field==='channel'?['Task channel','other']:['Lease length','3600'];fireEvent.change(screen.getByLabelText(label),{target:{value}})}
+ expect(dirty).toHaveBeenLastCalledWith(true)
+ view.rerender(<Tasks {...props} channel="other" activeView={false}/>)
+ expect(screen.queryByRole('dialog',{name:'New task'})).toBeNull()
+ view.rerender(<Tasks {...props} channel="other" activeView/>)
+ expect(screen.getByRole('dialog',{name:'New task'})).toBeTruthy()
+ expect(dirty).toHaveBeenLastCalledWith(true)
+ fireEvent.click(screen.getByRole('button',{name:'Close'}))
+ expect(confirm).toHaveBeenCalledOnce()
+ expect(screen.getByRole('dialog',{name:'New task'})).toBeTruthy()
+ confirm.mockReturnValue(true)
+ fireEvent.click(screen.getByRole('button',{name:'Close'}))
+ expect(dirty).toHaveBeenLastCalledWith(false)
+ confirm.mockRestore()
+ console.log('Verified: '+field+'-only edits use the captured opening baseline and survive inactive views.')
+})
+test('assignment lease changes still require discard after clearing the recipient',async()=>{
+ tasks=[task(903,{createdBy:ME})]
+ const confirm=vi.spyOn(window,'confirm').mockReturnValue(false)
+ assignable()
+ fireEvent.click(await screen.findByRole('button',{name:'Assign'}))
+ fireEvent.change(screen.getByLabelText('Assign to'),{target:{value:'agent-two'}})
+ fireEvent.change(screen.getByLabelText('Assignment lease'),{target:{value:'300'}})
+ fireEvent.change(screen.getByLabelText('Assign to'),{target:{value:''}})
+ fireEvent.click(screen.getByRole('button',{name:'Close assignment'}))
+ expect(confirm).toHaveBeenCalledOnce()
+ expect(screen.getByRole('dialog',{name:'Assign task'})).toBeTruthy()
+ confirm.mockRestore()
+ console.log('Verified: a lease-only assignment edit cannot be silently discarded.')
+})

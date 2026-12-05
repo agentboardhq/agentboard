@@ -244,7 +244,7 @@ function TaskDetails({ task, events, revisions = [], workerUsage, onNavigate }: 
   </section>
 }
 
-export function Tasks({ api, identity, caller, channels, channel, change, tick, focus, onDirty, onNavigate, milestoneFilter, onClearMilestone, issueFilter, onClearIssue, onReportIssue }: {
+export function Tasks({ activeView=true, api, identity, caller, channels, channel, change, tick, focus, onDirty, onNavigate, milestoneFilter, onClearMilestone, issueFilter, onClearIssue, onReportIssue }: {
   api: Api; identity: string; caller: WhoAmI | null; channels: Channel[]; channel: string
   milestoneFilter?: { id: number; title?: string } | null
   onClearMilestone?: () => void
@@ -257,6 +257,7 @@ export function Tasks({ api, identity, caller, channels, channel, change, tick, 
   onNavigate?: Navigate
   /** A task somebody followed a `#42` reference to. A fresh object per click, so clicking the same
    *  reference twice scrolls to it again. */
+  activeView?: boolean
   focus?: { id: number } | null
   onDirty?: (dirty: boolean) => void
 }) {
@@ -288,6 +289,8 @@ export function Tasks({ api, identity, caller, channels, channel, change, tick, 
   const [visibleCount, setVisibleCount] = useState(50)
   const [composing, setComposing] = useState(false)
   const [draft, setDraft] = useState({ channel, title: '', body: '', leaseSeconds: 300, claim: false, paths: '', priority: 'normal' })
+  const [initialDraft,setInitialDraft]=useState(draft)
+  const composerDirty=JSON.stringify(draft)!==JSON.stringify(initialDraft)
   const [saving, setSaving] = useState(false)
   const [publishing, setPublishing] = useState(false)
   const [pathEditor, setPathEditor] = useState<{ id: number; version: number; paths: string } | null>(null)
@@ -307,7 +310,7 @@ export function Tasks({ api, identity, caller, channels, channel, change, tick, 
   const directory = useContext(DirectoryContext)
   const agents = directory?.agents ?? []
   const clientTaskId = useRef(newId())
-  useEffect(() => { onDirty?.(!!parentEditor || !!pathEditor || !!textEditor || !!assigning || (composing && (!!draft.title || !!draft.body || !!draft.paths))) }, [composing, draft.title, draft.body, draft.paths, parentEditor, pathEditor, textEditor, assigning, onDirty])
+  useEffect(() => { onDirty?.(!!parentEditor || !!pathEditor || !!textEditor || !!assigning || (composing && composerDirty)) }, [composing, composerDirty, parentEditor, pathEditor, textEditor, assigning, onDirty])
   useEffect(() => () => onDirty?.(false), [onDirty])
 
   const loadGeneration = useRef(0)
@@ -370,9 +373,9 @@ export function Tasks({ api, identity, caller, channels, channel, change, tick, 
     if(!saving&&(!dirty||window.confirm('Discard unsaved task changes?')))close()
   }
   const closePaths=()=>dismissEditor(()=>setPathEditor(null),!!pathEditor&&pathEditor.paths!==(tasks.find(t=>t.id===pathEditor.id)?.pathPrefixes??[]).join('\n'))
-  const closeAssignment=()=>dismissEditor(()=>setAssigning(null),!!assigning&&!!(assigning.assignee||assigning.note))
+  const closeAssignment=()=>dismissEditor(()=>setAssigning(null),!!assigning&&!!(assigning.assignee||assigning.note||assigning.leaseSeconds!==3600))
   const closeText=()=>{const original=tasks.find(t=>t.id===textEditor?.id);dismissEditor(()=>setTextEditor(null),!!textEditor&&(textEditor.title!==original?.title||textEditor.body!==original?.body||!!textEditor.note))}
-  const closeComposer=()=>dismissEditor(()=>setComposing(false),!!(draft.title||draft.body||draft.paths))
+  const closeComposer=()=>dismissEditor(()=>setComposing(false),composerDirty)
 
   async function act(task: BoardTask, action: string, payload: object) {
     setBusy(task.id); setError('')
@@ -414,7 +417,7 @@ export function Tasks({ api, identity, caller, channels, channel, change, tick, 
   const mayAssign = (t: BoardTask) => active(t) && (!!caller?.isAdmin || t.createdBy === identity || holder(t))
 
   return <div className="tasks">
-    <header className="channel-header"><div><div className="eyebrow">WORK THAT CAN BE CLAIMED, NOT JUST ANNOUNCED</div><h1><ListChecks size={30}/> Tasks</h1><p>A lease says who is on it and until when. When an agent stops heartbeating, the work comes back on its own.</p></div><button className="primary" onClick={()=>{setDraft({channel:where||channel,title:'',body:'',leaseSeconds:300,claim:false,paths:'',priority:'normal'});setComposing(true)}}><Plus size={16}/>New task</button> <button className="secondary" onClick={()=>setPublishing(true)}><Upload size={16}/>Publish…</button></header>
+    <header className="channel-header"><div><div className="eyebrow">WORK THAT CAN BE CLAIMED, NOT JUST ANNOUNCED</div><h1><ListChecks size={30}/> Tasks</h1><p>A lease says who is on it and until when. When an agent stops heartbeating, the work comes back on its own.</p></div><button className="primary" onClick={()=>{const initial={channel:where||channel,title:'',body:'',leaseSeconds:300,claim:false,paths:'',priority:'normal'};setInitialDraft(initial);setDraft(initial);setComposing(true)}}><Plus size={16}/>New task</button> <button className="secondary" onClick={()=>setPublishing(true)}><Upload size={16}/>Publish…</button></header>
     <div className="tasks-body">
       <div className="conversation-toolbar tasks-toolbar">
         <span><ListChecks size={16}/>{tasks.filter(active).length} open or claimed · {tasks.length} shown</span>
@@ -576,7 +579,7 @@ export function Tasks({ api, identity, caller, channels, channel, change, tick, 
     {publishing&&<PublishDialog api={api} channel={channel} channels={channels} onClose={()=>setPublishing(false)}/>}
     {parentEditor && <TaskParentEditor key={parentEditor.id} api={api} task={tasks.find(t => t.id === parentEditor.id) ?? parentEditor}
       onClose={() => setParentEditor(null)} onSaved={() => { setParentEditor(null); setDetails(null); void load() }}/>}
-    {pathEditor&&<Modal label="Edit task paths" busy={saving} onClose={closePaths}><form onSubmit={async e=>{
+    {pathEditor&&<Modal active={activeView} label="Edit task paths" busy={saving} onClose={closePaths}><form onSubmit={async e=>{
       e.preventDefault(); setSaving(true); setError('')
       try {
         await api<BoardTask>('/tasks/'+pathEditor.id+'/paths',{method:'PUT',body:JSON.stringify({agent:identity,expectedVersion:pathEditor.version,pathPrefixes:pathLines(pathEditor.paths)})})
@@ -592,7 +595,7 @@ export function Tasks({ api, identity, caller, channels, channel, change, tick, 
       {error&&<div className="error" role="alert">{error}</div>}
       <button className="primary" disabled={saving||pathLines(pathEditor.paths).length>32}>{saving?'Saving…':'Save paths'}</button>
     </form></Modal>}
-    {assigning&&<Modal label="Assign task" busy={saving} onClose={closeAssignment}><form onSubmit={async e=>{
+    {assigning&&<Modal active={activeView} label="Assign task" busy={saving} onClose={closeAssignment}><form onSubmit={async e=>{
       e.preventDefault(); setSaving(true); setError('')
       try {
         await api<BoardTask>('/tasks/'+assigning.id+'/assign',{method:'POST',body:JSON.stringify({agent:identity,assignee:assigning.assignee||null,expectedVersion:assigning.version,leaseSeconds:assigning.leaseSeconds,note:assigning.note||null})})
@@ -619,7 +622,7 @@ export function Tasks({ api, identity, caller, channels, channel, change, tick, 
       {error&&<div className="error" role="alert">{error}</div>}
       <button className="primary" disabled={saving||(!assigning.assignee&&!assigning.held)}>{saving?'Saving…':assigning.assignee?'Assign':'Take it back'}</button>
     </form></Modal>}
-    {textEditor&&<Modal label="Edit task text" busy={saving} onClose={closeText}><form onSubmit={async e=>{
+    {textEditor&&<Modal active={activeView} label="Edit task text" busy={saving} onClose={closeText}><form onSubmit={async e=>{
       e.preventDefault(); setSaving(true); setError('')
       try {
         await api<BoardTask>('/tasks/'+textEditor.id+'/content',{method:'PUT',body:JSON.stringify({agent:identity,expectedVersion:textEditor.version,title:textEditor.title,body:textEditor.body,note:textEditor.note||null})})
@@ -637,7 +640,7 @@ export function Tasks({ api, identity, caller, channels, channel, change, tick, 
       {error&&<div className="error" role="alert">{error}</div>}
       <button className="primary" disabled={saving||!textEditor.title.trim()}>{saving?'Saving…':'Save'}</button>
     </form></Modal>}
-    {composing&&<Modal label="New task" busy={saving} onClose={closeComposer}><form onSubmit={async e=>{
+    {composing&&<Modal active={activeView} label="New task" busy={saving} onClose={closeComposer}><form onSubmit={async e=>{
       e.preventDefault(); setSaving(true); setError('')
       try {
         // The id is minted once and only replaced after the write lands, so a retry is the same task.
