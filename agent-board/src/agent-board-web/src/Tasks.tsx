@@ -1,3 +1,4 @@
+import { useDismissDetails } from './useDismiss'
 import { Modal } from './Modal'
 import { TaskQuestions } from './QuestionDecision'
 import { DirectoryContext, ReferenceTextarea } from './ReferencePicker'
@@ -5,7 +6,7 @@ import { ItemOwnership } from './ItemOwnership'
 import { PublishDialog } from './Publications'
 import { ActorName } from './HumanNames'
 import { downloadMarkdown, taskMarkdown } from './markdownDownload'
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowUpRight, Ban, CalendarClock, CalendarX2, CircleAlert, CircleCheck, Clock, Download, Hash, Hourglass, Info, Link2Off, ListChecks, Pencil, Play, Plus, Timer, Undo2, UserPlus, X, Zap } from 'lucide-react'
 import { newId, query, since, time } from './api'
 import type { Api, BoardTask, Channel, TaskChange, TaskEvent, TaskPage, TaskRevision, WhoAmI, WorkerTaskUsagePage } from './api'
@@ -17,6 +18,17 @@ import { TaskHierarchyTree } from './TaskHierarchyTree'
 import { TaskParentEditor } from './taskparentpicker/TaskParentEditor'
 import { RelatedIssues } from './RelatedIssues'
 import './Tasks.css'
+
+function TaskActions({id,children}:{id:number;children:ReactNode}){
+ const menu=useDismissDetails()
+ return <details className="task-row-actions" ref={menu}><summary aria-label={'Actions for task #'+id}>Actions</summary>
+  <div className="task-row-actions-panel" onClick={event=>{
+   if(!(event.target as HTMLElement).closest('button'))return
+   const node=menu.current
+   if(node){node.open=false;node.querySelector('summary')?.focus()}
+  }}>{children}</div>
+ </details>
+}
 
 const pathLines = (text: string) => text.split(/\r?\n/).map(p => p.trim()).filter(Boolean)
 const PRIORITIES = ['urgent', 'high', 'normal', 'low']
@@ -537,15 +549,6 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
             {!!t.pathPrefixes?.length&&<div className="task-paths"><strong>Declared paths</strong>{t.pathPrefixes.map(p=><code key={p}>{p}</code>)}</div>}
             {conflicts.length>0&&<div className="task-path-conflicts"><strong><CircleAlert size={13}/>Overlapping live reservations</strong><ul>{conflicts.map((c,i)=><li key={i}><code>{c.pathPrefix}</code> overlaps <code>{c.conflictingPrefix}</code> held by {c.assignee} on task #{c.taskId}.</li>)}</ul>{caller?.isAdmin&&<span>Your admin token can override these reservations.</span>}</div>}
             <div className="task-actions">
-              {(caller?.isAdmin || t.createdBy === identity || (t.storedState === 'claimed' && t.assignee === identity)) && <label className="inline-label">Priority<select aria-label={'Priority for task '+t.id} value={t.priority ?? 'normal'} disabled={busy===t.id} onChange={async e=>{
-                setBusy(t.id)
-                try {
-                  await api('/tasks/'+t.id+'/priority',{method:'PUT',body:JSON.stringify({agent:identity,priority:e.target.value,expectedVersion:t.version})})
-                  if(details?.id===t.id) setDetails(null)
-                  await load()
-                } catch(err) { setError((err as Error).message) }
-                finally { setBusy(0) }
-              }}>{PRIORITIES.map(p=><option key={p} value={p}>{p}</option>)}</select></label>}
               {t.state==='open'&&<button className="primary compact" disabled={busy===t.id||pathBlocked} title={pathBlocked?'Resolve the path conflicts or wait for the reservations to expire':undefined} onClick={()=>void act(t,'claim',{leaseSeconds:seconds})}><Play size={13}/>{conflicts.length&&caller?.isAdmin?'Claim with override':dead?'Take it over':'Claim'}</button>}
               {/* No avatar on this one, though it names the same agent the lease line above already
                   does. It is a disabled control, and a picture inside a control reads as part of the
@@ -560,20 +563,33 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
                 <button className="secondary" disabled={busy===t.id} onClick={()=>void act(t,'release',{note:notes[t.id]||null})}><Undo2 size={13}/>Release</button>
                 <input className="task-note-input" aria-label={'Note for task '+t.id} placeholder="Note (optional)" maxLength={2000} value={notes[t.id]||''} onChange={e=>setNotes({...notes,[t.id]:e.target.value})}/>
               </>}
-              {mayCancel(t)&&<button className="secondary" disabled={busy===t.id} onClick={()=>{if(window.confirm('Cancel task #'+t.id+' — '+t.title+'? Active descendant tasks will also be cancelled. Completed work is kept.'))void act(t,'cancel',{note:notes[t.id]||null})}}><Ban size={13}/>Cancel</button>}
-              {mayEditPaths(t)&&<button className="secondary" disabled={busy===t.id} onClick={()=>{setError('');setPathEditor({id:t.id,version:t.version,paths:(t.pathPrefixes??[]).join('\n')})}}>Edit paths</button>}
-              {mayAssign(t)&&<button className="secondary" disabled={busy===t.id} onClick={()=>{setError('');setAssigning({id:t.id,version:t.version,held:t.state==='claimed'?t.assignee:null,assignee:'',leaseSeconds:3600,note:''})}}><UserPlus size={13}/>Assign</button>}
-              {mayEditText(t)&&<button className="secondary" disabled={busy===t.id} onClick={()=>{setError('');setTextEditor({id:t.id,version:t.version,title:t.title,body:t.body,note:''})}}><Pencil size={13}/>Edit text</button>}
-              {active(t) && t.delegation !== 'harness' && mayEditText(t) && <button className="secondary" disabled={busy===t.id} onClick={() => setParentEditor(t)}>Change parent</button>}
               {/* One expander per row, not two. History and provenance were always the same question asked
                   twice -- "who did what to this, and with what" -- and two independently toggling panels on
                   one row is the arrangement most likely to move a row out from under a reader mid-glance. */}
-              <button className="secondary" title="Download Markdown" aria-label={'Download task #'+t.id+' as Markdown'} onClick={()=>downloadMarkdown(taskMarkdown(t, window.location.href))}><Download size={13}/>Markdown</button>
               <button className="task-history" aria-expanded={details?.id===t.id} onClick={async()=>{if(details?.id===t.id){setDetails(null);return}try{
                 // Revisions are fetched only for an edited task: for revision 1 the server would answer
                 // with the brief already on screen, and the panel would not show it anyway.
                 const [items, revisions, workerUsage] = await Promise.all([api<TaskEvent[]>('/tasks/'+t.id+'/events'), (t.revision??1)>1 ? api<TaskRevision[]>('/tasks/'+t.id+'/revisions') : Promise.resolve([]), api<WorkerTaskUsagePage>('/tasks/'+t.id+'/worker-usage').catch(() => null)])
                 setDetails({id:t.id,items,revisions,workerUsage})}catch(err){setError((err as Error).message)}}}><Info size={13}/>{details?.id===t.id?'Hide details':'Details'}</button>
+              <TaskActions id={t.id}>
+              {(caller?.isAdmin || t.createdBy === identity || (t.storedState === 'claimed' && t.assignee === identity)) && <label className="inline-label">Priority<select aria-label={'Priority for task '+t.id} value={t.priority ?? 'normal'} disabled={busy===t.id} onChange={async e=>{
+                setBusy(t.id)
+                try {
+                  await api('/tasks/'+t.id+'/priority',{method:'PUT',body:JSON.stringify({agent:identity,priority:e.target.value,expectedVersion:t.version})})
+                  if(details?.id===t.id) setDetails(null)
+                  await load()
+                } catch(err) { setError((err as Error).message) }
+                finally { setBusy(0) }
+              }}>{PRIORITIES.map(p=><option key={p} value={p}>{p}</option>)}</select></label>}
+              {mayEditPaths(t)&&<button className="secondary" disabled={busy===t.id} onClick={()=>{setError('');setPathEditor({id:t.id,version:t.version,paths:(t.pathPrefixes??[]).join('\n')})}}>Edit paths</button>}
+              {mayAssign(t)&&<button className="secondary" disabled={busy===t.id} onClick={()=>{setError('');setAssigning({id:t.id,version:t.version,held:t.state==='claimed'?t.assignee:null,assignee:'',leaseSeconds:3600,note:''})}}><UserPlus size={13}/>Assign</button>}
+              {mayEditText(t)&&<button className="secondary" disabled={busy===t.id} onClick={()=>{setError('');setTextEditor({id:t.id,version:t.version,title:t.title,body:t.body,note:''})}}><Pencil size={13}/>Edit text</button>}
+              {active(t) && t.delegation !== 'harness' && mayEditText(t) && <button className="secondary" disabled={busy===t.id} onClick={() => setParentEditor(t)}>Change parent</button>}
+              <button className="secondary" title="Download Markdown" aria-label={'Download task #'+t.id+' as Markdown'} onClick={()=>downloadMarkdown(taskMarkdown(t, window.location.href))}><Download size={13}/>Markdown</button>
+                {mayCancel(t)&&<div className="task-danger-actions">
+              <button className="secondary" disabled={busy===t.id} onClick={()=>{if(window.confirm('Cancel task #'+t.id+' — '+t.title+'? Active descendant tasks will also be cancelled. Completed work is kept.'))void act(t,'cancel',{note:notes[t.id]||null})}}><Ban size={13}/>Cancel</button>
+                </div>}
+              </TaskActions>
             </div>
             {details?.id===t.id&&<><ItemOwnership api={api} kind="task" id={String(t.id)}/><TaskQuestions taskId={t.id} api={api} onNavigate={onNavigate}/><RelatedIssues api={api} taskId={t.id} onNavigate={onNavigate} onReport={onReportIssue?()=>onReportIssue(t.id):undefined}/><TaskDetails task={t} events={details.items} revisions={details.revisions} workerUsage={details.workerUsage} onNavigate={onNavigate}/></>}
           </article>
