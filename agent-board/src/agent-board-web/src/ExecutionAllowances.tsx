@@ -1,3 +1,4 @@
+import {useDraftReport} from './useDraftReport'
 import {useState} from 'react'
 
 import type {Api} from './api'
@@ -10,13 +11,15 @@ type Ledger={ledgerVersion:number;originalTeamTurns:number;originalCommittedTurn
 
 const root='/provisioning/execution-allowances'
 
-export function ExecutionAllowances({api,isAdmin}:{api:Api;isAdmin:boolean}){
+export function ExecutionAllowances({api,isAdmin,onDirty}:{api:Api;isAdmin:boolean;onDirty?:(dirty:boolean)=>void}){
 
  const [plan,setPlan]=useState(''),[ledger,setLedger]=useState<Ledger|null>(null),[draft,setDraft]=useState(''),[kind,setKind]=useState('grants')
 
+ const [loadedPlan,setLoadedPlan]=useState('')
  const [error,setError]=useState(''),[busy,setBusy]=useState(false)
 
- async function load(id=plan){const value=await api<Ledger>(root+'/plans/'+encodeURIComponent(id));setLedger(value)}
+ useDraftReport(busy || draft.length>0 || plan!==loadedPlan || kind!=='grants',onDirty)
+ async function load(id=plan){const value=await api<Ledger>(root+'/plans/'+encodeURIComponent(id));setLedger(value);setLoadedPlan(id)}
 
  async function action(run:()=>Promise<void>){setBusy(true);setError('');try{await run()}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
 
@@ -28,7 +31,7 @@ export function ExecutionAllowances({api,isAdmin}:{api:Api;isAdmin:boolean}){
 
  {isAdmin&&<details><summary>Submit reviewed allowance evidence</summary><p>Record the complete original roster and its reviewed consumption before proposing additional turns. Unknown history cannot receive a grant. No credentials belong here.</p>
 
- <form onSubmit={e=>{e.preventDefault();void action(async()=>{const value=JSON.parse(draft);await api(root+'/'+kind,{method:'POST',body:JSON.stringify(value)});setPlan(value.planId);setDraft('');await load(value.planId)})}}>
+ <form onSubmit={e=>{e.preventDefault();void action(async()=>{const value=JSON.parse(draft);await api(root+'/'+kind,{method:'POST',body:JSON.stringify(value)});setPlan(value.planId);setDraft('');setKind('grants');await load(value.planId)})}}>
 
  <label>Record type<select value={kind} onChange={e=>setKind(e.target.value)}><option value="grants">Additional-turn proposal</option><option value="baselines">Immutable accounting baseline</option></select></label>
 

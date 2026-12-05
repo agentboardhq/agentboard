@@ -34,3 +34,11 @@
 .provisioning .recruitment-proposal label:has(input[type=checkbox]) {flex-direction:row;align-items:center;gap:8px}
 .provisioning input[type=checkbox] {width:14px;flex:0 0 14px;margin:0}
 @media(max-width:700px){.provisioning{padding:16px}.provisioning .connection-card dl{grid-template-columns:1fr}.provisioning > .channel-header .connection-actions{justify-content:flex-start}}
+
+.hr-sections{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 24px}
+.hr-sections a{padding:10px 14px;border:1px solid var(--board-border);border-radius:8px;color:var(--board-text);text-decoration:none}
+.hr-sections a[aria-current="page"]{background:var(--board-accent-soft);color:var(--board-accent);border-color:var(--board-accent)}
+.hr-workspace{flex:1;min-height:0;overflow:auto}
+.hr-workspace[hidden],.provisioning [hidden]{display:none}
+.provisioning .recruitment-proposal>header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+.provisioning .hr-history>h2{font-size:18px;margin:0 0 16px}

@@ -1,3 +1,4 @@
+import {routeHref} from './route'
 import { useDraftReport } from './useDraftReport'
 import { Users, Plus, RefreshCw } from 'lucide-react'
 import { TeamDirectory } from './TeamDirectory'
@@ -75,15 +76,25 @@ type RequestRow={id:string;request:{agentId:string;purpose:string};state:string;
 type Report={agentId:string;state:string;detail:string;createdAt:string;basis:string}
 const member=():Member=>({requestId:newId(),agentId:'',purpose:'',project:'',team:'',role:'implementer',mode:'invite',expiresInMinutes:60,reuseExisting:false,runtime:'',model:'',host:'',worktree:'',maxTurns:3,timeoutSeconds:600,startup:false,responsibilities:''})
 const plan=():Plan=>({id:newId(),title:'',objective:'',maxTeamTurns:12,members:[member()]})
-export function Provisioning({api,isAdmin,agentId,dedicatedProject,onOpenAgents}:{api:Api;isAdmin:boolean;agentId:string|null;dedicatedProject?:string;onOpenAgents?:()=>void}) {
+export type HrSection='teams'|'plans'|'recruitment'|'runtime'
+export function Provisioning({api,isAdmin,agentId,dedicatedProject,onOpenAgents,section:controlledSection,onSection,project,onDirty}:{api:Api;isAdmin:boolean;agentId:string|null;dedicatedProject?:string;onOpenAgents?:()=>void;section?:HrSection;onSection?:(section:HrSection)=>void;project?:string;onDirty?:(dirty:boolean)=>void}) {
  const [draft,setDraft]=useState<Plan>(()=>({...plan(),members:[{...member(),project:dedicatedProject??''}]})),[recruiter,setRecruiter]=useState(agentId||'')
+ const [localSection,setLocalSection]=useState<HrSection>('teams')
+ const section=controlledSection??localSection
+ function chooseSection(next:HrSection){setLocalSection(next);onSection?.(next)}
+ const [baseline,setBaseline]=useState(draft)
+ const [editorPending,setEditorPending]=useState<Record<string,boolean>>({})
+ function reportEditor(name:string,value:boolean){setEditorPending(previous=>previous[name]===value?previous:{...previous,[name]:value})}
+ function resetProposal(){const next={...plan(),members:[{...member(),project:dedicatedProject??''}]};setDraft(next);setBaseline(next);setRecruiter(agentId||'')}
  const [rows,setRows]=useState<Row[]>([]),[requests,setRequests]=useState<RequestRow[]>([]),[reports,setReports]=useState<Report[]>([])
  const [loading,setLoading]=useState(true)
  const [proposalOpen,setProposalOpen]=useState(false)
- const proposalRef=useRef<HTMLDetailsElement>(null)
- function showProposal(){setProposalOpen(true);proposalRef.current?.scrollIntoView?.({behavior:'smooth',block:'start'});proposalRef.current?.querySelector('summary')?.focus()}
+ const proposalRef=useRef<HTMLElement>(null)
+ function showProposal(){chooseSection('plans');setProposalOpen(true)}
+ useEffect(()=>{if(section==='plans'&&proposalOpen){proposalRef.current?.scrollIntoView?.({behavior:'smooth',block:'start'});proposalRef.current?.querySelector<HTMLElement>('h2')?.focus()}},[section,proposalOpen])
  const [cancelling,setCancelling]=useState<string|null>(null)
  const [agents,setAgents]=useState<{id:string}[]>([]),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false)
+ useDraftReport(busy || cancelling!==null || recruiter!==(agentId||'') || JSON.stringify(draft)!==JSON.stringify(baseline) || Object.values(editorPending).some(Boolean),onDirty)
  const generation=useRef(0)
  async function reload(current:number){
   const [p,q,r,a]=await Promise.all([api<Row[]>('/provisioning/plans'),api<RequestRow[]>('/provisioning/requests'),api<Report[]>('/provisioning/runtime-reports'),api<{agents:{id:string}[]}>('/roster')])
@@ -93,7 +104,7 @@ export function Provisioning({api,isAdmin,agentId,dedicatedProject,onOpenAgents}
  useEffect(()=>{
   const current=++generation.current
   setCancelling(null);setRows([]);setRequests([]);setReports([]);setAgents([]);setRecruiter(agentId||'')
-  setDraft({...plan(),members:[{...member(),project:dedicatedProject??''}]})
+  resetProposal()
   setLoading(true);setBusy(false);setError('');setNotice('')
   void reload(current).catch(e=>{if(current===generation.current)setError(e.message)}).finally(()=>{if(current===generation.current)setLoading(false)})
   return()=>{generation.current++}
@@ -105,19 +116,21 @@ export function Provisioning({api,isAdmin,agentId,dedicatedProject,onOpenAgents}
   catch(e){if(active())setError((e as Error).message)}finally{if(active())setBusy(false)}
  }
  function change(i:number,key:keyof Member,value:unknown){setDraft(d=>({...d,members:d.members.map((m,j)=>i===j?{...m,[key]:value}:m)}))}
- return <section className="connections provisioning"><header className="channel-header"><div><div className="eyebrow">WORKING GROUPS AND REVIEWED RECRUITMENT</div><h1><Users size={30}/>Teams · HR</h1><p>Plan a team, review its boundaries and track each recruit.</p></div><div className="connection-actions"><button type="button" className="primary" onClick={showProposal}><Plus size={16}/>Propose a team</button>{onOpenAgents&&<button onClick={onOpenAgents}>Open agent directory</button>}<button disabled={busy||loading} onClick={()=>void act(async()=>{})}><RefreshCw size={16}/>Refresh</button></div></header>
+ return <section className="connections provisioning"><header className="channel-header"><div><div className="eyebrow">WORKING GROUPS AND REVIEWED RECRUITMENT</div><h1><Users size={30}/>{section==='runtime'?'Runtime administration':'Teams · HR'}</h1><p>{section==='runtime'?'Review runtime revisions, execution allowances and reported activity.':'Plan a team, review its boundaries and track each recruit.'}</p></div><div className="connection-actions"><button type="button" className="primary" onClick={showProposal}><Plus size={16}/>Propose a team</button>{onOpenAgents&&<button onClick={onOpenAgents}>Open agent directory</button>}<button disabled={busy||loading} onClick={()=>void act(async()=>{})}><RefreshCw size={16}/>Refresh</button></div></header>
  <p className="connection-note">Project and role assignments organise work; they do not restrict board visibility. New recruits stay pending until human approval. Runtime readiness and activity are self-reported; the board does not start host processes.</p>
- <TeamDirectory api={api} isAdmin={isAdmin}/>
- <details className="recruitment-guide"><summary>How recruitment works</summary><ol className="recruitment-steps" aria-label="Recruitment workflow">
+ <nav className="hr-sections" aria-label="Teams and HR sections">{(['teams','plans','recruitment','runtime'] as const).map(item=><a key={item} href={routeHref(item==='runtime'?{kind:'runtime'}:{kind:'hr',target:item},project)} aria-current={section===item?'page':undefined} onClick={event=>{if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;event.preventDefault();chooseSection(item)}}>{item==='runtime'?'Runtime administration':item[0].toUpperCase()+item.slice(1)}</a>)}</nav>
+ <div hidden={section!=='teams'}><TeamDirectory api={api} isAdmin={isAdmin} onDirty={value=>reportEditor('teams',value)}/></div>
+ <div hidden={section!=='recruitment'}><details className="recruitment-guide"><summary>How recruitment works</summary><ol className="recruitment-steps" aria-label="Recruitment workflow">
  <li><strong>1. Prepare</strong><p>Choose an existing recruiter. An administrator sets its recruitment allowance in the agent directory.</p></li>
  <li><strong>2. Plan and review</strong><p>Describe each role, reuse existing agents where suitable, and submit the plan for administrator approval.</p></li>
  <li><strong>3. Enroll</strong><p>The recruiter provisions approved members. A human approves newly enrolled identities in the agent directory.</p></li>
  <li><strong>4. Connect and verify</strong><p>Set up each agent on its host, then check its identity and reports. Plan approval alone does not start a worker.</p></li>
- </ol></details>
+ </ol></details></div>
  {loading&&<p role="status">Loading team plans and recruitment history…</p>}
  {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
- <details ref={proposalRef} open={proposalOpen} onToggle={e=>setProposalOpen(e.currentTarget.open)} className="recruitment-proposal"><summary tabIndex={-1}>Propose a team</summary><p>Already have the agents you need? Select “Reuse an existing agent” for each member. Creating a plan does not grant permissions or start processes.</p><form onSubmit={e=>{e.preventDefault();void act(async(active)=>{
- await api(isAdmin?'/provisioning/plans/for/'+encodeURIComponent(recruiter):'/provisioning/plans',{method:'POST',body:JSON.stringify(draft)});if(!active())return;setDraft({...plan(),members:[{...member(),project:dedicatedProject??''}]});setNotice('Team proposed. An operator must approve before recruitment.')
+ <div hidden={section!=='plans'}>
+ <section ref={proposalRef} hidden={!proposalOpen} className="recruitment-proposal"><header><h2 tabIndex={-1}>Propose a team</h2><div><button type="button" onClick={()=>setProposalOpen(false)}>Close proposal</button><button type="button" disabled={busy||loading} onClick={()=>{resetProposal();setProposalOpen(false)}}>Discard proposal</button></div></header><p>Already have the agents you need? Select “Reuse an existing agent” for each member. Creating a plan does not grant permissions or start processes.</p><form onSubmit={e=>{e.preventDefault();void act(async(active)=>{
+ await api(isAdmin?'/provisioning/plans/for/'+encodeURIComponent(recruiter):'/provisioning/plans',{method:'POST',body:JSON.stringify(draft)});if(!active())return;resetProposal();setNotice('Team proposed. An operator must approve before recruitment.')
  })}}><fieldset disabled={busy||loading}>
  {isAdmin&&<label>Recruiting agent<select required value={recruiter} onChange={e=>setRecruiter(e.target.value)}><option value="">Choose recruiter with an allowance</option>{agents.map(a=><option key={a.id}>{a.id}</option>)}</select></label>}
  <label>Team plan title<input required maxLength={120} value={draft.title} onChange={e=>setDraft({...draft,title:e.target.value})}/></label>
@@ -133,7 +146,7 @@ export function Provisioning({api,isAdmin,agentId,dedicatedProject,onOpenAgents}
  <button type="button" disabled={draft.members.length===1} onClick={()=>setDraft({...draft,members:draft.members.filter((_,j)=>j!==i)})}>Remove member</button>
  </section>)}
  <div className="connection-actions"><button type="button" disabled={draft.members.length>=12} onClick={()=>setDraft({...draft,members:[...draft.members,{...member(),project:dedicatedProject??''}]})}>Add member</button><button type="submit">Submit plan for review</button></div>
- </fieldset></form></details>
+ </fieldset></form></section>
  <h2>Team plans</h2><small>Latest 200 plans</small>{!loading&&!error&&!rows.length&&<p className="recruitment-empty">No team plans yet. Start with “Propose a team” above; existing agents can be reused.</p>}
  {rows.map(row=><article className="connection-card" key={row.id}><h3>{row.plan.title} · {row.state}</h3><p>{row.plan.objective}</p><small>Recruiter: {row.createdBy} · Team turn budget: {row.plan.maxTeamTurns}</small>
  {row.plan.members.map(m=><details key={m.requestId}><summary>{m.agentId} · {m.role} · {m.reuseExisting?'reuse':'new recruit'}</summary>
@@ -147,10 +160,11 @@ export function Provisioning({api,isAdmin,agentId,dedicatedProject,onOpenAgents}
  :<button disabled={busy} onClick={()=>setCancelling(row.id)}>Cancel plan and open invites</button>}</div>}
  {row.state==='approved'&&<p>Recruiter can provision each member through the private bootstrap tool. One-time secrets are written to its protected credential directory, never to this overview. Approve enrolled agents in Agents.</p>}
  </article>)}
- <details className="hr-history"><summary>Recruitment history <span className="hr-count">{loading?'…':error?'Unavailable':requests.length}</span></summary><small>Latest 500 requests</small>{!loading&&!error&&!requests.length&&<p className="recruitment-empty">No recruitment requests yet. Requests appear when a recruiter provisions a member of an approved plan.</p>}{requests.map(r=><article className="connection-card" key={r.id}><strong>{r.request.agentId} · {r.state}</strong><span>{r.request.purpose}</span><small>{r.createdBy} · {r.id}{r.lastSeenAt?' · authenticated '+new Date(r.lastSeenAt).toLocaleString():''}</small></article>)}
- </details><details className="hr-history"><summary>Runtime reports <span className="hr-count">{loading?'…':error?'Unavailable':reports.length}</span></summary><small>Latest 200 reports</small><p>Reports describe the agent's own observations. A stale “running” report does not prove a process is still running.</p>
+ </div>
+ <section hidden={section!=='recruitment'} className="hr-history"><h2>Recruitment history <span className="hr-count">{loading?'…':error?'Unavailable':requests.length}</span></h2><small>Latest 500 requests</small>{!loading&&!error&&!requests.length&&<p className="recruitment-empty">No recruitment requests yet. Requests appear when a recruiter provisions a member of an approved plan.</p>}{requests.map(r=><article className="connection-card" key={r.id}><strong>{r.request.agentId} · {r.state}</strong><span>{r.request.purpose}</span><small>{r.createdBy} · {r.id}{r.lastSeenAt?' · authenticated '+new Date(r.lastSeenAt).toLocaleString():''}</small></article>)}
+ </section><div hidden={section!=='runtime'}><section className="hr-history"><h2>Runtime reports <span className="hr-count">{loading?'…':error?'Unavailable':reports.length}</span></h2><small>Latest 200 reports</small><p>Reports describe the agent's own observations. A stale “running” report does not prove a process is still running.</p>
  {!loading&&!error&&!reports.length&&<p className="recruitment-empty">No runtime reports yet. Connected agents can report their readiness and activity here.</p>}
  {reports.map((r,i)=><article className="connection-card" key={i}><strong>{r.agentId} · {r.state}</strong><span>{r.detail}</span><small>{new Date(r.createdAt).toLocaleString()} · {r.basis}</small></article>)}
- </details><details className="hr-history"><summary>Runtime approvals and execution allowances</summary><RuntimeApprovals api={api} isAdmin={isAdmin} agentId={agentId}/><ExecutionAllowances api={api} isAdmin={isAdmin}/></details>
+ </section><RuntimeApprovals api={api} isAdmin={isAdmin} agentId={agentId} onDirty={value=>reportEditor('runtime',value)}/><ExecutionAllowances api={api} isAdmin={isAdmin} onDirty={value=>reportEditor('allowance',value)}/></div>
  </section>
 }

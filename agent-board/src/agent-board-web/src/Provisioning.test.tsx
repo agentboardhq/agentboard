@@ -187,14 +187,66 @@ test('an obsolete cancellation completion neither posts a notice nor refreshes t
  console.log('Verified: a write completion from an old context cannot add notices, launch old reads or change the new busy state.')
 })
 
-test('overview keeps guidance and history collapsed and header action opens the existing proposal',async()=>{
+test('the directory keeps recruitment details out of its view and the header opens a proposal directly',async()=>{
  const api=vi.fn(async(path:string)=>path==='/roster'?{agents:[]}:[])
- render(<Provisioning api={api as Api} isAdmin agentId={null}/>);await screen.findByText(/No team plans yet/)
- for(const label of ['How recruitment works','Recruitment history','Runtime reports']){
-  expect((screen.getByText(label).closest('details') as HTMLDetailsElement).open).toBe(false)
- }
+ render(<Provisioning api={api as Api} isAdmin agentId={null}/>)
+ await screen.findByRole('heading',{name:'Existing teams'})
+ expect(screen.queryByRole('heading',{name:/Recruitment history/})).toBeNull()
+ expect(screen.queryByRole('heading',{name:/Runtime reports/})).toBeNull()
  fireEvent.click(screen.getByRole('button',{name:'Propose a team'}))
- await waitFor(()=>expect((screen.getByText('Propose a team',{selector:'summary'}).closest('details') as HTMLDetailsElement).open).toBe(true))
+ expect(await screen.findByRole('heading',{name:'Propose a team'})).toBeDefined()
+ expect(screen.getByRole('textbox',{name:'Team plan title'}).closest('details')).toBeNull()
  expect(api.mock.calls.every(call=>call.length===1)).toBe(true)
- console.log('Verified: proposal opening and collapsed history change presentation without granting permissions or creating plans.')
+ console.log('Verified: the directory excludes unrelated history and opening the proposal requires no nested disclosure or write.')
+})
+
+
+test('flat HR sections expose one destination at a time and preserve an unfinished proposal without writes',async()=>{
+ const api=vi.fn(async(path:string)=>path==='/roster'?{agents:[{id:'recruiter'}]}:[])
+ let dirty=false
+ render(<Provisioning api={api as Api} isAdmin agentId={null} onDirty={value=>{dirty=value}}/>)
+ await screen.findByRole('heading',{name:'Existing teams'})
+ expect(screen.queryByRole('heading',{name:'Team plans'})).toBeNull()
+ expect(screen.queryByRole('heading',{name:'Runtime approvals'})).toBeNull()
+ fireEvent.click(screen.getByRole('button',{name:'Propose a team'}))
+ await screen.findByRole('textbox',{name:'Team plan title'})
+ fireEvent.change(screen.getByRole('textbox',{name:'Team plan title'}),{target:{value:'Retained proposal'}})
+ await waitFor(()=>expect(dirty).toBe(true))
+ fireEvent.click(screen.getByRole('link',{name:'Recruitment'}))
+ expect(screen.queryByRole('textbox',{name:'Team plan title'})).toBeNull()
+ expect(screen.getByRole('heading',{name:/Recruitment history/})).toBeDefined()
+ fireEvent.click(screen.getByRole('link',{name:'Runtime administration'}))
+ expect(screen.getByRole('heading',{name:'Runtime approvals'}).closest('details')).toBeNull()
+ expect(screen.getByRole('heading',{name:'Execution allowances'}).closest('details')).toBeNull()
+ fireEvent.click(screen.getByRole('link',{name:'Plans'}))
+ expect((screen.getByRole('textbox',{name:'Team plan title'}) as HTMLInputElement).value).toBe('Retained proposal')
+ fireEvent.click(screen.getByRole('button',{name:'Discard proposal'}))
+ await waitFor(()=>expect(dirty).toBe(false))
+ expect(api.mock.calls.every(call=>call.length===1)).toBe(true)
+ console.log('Verified: flat HR navigation hides unrelated editors, preserves a proposal, and discards it only through the explicit action without writes.')
+})
+
+
+test('team member choices and allowance lookup drafts independently retain HR across navigation',async()=>{
+ const api=vi.fn(async(path:string)=>path==='/roster'?{agents:[{id:'worker'}]}:path==='/teams?includeArchived=true'?[{id:'demo',name:'Demo',description:'',memberCount:0,archivedAt:null}]:path==='/teams/demo'?{members:[]}:[])
+ let dirty=false
+ render(<Provisioning api={api as Api} isAdmin agentId={null} onDirty={value=>{dirty=value}}/>)
+ fireEvent.click(await screen.findByRole('button',{name:'View members (0)'}))
+ const choice=await screen.findByRole('combobox',{name:'Agent to add'})
+ await waitFor(()=>expect((choice as HTMLSelectElement).disabled).toBe(false))
+ fireEvent.change(choice,{target:{value:'worker'}})
+ await waitFor(()=>expect(dirty).toBe(true))
+ fireEvent.click(screen.getByRole('link',{name:'Plans'}))
+ fireEvent.click(screen.getByRole('link',{name:'Teams'}))
+ expect((screen.getByRole('combobox',{name:'Agent to add'}) as HTMLSelectElement).value).toBe('worker')
+ fireEvent.change(choice,{target:{value:''}})
+ await waitFor(()=>expect(dirty).toBe(false))
+ fireEvent.click(screen.getByRole('link',{name:'Runtime administration'}))
+ fireEvent.change(screen.getByRole('textbox',{name:'Original enrollment plan ID'}),{target:{value:'unsubmitted-plan'}})
+ await waitFor(()=>expect(dirty).toBe(true))
+ fireEvent.click(screen.getByRole('link',{name:'Teams'}))
+ fireEvent.click(screen.getByRole('link',{name:'Runtime administration'}))
+ expect((screen.getByRole('textbox',{name:'Original enrollment plan ID'}) as HTMLInputElement).value).toBe('unsubmitted-plan')
+ expect(api.mock.calls.every(call=>call.length===1)).toBe(true)
+ console.log('Verified: team choices and unsent allowance lookups each preserve navigation state and report their own pending work without writes.')
 })

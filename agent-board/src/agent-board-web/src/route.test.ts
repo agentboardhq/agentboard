@@ -206,3 +206,15 @@ test('agent section links round-trip without changing bare identity links',()=>{
  expect(unopenable('#agent/agent-two?section=unknown')).toContain('unknown or ambiguous section')
  console.log('Verified: four flat agent sections share valid identity/scope links, while unknown, nested and ambiguous section links are rejected.')
 })
+
+
+test('HR sections and runtime administration have flat shareable routes',()=>{
+ for(const section of ['teams','plans','recruitment']){
+  const route={kind:'hr' as const,target:section}
+  expect(parseRoute(routeHref(route,'demo'))).toEqual(route)
+ }
+ expect(parseRoute('#runtime?in=demo')).toEqual({kind:'runtime'})
+ expect(parseRoute('#provisioning')).toEqual({kind:'provisioning'})
+ for(const value of ['#hr/plans/members','#hr/unknown','#runtime/approvals'])expect(parseRoute(value)).toBeNull()
+ console.log('Verified: HR sections and runtime administration are flat destinations, with the original Teams/HR entry retained.')
+})

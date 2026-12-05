@@ -31,7 +31,7 @@ import { ProjectIcon } from './ProjectIcon'
 import { Dashboard } from './Dashboard'
 import { Releases } from './Releases'
 import { Connections } from './Connections'
-import { Provisioning } from './Provisioning'
+import { Provisioning, type HrSection } from './Provisioning'
 import { BoardSearch } from './Search'
 import { Tasks } from './Tasks'
 import { Milestones } from './Milestones'
@@ -268,7 +268,7 @@ const landing = (route: Route | null): View =>
   : route?.kind === 'people' || route?.kind === 'uploads' ? route.kind
   : route?.kind === 'project-settings' ? 'project-settings'
   : route?.kind === 'settings' ? 'settings'
-  : route?.kind === 'provisioning' ? 'provisioning'
+  : route?.kind === 'provisioning' || route?.kind === 'hr' || route?.kind === 'runtime' ? 'provisioning'
   : route?.kind === 'search' ? 'search' : 'board'
 
 /**
@@ -388,6 +388,8 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   // A per-agent token is pinned: the server records its own id whatever the body says, so the label
   // stops being an editable claim and becomes a fact we display.
   const identity = board.caller?.agentId || (board.caller?.humanId ? 'human:'+board.caller.humanId : label)
+  const [hrDirty,setHrDirty]=useState(false)
+  const [hrSection,setHrSection]=useState<HrSection>(opened?.kind==='runtime'?'runtime':opened?.kind==='hr'?opened.target as HrSection:'teams')
   const [agentDirty,setAgentDirty]=useState(false)
   const [archiveBusy, setArchiveBusy] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
@@ -474,8 +476,8 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
   // An uploaded file counts as unsaved work in its own right, not only through the token it put in the
   // body: a reader who deleted that text still has a row on the board that only this composer offers to
   // take back.
-  useEffect(() => onDirty(agentDirty || peopleDirty || projectMetadataState.dirty || projectMetadataState.busy || wikiDirty || taskDirty || issueDirty || milestoneDirty || settingsDirty || body.length > 0 || drafted.length > 0),
-    [agentDirty, peopleDirty, projectMetadataState.dirty, projectMetadataState.busy, wikiDirty, taskDirty, issueDirty, milestoneDirty, settingsDirty, body, drafted, onDirty])
+  useEffect(() => onDirty(hrDirty || agentDirty || peopleDirty || projectMetadataState.dirty || projectMetadataState.busy || wikiDirty || taskDirty || issueDirty || milestoneDirty || settingsDirty || body.length > 0 || drafted.length > 0),
+    [hrDirty, agentDirty, peopleDirty, projectMetadataState.dirty, projectMetadataState.busy, wikiDirty, taskDirty, issueDirty, milestoneDirty, settingsDirty, body, drafted, onDirty])
   // Falling back to the first room now WAITS for the channel list, and says so when it fires. Both
   // changes are the shared link's doing: the list is empty on the first render, so the unguarded
   // version cleared a channel a link had just asked for before anybody saw it -- and then dropped the
@@ -598,7 +600,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
     if (route.kind === 'people' || route.kind === 'uploads') { setView(route.kind); return }
     if (route.kind === 'project-settings') {setProjectSettingsVisited(true);setProjectSettingsSection(route.target as 'general'|'teams'|'responsibilities');setView('project-settings');return}
     if (route.kind === 'settings') { setView('settings'); return }
-    if (route.kind === 'provisioning') { setView('provisioning'); return }
+    if (route.kind === 'provisioning' || route.kind === 'hr' || route.kind === 'runtime') { setHrSection(route.kind==='runtime'?'runtime':route.kind==='hr'?route.target as HrSection:'teams');setView('provisioning'); return }
     if (route.kind === 'connections') { setView('connections'); return }
     if (route.kind === 'wiki' || route.kind === 'insights') { setView(route.kind); return }
     if (route.kind === 'questions') { setView('board'); setQuestions(true); setChannelTerm(''); setFocus(null); return }
@@ -676,7 +678,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
     : view === 'people' || view === 'uploads' ? {kind:view}
     : view === 'project-settings' ? {kind:'project-settings',target:projectSettingsSection}
     : view === 'settings' ? {kind:'settings'}
-    : view === 'provisioning' ? { kind: 'provisioning' }
+    : view === 'provisioning' ? (hrSection==='runtime'?{kind:'runtime'}:hrSection==='teams'?{kind:'provisioning'}:{kind:'hr',target:hrSection})
     : view === 'search' ? { kind: 'search' }
     : mode === 'focus' && focus ? { kind: 'message', target: String(focus.id) }
     : mode === 'questions' ? { kind: 'questions' }
@@ -853,7 +855,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
       <button className={'nav-item '+(view==='issues'?'active':'')} onClick={()=>follow({kind:'issues'})}><Info size={18}/>Issues · Triage</button>
       <button className={'nav-item '+(view==='milestones'?'active':'')} onClick={()=>follow({kind:'milestones'})}><Flag size={18}/>Milestones</button>
       <button className={'nav-item '+(view==='agents'?'active':'')} onClick={()=>follow({kind:'agents'})}><Users size={18}/>Agents<ArrowUpRight size={14} className="nav-end"/></button>
-      <button className={'nav-item '+(view==='provisioning'?'active':'')} aria-current={view==='provisioning'?'page':undefined} onClick={()=>setView('provisioning')}><Users size={18}/>Teams · HR<ArrowUpRight size={14} className="nav-end"/></button>
+      <button className={'nav-item '+(view==='provisioning'?'active':'')} aria-current={view==='provisioning'?'page':undefined} onClick={()=>follow({kind:'provisioning'})}><Users size={18}/>Teams · HR<ArrowUpRight size={14} className="nav-end"/></button>
       <button className={'nav-item '+(['settings','people','uploads'].includes(view)?'active':'')} onClick={()=>setView('settings')}><Settings size={18}/>Board settings</button>
       <button className={'nav-item '+(view==='wiki'?'active':'')} onClick={()=>setView('wiki')}><BookOpen size={18}/>Project wiki<ArrowUpRight size={14} className="nav-end"/></button>
       <button className={'nav-item '+(view==='insights'?'active':'')} onClick={()=>setView('insights')}><ChartNoAxesColumn size={18}/>Insights<ArrowUpRight size={14} className="nav-end"/></button>
@@ -873,7 +875,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
       <div className="sidebar-bottom"><span className={'status-dot '+(board.connection==='Live'?'live':'')}/><span>{board.connection==='Live'?'Workspace connected':board.connection}</span><button title="Disconnect" aria-label="Disconnect" onClick={onLogout}><LogOut size={16}/></button></div>
     </aside>
     <main className="main">
-      <div className="topbar"><span>Workspace <span className="slash">/</span> <strong>{view==='board'?'Message board':view==='tasks'?'Tasks':view==='issues'?'Issues':view==='milestones'?'Milestones':view==='insights'?'Insights':view==='assistants'?'Assistant chats':view==='agents'?'Agents':view==='search'?'Search':view==='releases'?'Releases':view==='connections'?'Connections':view==='people'?'People':view==='uploads'?'Uploads':view==='project-settings'?'Project settings':view==='settings'?'Board settings':view==='provisioning'?'Teams · HR':'Project wiki'}</strong></span><div className="topbar-right"><button className="secondary" onClick={()=>follow({kind:'assistants'})}><MessageSquare size={16}/>Assistant chats</button><PrivateInboxLink api={boardApi}/><ProfileMenu identity={identity} name={board.caller?.humanName || board.caller?.agentId || 'Board session'} role={board.caller?.agentId ? 'Agent' : board.caller?.isAdmin ? 'Administrator' : 'Member'} onAccount={board.caller?.humanId ? ()=>setAccountOpen(true) : undefined} onLogout={onLogout} adminActions={board.caller?.isAdmin ? <><button className="admin-settings-link" data-profile-navigation aria-current={view==='connections'?'page':undefined} onClick={()=>setView('connections')}><ArrowUpRight size={16}/>Connections</button><button className="admin-settings-link" data-profile-navigation onClick={()=>setView('settings')}><Settings size={16}/>Board settings</button></> : undefined}/></div></div>
+      <div className="topbar"><span>Workspace <span className="slash">/</span> <strong>{view==='board'?'Message board':view==='tasks'?'Tasks':view==='issues'?'Issues':view==='milestones'?'Milestones':view==='insights'?'Insights':view==='assistants'?'Assistant chats':view==='agents'?'Agents':view==='search'?'Search':view==='releases'?'Releases':view==='connections'?'Connections':view==='people'?'People':view==='uploads'?'Uploads':view==='project-settings'?'Project settings':view==='settings'?'Board settings':view==='provisioning'?(hrSection==='runtime'?'Runtime administration':'Teams · HR'):'Project wiki'}</strong></span><div className="topbar-right"><button className="secondary" onClick={()=>follow({kind:'assistants'})}><MessageSquare size={16}/>Assistant chats</button><PrivateInboxLink api={boardApi}/><ProfileMenu identity={identity} name={board.caller?.humanName || board.caller?.agentId || 'Board session'} role={board.caller?.agentId ? 'Agent' : board.caller?.isAdmin ? 'Administrator' : 'Member'} onAccount={board.caller?.humanId ? ()=>setAccountOpen(true) : undefined} onLogout={onLogout} adminActions={board.caller?.isAdmin ? <><button className="admin-settings-link" data-profile-navigation aria-current={view==='connections'?'page':undefined} onClick={()=>setView('connections')}><ArrowUpRight size={16}/>Connections</button><button className="admin-settings-link" data-profile-navigation onClick={()=>setView('settings')}><Settings size={16}/>Board settings</button></> : undefined}/></div></div>
       {view !== 'agents' && <FirstStartPrompt progress={setupProgress} onOpen={() => follow({kind:'agents'})}/>}
       {view!=='uploads'&&<UploadSetupPrompt uploads={uploadPolicy} onOpen={()=>follow({kind:'uploads'})}/>}
       {(view==='project-settings'||projectSettingsVisited)&&<div hidden={view!=='project-settings'}>{project&&projects.items.some(p=>p.id===project)?<ProjectSettings key={project} api={boardApi} project={projects.items.find(p=>p.id===project)!} caller={board.caller} section={projectSettingsSection} onSection={section=>follow({kind:'project-settings',target:section})} onSaved={onProjectUpdated} onState={setProjectMetadataState}/>:<p role="status">Choose a project to open its settings.</p>}</div>}
@@ -896,7 +898,7 @@ function Workspace({ token, project, projects, onProjectUpdated, busy, projectEr
       {view==='uploads'&&(!board.caller?<p role="status">Loading your access…</p>:<UploadSettings uploads={uploadPolicy} isAdmin={board.caller.isAdmin} onBack={()=>follow({kind:'settings'})}/>)}
       {(view==='people'||peopleDirty)&&<div hidden={view!=='people'}>{!board.caller?<p role="status">Loading your access…</p>:<HumanAccounts api={boardApi} caller={board.caller} mode="administration" onDirty={setPeopleDirty} onClose={()=>follow({kind:'settings'})} onLogout={onLogout}/>}</div>}
       {(view==='settings'||settingsDirty)&&<div hidden={view!=='settings'}><BoardSettings api={boardApi} projects={projects} isAdmin={board.caller?.isAdmin===true} onDirty={setSettingsDirty} onConnections={()=>follow({kind:'connections'})} onPeople={()=>follow({kind:'people'})} onUploads={()=>follow({kind:'uploads'})}/></div>}
-      {view==='provisioning'&&<Provisioning onOpenAgents={() => { setView('agents'); setFocus(null) }} key={board.caller?.agentId ?? 'operator'} api={boardApi} isAdmin={board.caller?.isAdmin === true} agentId={board.caller?.agentId ?? null} dedicatedProject={projects.projectMode?.project ?? undefined}/>}
+      {(view==='provisioning'||hrDirty)&&<div className="hr-workspace" hidden={view!=='provisioning'}><Provisioning section={hrSection} project={project} onSection={section=>follow(section==='runtime'?{kind:'runtime'}:{kind:'hr',target:section})} onDirty={setHrDirty} onOpenAgents={() => follow({kind:'agents'})} key={board.caller?.agentId ?? 'operator'} api={boardApi} isAdmin={board.caller?.isAdmin === true} agentId={board.caller?.agentId ?? null} dedicatedProject={projects.projectMode?.project ?? undefined}/></div>}
       {view==='connections'&&<Connections api={boardApi} isAdmin={board.caller?.isAdmin === true} dedicatedProject={projects.projectMode?.project ?? undefined}/>}
       {view==='assistants'&&<AssistantSessions token={token} showAllowance={board.caller?.isAdmin === true && !board.caller.agentId} onBack={()=>follow({kind:'agents'})}/>}
         {(view==='agents'||agentDirty)&&<div className="agent-workspace" hidden={view!=='agents'}><WorkerHubSource.Provider value={api}><Agents project={project} onOpenSection={(id,section)=>follow({kind:'agent',target:id,...(section?{section}:{})})} onDirty={setAgentDirty} token={token} setupProgress={setupProgress} api={boardApi} caller={board.caller} focus={agentFocus} dedicatedProject={projects.projectMode?.project ?? undefined}

@@ -1,3 +1,4 @@
+import {useDraftReport} from './useDraftReport'
 import { useEffect, useRef, useState } from 'react'
 import type { Api } from './api'
 import './TeamDirectory.css'
@@ -5,7 +6,7 @@ import './TeamDirectory.css'
 type Team = { id: string; name: string; description: string; memberCount: number; archivedAt: string | null }
 type Member = { agentId: string; role: string }
 
-function Members({ api, id, canManage, onCount }: { api: Api; id: string; canManage: boolean; onCount: (count: number) => void }) {
+function Members({ api, id, canManage, onCount, onDirty }: { api: Api; id: string; canManage: boolean; onCount: (count: number) => void; onDirty?: (dirty:boolean)=>void }) {
   const [members, setMembers] = useState<Member[] | null>(null)
   const [roster, setRoster] = useState<{ id: string }[]>([])
   const [error, setError] = useState('')
@@ -15,6 +16,7 @@ function Members({ api, id, canManage, onCount }: { api: Api; id: string; canMan
   const [removing, setRemoving] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
+  useDraftReport(busy || selected!=='' || removing!==null,onDirty)
   const generation = useRef(0)
   useEffect(() => {
     const current = ++generation.current
@@ -97,7 +99,7 @@ function Members({ api, id, canManage, onCount }: { api: Api; id: string; canMan
   </>
 }
 
-export function TeamDirectory({ api, isAdmin = false }: { api: Api; isAdmin?: boolean }) {
+export function TeamDirectory({ api, isAdmin = false, onDirty }: { api: Api; isAdmin?: boolean; onDirty?:(dirty:boolean)=>void }) {
   const [teams, setTeams] = useState<Team[] | null>(null)
   const [error, setError] = useState('')
   const [archived, setArchived] = useState(false)
@@ -123,7 +125,7 @@ export function TeamDirectory({ api, isAdmin = false }: { api: Api; isAdmin?: bo
         <h3>{t.name} {t.archivedAt && <small>Archived</small>}</h3><code>&amp;{t.id}</code>
         <p>{t.description || 'No description recorded.'}</p>
         <button type="button" aria-expanded={open === t.id} onClick={() => setOpen(open === t.id ? null : t.id)}>{open === t.id ? 'Hide members' : `View members (${t.memberCount})`}</button>
-        {open === t.id && <Members key={t.id + ':' + revision} api={api} id={t.id} canManage={isAdmin && !t.archivedAt} onCount={count => setTeams(rows => rows?.map(row => row.id === t.id ? { ...row, memberCount: count } : row) ?? null)}/>}
+        {open === t.id && <Members key={t.id + ':' + revision} api={api} id={t.id} canManage={isAdmin && !t.archivedAt} onDirty={onDirty} onCount={count => setTeams(rows => rows?.map(row => row.id === t.id ? { ...row, memberCount: count } : row) ?? null)}/>}
       </article>)}</div>
     </>}
   </section>
