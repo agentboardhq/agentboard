@@ -1,6 +1,6 @@
 # Public-alpha approval packet — 6 December 2026
 
-**Preparation in progress; publication is not approved.** This record concerns
+**Review packet prepared; publication is not approved.** This record concerns
 source visibility, not deployment of a publicly reachable AgentBoard service.
 The reviewed runtime/tool baseline is main `8c3d811`; the owner's README paragraph
 removal is the separate normal commit `791f4cd`, pending merge approval. No history
@@ -87,8 +87,12 @@ attachment import/integrity, a new dump/all-table-count round-trip, and restart
 persistence. Its isolated containers and volumes were removed successfully.
 The updated image also passed .NET HTTPS with a matching trusted certificate and
 rejected both hostname mismatch and untrusted issuer in a network-isolated fixture.
-The full API regression is still running at this checkpoint; do not treat it as
-passed until the final exit code and both suite totals are recorded.
+The full API regression completed with 447 primary and 13 fresh-board passes,
+zero failures, zero cancellations and exit 0. One primary rate-limit test was
+intentionally skipped because it requires the separate low-limit fixture. This
+run does not claim that separate fixture was rerun. The runner removed its owned
+containers, volumes, images and network; a subsequent project-scoped readback
+found no remaining containers, volumes or network.
 
 New SQLite advisory CVE-2026-145576 concerns the optional zipfile extension.
 The exact shipped library has no zipfile module, aggregate or exported initializer;
@@ -141,8 +145,11 @@ source/package scans must cover subsequent preparation revisions.
 
 ## Transition plan for owner review
 
-1. Finish the remaining exposure checks, current advisory reconciliation and exact
-   final artifact verification. Record the final source SHA and checksums.
+1. Review the final source SHA, package checksums and private verification manifest
+   recorded alongside this packet. Exposure inventory, current offline advisory
+   review, supported-fix regression, populated restore and TLS checks are complete
+   within their stated scopes. Recheck if the source, artifacts or remote surfaces
+   change before publication.
 2. Review this support/risk statement and the final documentation diff. Keep known
    limitations visible. Decide whether the resulting scope is suitable for the
    first public source alpha.
@@ -165,6 +172,26 @@ source/package scans must cover subsequent preparation revisions.
 6. Publish only the separately approved source/tag/assets. Changing repository
    visibility does not authorize deployment or updating anyone's installed plugin.
 
-**Current recommendation: keep private while this packet's open checks remain.**
+## Concrete go/no-go
+
+**No-go for publication now.** Technical preparation supports owner review; it
+does not substitute for the following decisions and transition validation:
+
+- Review and accept or defer the newly reconciled conditional native-library and
+  maintenance risks in the [residual assessment](residual-security-20261206.md).
+  Earlier installation-specific acceptance is not silently extended.
+- Choose the documented owner-bypass boundary: manual enforcement of own changes
+  only, or a separately reviewed author-aware required check. No broad bypass
+  or automated reputation system is implied.
+- Approve the exact local preparation revision for any private push/merge; the
+  earlier specific push rejection remains respected. Main is still `8c3d811`.
+- Before lifting a publication freeze, obtain actual trusted CI contexts, activate
+  and test the chosen protections under separate authorization, and obtain an
+  explicit source-visibility/release decision. No workflow run or enforcement
+  success is inferred from configuration alone.
+
+The native zoom/screen-reader and broader host/device limitations remain disclosed
+rather than silently treated as completed. Final artifact identities are external
+verification receipts to avoid a document/ZIP self-checksum cycle.
 No deployment, public release, visibility change or protection activation is
 performed by preparing this document.
