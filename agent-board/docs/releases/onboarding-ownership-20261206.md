@@ -40,3 +40,19 @@ Focused ownership
 contracts use synthetic identities and loopback fixtures, not real ownership writes.
 Existing API authority is unchanged; transport refusal tests are not a new server
 authorization audit. Active plugin verification requires a fresh host session.
+
+## Private artifacts
+
+Implementation revision: `dfbb23148a4d198a881539df25e61cc4573d8637`.
+Two managed-plugin builds were byte-identical; all 87 catalog file hashes verified.
+Release: `codex-7cffce940c69d5970f72`
+Plugin SHA-256: `8317b92d4df8927bce25ff3365c72d78ed76414fde1cf81506d22dd11e980ab6`.
+The committed source ZIP passed all 32 bundle-page hashes; 76 relative file links
+in changed entry documentation resolve (not a whole-repository anchor audit).
+The first package command failed because the new output directory did not exist;
+creating that directory and rerunning succeeded. No artifact was published.
+
+These packages remain local review artifacts. No host configuration, installed
+plugin, live adapter or database was changed. A fresh-session plugin check remains
+necessary after a separately authorized installation; existing connection and
+rollback packages are preserved. Main integration is still pending.
