@@ -41,10 +41,12 @@ unverified. See [plugin distribution](../plugin-distribution.md).
 
 ## Remaining verification
 
-- Fresh full API regression: earlier attempts were refused below the 10 GiB
-  guard. On 6 December headroom exceeded the minimum; the runner rejected one
-  overlapping subnet, then started on a separately checked subnet. Final result
-  is pending. Historical unchanged-backend results are not a fresh run.
+- Fresh full API regression on 6 December passes: 447 primary tests plus 13
+  fresh-board tests, zero failures, exit 0. One separate rate-limit test is
+  intentionally skipped in this configuration; its earlier dedicated result is
+  historical. The runner rejected an overlapping subnet before running on checked
+  `10.245.213.0/24`. Its containers, volumes, generated images and network were
+  removed; post-run container/volume inspection found no remaining fixtures.
 - Fresh container advisory inventory completed on retained image IDs using the
   database updated 5 December at 19:07 UTC. API baseline: 0 High/Critical;
   PostgreSQL: 96 High/2 Critical; central MCP and accepted managed-plugin image:
@@ -57,8 +59,11 @@ unverified. See [plugin distribution](../plugin-distribution.md).
   rows must be reconciled with the previous gosu reachability disposition rather
   than assumed reachable or silently waived. Existing local risk acceptance does
   not automatically cover new findings or a general public release.
-- Regenerate exact source/plugin packages and source/history secret scans after
-  this documentation is committed, then verify private remote candidate state.
+- Source/plugin packages and source/history secret scans at `b8388ea` passed:
+  both raw secret scans exit 1 solely for the documented invalid-key fixture
+  `ca-check.test.mjs:79`, with no additional findings. The private candidate was
+  pushed/read back and main remained `e934b120`. Final documentation-only evidence
+  is repackaged separately so source hashes refer to the committed final revision.
 - Fresh GitHub protection readback remains unverified: `gh` was unavailable and
   browser initialization failed. The owner's review exception does not imply
   that automated protections or required CI checks are enforced.
