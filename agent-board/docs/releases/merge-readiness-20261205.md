@@ -16,6 +16,10 @@ same-database comparisons, restore checks and GitHub policy verification.
 This local advance has not been pushed; the last verified remote candidate is
 `469df22`. Main remains at its last verified `e934b120` checkpoint.
 
+SQLite applicability evidence `520a95c` is integrated without runtime changes.
+The owner records #1490 as a follow-up for this exact supported setup; ongoing
+supported-package tracking is #1492. See [the scoped SQLite assessment](sqlite-triage-20261206.md).
+
 - Exact patched frontend: 86 files / 1,079 tests pass; production build and lint
   exit 0. Existing chunk-size and lint warnings remain.
 - Final web and MCP npm audits report zero findings.
@@ -72,10 +76,14 @@ unverified. See [plugin distribution](../plugin-distribution.md).
   runtime privileges, blob integrity and restart pass. The API-test image has
   identical filesystem layers/runtime configuration to the scanned/restored image.
   These results do not imply that the live database was upgraded.
-- SQLite CVE-2026-145577 is a new Unknown finding in both same-database scans,
-  not introduced by the patch. #1490 remains open and unaccepted: product SQLite
-  use was not found, but optional utility reachability is not fully proven.
-  Existing local risk acceptance does not automatically cover it or public use.
+- SQLite CVE-2026-145577 remains a genuine Unknown package finding in both
+  same-database scans. #1490 triage is complete: exact-library reproduction,
+  all 1,011 ELF files and matching consumer source/patch inspection establish
+  that the affected authorizer boundary is not used by the shipped consumers
+  or supported PostgreSQL/Npgsql paths. The owner records it as a follow-up,
+  not a private-alpha merge blocker for this exact configuration. #1492 tracks
+  a supported fix and re-evaluation on component/configuration changes. This is
+  not a package fix, blanket suppression or general-public risk waiver.
 - Source/plugin packages and source/history secret scans at `b8388ea` passed:
   both raw secret scans exit 1 solely for the documented invalid-key fixture
   `ca-check.test.mjs:79`, with no additional findings. The private candidate was
@@ -89,11 +97,15 @@ unverified. See [plugin distribution](../plugin-distribution.md).
   transition. No settings, permissions, triggers or visibility were changed.
 
 Exact packages and source/history scans for this documentation revision are
-recorded in `agent-board/output/readiness-pg-refresh-20261206/`, with the full
+recorded in `agent-board/output/readiness-sqlite-20261206/`, with the full
 source commit and SHA256 hashes in its manifest. This is local review packaging,
-not an approved public release. The remaining explicit decision is candidate
-disposition with #1490 still open; do not describe the refreshed image as clean
-or the general-public risk review as complete.
+not an approved public release. No identified private-alpha blocker remains in
+this reconciled checklist. Before merging main, approve the exact final local
+revision, push the candidate under explicit authorization and recheck main has
+not advanced; resolve any newly introduced differences before the merge. The
+owner review exception and manual checks remain in force. Do not describe the
+image as clean or the general-public risk review as complete. #1492, deferred
+native accessibility acceptance and public-transition enforcement remain follow-ups.
 
 Native zoom and screen-reader acceptance is explicitly owner-deferred (#1485).
 Public-transition protection activation and negative checks (#1373/#429), general
