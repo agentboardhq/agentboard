@@ -9,6 +9,13 @@ The owner-authorized broader UI was integrated at `156756b`, with evidence at
 `bcdb604`. The compatible SignalR transitive dependency `ws` was then updated
 from 7.5.13 to 7.5.14 at `2ba10d2` to address GHSA-37g9-w4hg-h9qr.
 
+The reviewed PostgreSQL refresh `c7dd42a` and its evidence `b9607e5` are now
+integrated locally. Only three OpenSSL package pins changed at runtime. See
+[PostgreSQL refresh evidence](postgres-refresh-20261206.md) for exact image IDs,
+same-database comparisons, restore checks and GitHub policy verification.
+This local advance has not been pushed; the last verified remote candidate is
+`469df22`. Main remains at its last verified `e934b120` checkpoint.
+
 - Exact patched frontend: 86 files / 1,079 tests pass; production build and lint
   exit 0. Existing chunk-size and lint warnings remain.
 - Final web and MCP npm audits report zero findings.
@@ -39,7 +46,7 @@ backups and retained rollback artifacts were preserved. No further owner plugin
 step is required for this bounded trial; other hosts and fresh machines remain
 unverified. See [plugin distribution](../plugin-distribution.md).
 
-## Remaining verification
+## Security refresh and remaining gates
 
 - Fresh full API regression on 6 December passes: 447 primary tests plus 13
   fresh-board tests, zero failures, exit 0. One separate rate-limit test is
@@ -53,20 +60,40 @@ unverified. See [plugin distribution](../plugin-distribution.md).
   each 16 High/1 Critical; blob image: 0 High/Critical. These are package finding
   counts, not counts of reachable exploits. Reports retain exact IDs and database
   hash. This is not a scan of a newly built combined-UI release image.
-- PostgreSQL now has available OpenSSL fixes: `libssl3t64`, `openssl` and
-  `openssl-provider-legacy` 3.5.9 → 3.5.10 for CVE-2026-107494 and CVE-2026-124709.
-  Rebuild/rescan and regression/restore verification remain required. Go stdlib
-  rows must be reconciled with the previous gosu reachability disposition rather
-  than assumed reachable or silently waived. Existing local risk acceptance does
-  not automatically cover new findings or a general public release.
+- PostgreSQL refresh #1489 is verified: three OpenSSL packages now use
+  3.5.10-1~deb13u1. Rescanning baseline and patched images with the same 6 December
+  database removes 39 rows, including six High findings, and adds none. Remaining
+  90 High/2 Critical rows map to earlier component-specific dispositions; gosu
+  and PostgreSQL server hashes are unchanged. This supersedes the older PostgreSQL
+  inventory above without claiming the other images were rescanned again.
+- A separate fresh run against the refreshed PostgreSQL image passes 447 primary
+  plus 13 fresh-board tests, zero failures, one intentional separate-rate-limit
+  skip. Populated synthetic restore, all 83 public-table counts, migrations,
+  runtime privileges, blob integrity and restart pass. The API-test image has
+  identical filesystem layers/runtime configuration to the scanned/restored image.
+  These results do not imply that the live database was upgraded.
+- SQLite CVE-2026-145577 is a new Unknown finding in both same-database scans,
+  not introduced by the patch. #1490 remains open and unaccepted: product SQLite
+  use was not found, but optional utility reachability is not fully proven.
+  Existing local risk acceptance does not automatically cover it or public use.
 - Source/plugin packages and source/history secret scans at `b8388ea` passed:
   both raw secret scans exit 1 solely for the documented invalid-key fixture
   `ca-check.test.mjs:79`, with no additional findings. The private candidate was
   pushed/read back and main remained `e934b120`. Final documentation-only evidence
   is repackaged separately so source hashes refer to the committed final revision.
-- Fresh GitHub protection readback remains unverified: `gh` was unavailable and
-  browser initialization failed. The owner's review exception does not imply
-  that automated protections or required CI checks are enforced.
+- GitHub policy-only review is complete. The owner reaffirmed the existing
+  enforcement deferral; authenticated protection readback is not claimed or a
+  new prerequisite imposed on this private assessment. CI remains manual and the
+  owner exception changes only the independent-review quorum. Actual enforcement
+  activation/readback/negative tests remain #1373/#429 at the authorized public
+  transition. No settings, permissions, triggers or visibility were changed.
+
+Exact packages and source/history scans for this documentation revision are
+recorded in `agent-board/output/readiness-pg-refresh-20261206/`, with the full
+source commit and SHA256 hashes in its manifest. This is local review packaging,
+not an approved public release. The remaining explicit decision is candidate
+disposition with #1490 still open; do not describe the refreshed image as clean
+or the general-public risk review as complete.
 
 Native zoom and screen-reader acceptance is explicitly owner-deferred (#1485).
 Public-transition protection activation and negative checks (#1373/#429), general
