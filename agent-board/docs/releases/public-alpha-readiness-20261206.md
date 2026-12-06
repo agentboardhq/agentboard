@@ -68,16 +68,19 @@ zero issues across all states; zero Actions workflow runs; one merged community
 policy PR; no published releases or packages; Wikis and Discussions disabled.
 The PR body and visible timeline contained policy/review evidence, no observed
 credential or attached operational export. Its pre-merge wording is historical.
-The classic branch-protection page lists no saved rules. Administrator access is
-available; rule enforcement and required checks are not verified.
+The classic branch-protection page lists no saved rules. The ruleset settings page
+explicitly says no rulesets have been created and warns that enforcement on this
+private repository requires a GitHub Team organization account. Administrator
+access is available; no rule enforcement or successful required checks are claimed.
+The settled project inventory has no linked projects (zero open and closed). The
+separate historical repository remains Private.
 
 The tracked binary inventory contains three README screenshots and one decorative
 hero PNG. Visual inspection found demo content and no visible credentials or
 private operational data. The screenshots depict an earlier UI revision; the
 README now labels that limitation rather than presenting them as current UI.
 
-Still to inspect: commit comments and retained metadata beyond that PR, settled
-linked-project inventory, historical repository private state, and ruleset state. Do not equate zero Actions runs with a passing CI run. Final
+Still to inspect: commit comments and retained metadata beyond that PR. Do not equate zero Actions runs with a passing CI run. Final
 source/package scans must cover any subsequent preparation revision.
 
 ## Transition plan for owner review
