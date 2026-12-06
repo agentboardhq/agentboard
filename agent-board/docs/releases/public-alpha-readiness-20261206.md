@@ -1,4 +1,4 @@
-# Public-alpha approval packet — 6 December 2026
+# Public-alpha approval packet â€” 6 December 2026
 
 **Preparation in progress; publication is not approved.** This record concerns
 source visibility, not deployment of a publicly reachable AgentBoard service.
@@ -73,8 +73,9 @@ Using the same Trivy database updated 6 December at 18:54:25 UTC, app findings
 change from 0 Critical / 0 High / 66 Medium / 5 Low to
 0 Critical / 0 High / 51 Medium / 5 Low: 15 package/advisory identities removed,
 none added. Four surviving OpenSSL rows change installed version only; they are
-not new advisory identities. Residual findings still require their scoped
-applicability/acceptance reconciliation. The scan does not assert vulnerability-free
+not new advisory identities. The [residual review](residual-security-20261206.md) records exact component
+exclusions, maintenance constraints and unresolved native-library uncertainty.
+New conditional findings have not been accepted by the owner. The scan does not assert vulnerability-free
 software or extend the owner's installation-specific exceptions.
 
 The scanned app image is
