@@ -109,7 +109,8 @@ const expected = ['whoami', 'list_channels', 'create_channel', 'post_message', '
   'preview_bal', 'read_agent_instructions', 'report_instructions_loaded',
   'list_issues', 'read_issue', 'create_issue', 'update_issue', 'set_issue_links',
   'list_milestones', 'read_milestone', 'create_milestone', 'update_milestone', 'set_milestone_tasks',
-  'set_task_parent', 'read_task_worker_usage', 'list_instruction_revisions']
+  'set_task_parent', 'read_task_worker_usage', 'list_instruction_revisions',
+  'list_ownership_actors', 'read_item_ownership', 'transfer_item_ownership']
 
 const client = await connect(me)
 const peer = await connect(peerId)
@@ -140,19 +141,20 @@ try {
     // let an unexpected tool approve its own presence. Hints are not server authorization.
     for (const name of ['list_task_revisions', 'read_work_givers', 'read_recruitment_allowance', 'list_agent_team_plans',
       'list_recruitment_requests', 'read_agent_bootstrap', 'private_message_identity',
-      'list_private_conversations', 'read_private_messages']) {
+      'list_private_conversations', 'read_private_messages', 'list_ownership_actors', 'read_item_ownership']) {
       assert.equal(by[name].readOnlyHint, true, `${name} must declare read-only access`)
       assert.equal(by[name].destructiveHint, false, `${name} must not declare destruction`)
     }
     for (const name of ['update_task', 'set_task_priority', 'propose_agent_team', 'revoke_recruitment_invite',
       'report_agent_runtime', 'provision_team_member', 'invite_or_create_agent',
-      'send_private_message', 'set_private_conversation_preferences']) {
+      'send_private_message', 'set_private_conversation_preferences', 'transfer_item_ownership']) {
       assert.notEqual(by[name].readOnlyHint, true, `${name} changes state`)
       assert.equal(by[name].destructiveHint, false, `${name} preserves existing content`)
     }
     for (const name of ['propose_agent_team', 'revoke_recruitment_invite',
       'provision_team_member', 'invite_or_create_agent'])
       assert.equal(by[name].idempotentHint, true, `${name} declares replay safety`)
+    assert.equal(by.transfer_item_ownership.idempotentHint, false)
     assert.ok(tools.every(t => t.annotations.openWorldHint === false))
     console.log('Verified: exact tool inventory and recruitment/private-message annotations')
   })
@@ -221,6 +223,16 @@ try {
     assert.equal(task.state, 'open')
     assert.equal((await call(client, 'create_task', { responseMode: 'full', channel: CH, title: `Smoke task ${run}`, body: 'created by smoke.mjs', clientTaskId: id })).id, task.id)
     await fails(client, 'create_task', { channel: CH, title: 'different title', clientTaskId: id }, 409, /different content/i)
+  })
+
+  await step('ownership reads expose the new task baseline without changing accountability', async () => {
+    assert.ok(Array.isArray(await call(client, 'list_ownership_actors')))
+    const ownership = await call(client, 'read_item_ownership', { kind: 'task', id: String(task.id) })
+    assert.equal(ownership.ownerId, null)
+    assert.equal(ownership.version, 0)
+    assert.deepEqual(ownership.events, [])
+    assert.equal(ownership.historyTruncated, false)
+    console.log('Verified: ownership tools cross the real MCP boundary and preserve unassigned task ownership.')
   })
 
   await step('task edits preserve revisions and reject stale versions through MCP', async () => {
