@@ -8,10 +8,50 @@ runs. These observations establish neither a passing required check nor an activ
 ruleset. The ruleset settings page explicitly reports no created rulesets and
 warns that enforcement on this private repository requires a Team organization
 account. The current workflow remains manually dispatched; no trigger or setting
-was changed. Owner-only review bypass feasibility still needs a concrete platform
-configuration decision; a general administrator bypass is not an equivalent.
+was changed. In the unsaved Add bypass picker, searching `agentboardhq` returned
+the individual account under Users. No actor was selected and Create was never
+used. This verifies actor selection availability, not enforced bypass behavior.
 See the [current approval packet](../agent-board/docs/releases/public-alpha-readiness-20261206.md).
 
+
+## Proposed transition configuration — not activated
+
+Use two rulesets targeting exactly `refs/heads/main`, subject to owner approval
+and disposable-branch enforcement tests at the authorized transition:
+
+1. **Main invariants:** no bypass actors; require a pull request, resolved
+   conversations, successful required checks and an up-to-date branch; block force
+   pushes and deletion. This ruleset does not require independent approvals.
+2. **Independent reviews:** require two approvals, dismiss stale approvals, and
+   require approval of the latest reviewable push. Its only proposed bypass actor
+   is the individual `agentboardhq` user, restricted to pull requests. Do not add
+   Repository admin, Write, Maintain, agents, apps or deploy keys as substitutes.
+
+GitHub documents that applicable rulesets aggregate. Keeping checks and destructive
+push restrictions in the first ruleset is intended to keep those requirements in
+force when the owner bypasses only the second. This is a configuration proposal,
+not a proven enforcement result. Read back the saved actor and bypass mode, then
+verify owner and non-owner behavior before lifting the transition freeze.
+See [GitHub rule layering](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets#about-rule-layering).
+
+CI is still manual and has no recorded GitHub run. The workflow expands to these
+12 intended job names: `api-tests`, `rate-limits-writes`, `rate-limits-admission`,
+`web`, `api-build`, `mcp-smoke`, `python-runner-ubuntu-latest`,
+`python-runner-windows-latest`, `python-connection-runtime-ubuntu-latest`,
+`python-plugin-distribution-ubuntu-latest`, `release-tooling-ubuntu-latest`, and
+`release-tooling-windows-latest`. These are configuration names, not observed
+successful status contexts. Before requiring them, run approved trusted code at
+its exact revision and verify actual context names and their issuing integration.
+Do not enable automatic triggers or dispatch unreviewed contributed workflows as
+part of this preparation.
+
+Acceptance must demonstrate: owner PR without two reviews can pass only with all
+invariants satisfied; non-owner PR without eligible approvals remains blocked;
+missing/failed checks block both; stale/latest-push review requirements work for
+non-owner changes; direct updates, force pushes and deletion cannot evade the
+selected requirements. Keep publication blocked if selective enforcement cannot
+be demonstrated. The empty independent reviewer roster remains a contributor
+onboarding requirement, not permission to count multiple accounts as people.
 
 ## Temporary owner exception — 5 December 2026
 

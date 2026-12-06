@@ -61,6 +61,47 @@ transferred to future operators. Current advisory/package availability and final
 artifact inventory still require release-time reconciliation. Nothing in this
 packet accepts new findings or widens the supported exposure.
 
+## Current security refresh checkpoint
+
+Preparation runtime commit `e30b2bf06c98448ddd1845c8fbea59c8a573c488`
+updates only the app Dockerfile: OpenSSL/libssl3t64 to
+`3.0.13-0ubuntu3.18` and seven util-linux-family packages to
+`2.39.3-9ubuntu6.7` (bsdutils retains its `1:` epoch). Complete package manifests
+show exactly these nine version changes, with no added or removed packages.
+
+Using the same Trivy database updated 6 December at 18:54:25 UTC, app findings
+change from 0 Critical / 0 High / 66 Medium / 5 Low to
+0 Critical / 0 High / 51 Medium / 5 Low: 15 package/advisory identities removed,
+none added. Four surviving OpenSSL rows change installed version only; they are
+not new advisory identities. Residual findings still require their scoped
+applicability/acceptance reconciliation. The scan does not assert vulnerability-free
+software or extend the owner's installation-specific exceptions.
+
+The scanned app image is
+`sha256:fe1dee45d73b36166fec941aa1cecd0f526e8093835256a68a0897849f582ce5`.
+Both primary and fresh-board API test images have identical filesystem layers
+and runtime configuration excluding Compose labels. The populated synthetic
+restore passed all 83 public table checks, migrations, runtime privileges,
+attachment import/integrity, a new dump/all-table-count round-trip, and restart
+persistence. Its isolated containers and volumes were removed successfully.
+The full API regression is still running at this checkpoint; do not treat it as
+passed until the final exit code and both suite totals are recorded.
+
+New SQLite advisory CVE-2026-145576 concerns the optional zipfile extension.
+The exact shipped library has no zipfile module, aggregate or exported initializer;
+in-memory probes reject all three SQL entry points. The complete image inventory
+and reviewed consumer sources contain no extension implementation or registration.
+Task #1504 records non-applicability for this exact image, not a fixed SQLite
+package. Reopen for added SQLite consumers, extensions, untrusted SQL or archive
+processing. The earlier real authorizer defect remains separately assessed.
+
+Private evidence is under `output/public-alpha-1503/security/`, including
+`app1505-image-equivalence.json`, the package/scan comparisons,
+`restore1505/restore-summary.json` and the zipfile disposition/probes. A fresh npm
+advisory query remains pending permission to send package names/versions to npm;
+no current npm result is claimed. Final packaging follows the final documentation
+revision and completed runtime checks.
+
 ## GitHub exposure inventory
 
 Authenticated browser inspection found the repository Private at main `8c3d811`:
@@ -80,8 +121,14 @@ hero PNG. Visual inspection found demo content and no visible credentials or
 private operational data. The screenshots depict an earlier UI revision; the
 README now labels that limitation rather than presenting them as current UI.
 
-Still to inspect: commit comments and retained metadata beyond that PR. Do not equate zero Actions runs with a passing CI run. Final
-source/package scans must cover any subsequent preparation revision.
+All 145 outgoing commits were inspected through authenticated commit-detail pages:
+each showed zero commit comments. Five history pages covered 35/35/35/35/5
+commits; the complete SHA set matched local outgoing history. Historical binary
+inspection covered all 1,308 blobs (20,259,784 bytes): the only four NUL-containing
+objects were the same four reviewed PNGs, without ancillary metadata or trailing
+data. This completes the inspected outgoing-history/comment surfaces, not a
+promise about future changes. Zero Actions runs is not passing CI. Final
+source/package scans must cover subsequent preparation revisions.
 
 ## Transition plan for owner review
 
