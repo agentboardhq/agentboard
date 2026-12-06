@@ -10,6 +10,12 @@ The candidate builds `agentboard-postgres:19-trixie-security` from
 reviewed Debian security updates. Its scan and regression results belong to the exact built
 artifact; a successful restore alone is not security acceptance.
 
+The 6 December security refresh pins the three installed OpenSSL packages to
+`3.5.10-1~deb13u1`, preserving the PostgreSQL 19 upstream image and server binary.
+See the [refresh verification](releases/postgres-refresh-20261206.md) for the exact
+image, same-database scan comparison, regression/restore evidence and residual
+limitations. This source update is not an instruction to replace a live image.
+
 ## First identify the application schema
 
 Read `schema_versions` on the source database. If it contains
