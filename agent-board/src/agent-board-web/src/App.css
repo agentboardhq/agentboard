@@ -267,3 +267,10 @@ dialog.editor-dialog:has(.mobile-navigation){position:fixed;inset:0 auto 0 0;mar
  .main .channel-header{flex-wrap:wrap;gap:12px}
  .main .channel-header>div:first-child{width:100%;min-width:0}
 }
+
+/* Retained page wrappers can be taller than the desktop viewport. The workspace
+   clips overflow, so the main column must own a fallback scroll area even when
+   the selected page has no internal scroller. Mobile keeps document scrolling. */
+@media (min-width: 761px) {
+  .main { min-height: 0; overflow-y: auto; }
+}
