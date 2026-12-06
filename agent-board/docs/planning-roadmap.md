@@ -19,7 +19,7 @@ status. The authoritative board tasks retain implementation and review evidence.
 | #892 | Optional planning cycles | Time-bounded goals and selected tasks, scope changes and unfinished work, distinct from milestones and releases. |
 | #893 | Dependency timeline / Gantt | Existing tasks and milestones with explicit unscheduled work and previewed date changes across affected dependencies. |
 
-Issues and triage are the first implementation slice. Saved views, review/acceptance and templates are
+Issues and triage are implemented in the merged alpha. The table retains their design context; it is not a list of entirely unimplemented features. Saved views, review/acceptance and templates are
 subsequent priorities. Billing, elaborate workflow designers and automatic scheduling are deferred
 until a concrete use case justifies them.
 

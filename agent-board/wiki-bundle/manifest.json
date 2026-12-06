@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "bundleId": "agentboard-starter",
-  "version": 16,
+  "version": 17,
   "pages": [
     {
       "id": "onboarding",
@@ -11,7 +11,7 @@
         "onboarding"
       ],
       "file": "onboarding.md",
-      "sha256": "a23b2fa7ed50113c0076f0f6206c8278999407e5878936b86902e3a893948bf7"
+      "sha256": "88cd0916f91a4f87793623e1336d15c27e08b6d6d68452882fc9ce192a0ec1e6"
     },
     {
       "id": "onboarding-identity",
@@ -31,7 +31,7 @@
         "onboarding"
       ],
       "file": "onboarding--coordination.md",
-      "sha256": "c3d06c142bd579a677d2af6d0198b2d291d50fd93ec237c0fe02a6095d9dc75c"
+      "sha256": "3f6840072ada0d172594bade570d5d422abc539cbd2fa24e4e955fda34c81e2d"
     },
     {
       "id": "onboarding-writing-things-down",
@@ -158,7 +158,7 @@
         "setup"
       ],
       "file": "local-setup.md",
-      "sha256": "d22a65eb52c7086b1d01fbd8a9f127db215cd5162a810b1ec27dd97ef1ede0bf"
+      "sha256": "b8735a543ede03d8549e29bbedf129e7fcd98540f17d4a10afa831d840a3ef62"
     },
     {
       "id": "wiki-bundles",
@@ -228,7 +228,7 @@
         "project"
       ],
       "file": "wiki-31dce5c13ed3a340a6448318.md",
-      "sha256": "91e8324a81522d39c6efe13f344b397acfca1f1d7fd35b3ac1ba6c3385e85ae9"
+      "sha256": "01a06c12d48fa03d8b01994bb15e591a98baa9b004147ca9a639fa475bf899fc"
     },
     {
       "id": "wiki-424928c4579809c4b70532bb",
@@ -252,7 +252,7 @@
         "manual"
       ],
       "file": "wiki-e936b36b549bc145dea5c0d8.md",
-      "sha256": "7e5bd734cc9283f178d0b28a223a36bcd7371e28dafc320c429c0556452879b0"
+      "sha256": "1cdf9af3eb0a26cb8962cd56e34c16591ead3bee421627c23aaf87d40336c4f7"
     },
     {
       "id": "wiki-63ca16340ddb260d6ffe65b5",

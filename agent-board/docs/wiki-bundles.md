@@ -28,7 +28,7 @@ python scripts/wiki-sync.py prepare --ledger /private/release/wiki.json
 Repeat `--page` for **every** bundle page intended for distribution. IDs come from the current manifest.
 Initially each source path equals its public path; if necessary edit `sourcePath` in the private ledger
 before preparing. Selection is explicit and local, not an inferred list of every page on the board.
-The existing 17-page starter snapshot is not automatically approved against today's live revisions.
+An existing starter snapshot is not automatically approved against today's live revisions.
 
 `prepare` checks current source versions/content, records source modification and check times, and
 writes private JSON candidates and unified Markdown diffs alongside the ledger in `wiki.json.review/`.

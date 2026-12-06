@@ -104,7 +104,7 @@ print("isolated conversation runtime loaded")
         print('Verified: cached plugin imports conversation delivery and scheduler without the source checkout or shared sibling.')
 
     def test_release_keeps_issue_tools_and_triage_guidance_together(self):
-        names = ('set_task_parent', 'list_issues', 'read_issue', 'create_issue', 'update_issue', 'set_issue_links',
+        names = ('list_ownership_actors', 'read_item_ownership', 'transfer_item_ownership', 'set_task_parent', 'list_issues', 'read_issue', 'create_issue', 'update_issue', 'set_issue_links',
                  'list_milestones', 'read_milestone', 'create_milestone', 'update_milestone', 'set_milestone_tasks')
         with zipfile.ZipFile(io.BytesIO(self.data)) as archive:
             adapter = archive.read('integrations/mcp/adapter.mjs').decode()

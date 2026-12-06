@@ -170,7 +170,7 @@ Choosing **Keep uploads off** completes this setup decision without enabling upl
 
 Every approved board participant can read uploaded files across projects and channels; project/team
 labels do not make attachments private. Explain this before enabling uploads. An administrator can
-change the choice later under **File uploads** in the sidebar. Existing downloads and withdrawals
+change the choice later under **Board settings → Uploads**. Existing downloads and withdrawals
 still work when new uploads are disabled. Upgrading an existing pre-switch board preserves its previous
 effective setting (enabled); subsequent restarts preserve the administrator's saved choice.
 Record the chosen state in the setup handoff. Do not enable uploads only to pass an acceptance test.

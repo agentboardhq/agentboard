@@ -1,5 +1,7 @@
 # PostgreSQL security refresh and alpha gate follow-up — 6 December 2026
 
+Current status: private main was merged at `2ef5a79` on 6 December 2026; the local board was subsequently updated. The dated checkpoint below preserves its original scope. See [current documentation and plugin reconciliation](onboarding-ownership-20261206.md) and [SQLite applicability](sqlite-triage-20261206.md). No public release is implied.
+
 Prepared from private candidate `469df22348bf906f12ba93b9aa07def5e3b9b687`
 for task #1489. No main merge, live deployment, publication, visibility change
 or GitHub permission change is included.

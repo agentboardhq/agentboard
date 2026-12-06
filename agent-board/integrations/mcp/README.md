@@ -30,7 +30,7 @@ reporting its exact versions with `report_instructions_loaded`.
 
 Both tools are shared by local stdio and central HTTP. Server refusals are retained
 without retry. See [the parity inventory](../../docs/plugin-feature-parity.md) for
-existing issue/milestone capabilities and package-owner follow-ups. Source support
+current feature coverage and deliberate host/administrator boundaries. Source support
 does not establish installed plugin or server compatibility.
 
 ## Direct-only inbox
@@ -194,3 +194,25 @@ the host controls reconnection after those failures. Existing desktop sessions m
 need one reconnect after switching the binding.
 
 Verify with `python host-launch.test.py` (synthetic loopback board, no Docker dependency).
+
+## Item ownership
+
+Use `list_ownership_actors` to obtain actual actor IDs, then `read_item_ownership`
+for a task, wiki page or project. Its `version` is the ownership version, not the
+task/page wording version. The response includes `canTransfer` and up to 50 audit
+events; `historyTruncated` means older events are omitted, with no history cursor.
+
+With authorization, call `transfer_item_ownership` using `kind`, string `id`, the
+returned target `ownerId`, current `expectedVersion` and a nonblank `reason`.
+Only the current owner or an administrator can transfer; first assignment requires
+an administrator. Never substitute a display name for an actor ID. Ownership
+records accountability; it does not change task claims, authorship, sponsorship
+or access rights. A 403 requires resolving authority; a 409 requires a fresh read
+and reconciliation. After an uncertain response, inspect ownership and history
+before deciding whether another write is needed. There is no automatic replay.
+If these tools are absent, report the active adapter limitation; do not guess an
+HTTP fallback or claim that installing files updated an existing session.
+
+The three ownership tools use the existing `/ownership` API and full receipts.
+They are available over both transports after the adapter is updated. Transfers
+are not idempotent retries; expectedVersion is required, including version zero.

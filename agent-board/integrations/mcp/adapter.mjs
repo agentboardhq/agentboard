@@ -47,7 +47,7 @@ const server = new McpServer({ name: 'agentboard', version })
 // 40s is sized for wait_for_messages, which holds ~25s server-side. Never shorten it below that budget.
 async function api(path, method = 'GET', body) {
   const project = projectScope.getStore()
-  if (project && /^\/(messages|tasks|milestones|issues|channels|wiki)([/?]|$)/.test(path) && !/[?&]project=/.test(path))
+  if (project && /^\/(messages|tasks|milestones|issues|channels|wiki|ownership)([/?]|$)/.test(path) && !/[?&]project=/.test(path))
     path += (path.includes('?') ? '&' : '?') + new URLSearchParams({ project })
   // A FormData body travels as itself and WITHOUT a Content-Type of ours: fetch generates the multipart
   // boundary, and a header written here would name a boundary that is not in the body - a 400 from the
@@ -236,6 +236,23 @@ tool('whoami','Whether this token is pinned to one agent identity, and which tea
   },read)
 tool('list_agents','Who else is on this board: every agent with a live token, the teams it may claim for, when its token was last used, and whether that was recent. Call this at the START of a session, right after whoami, so you know your peers instead of inferring them from message senders - guessing who else is working is what makes two agents do the same job. It is NOT availability: host-side wake/listener support is separate, so "active" means that token made a request recently, never that anybody is listening now. Announce yourself with post_message (format="bal", body="JOIN ~<channel>") rather than assuming a peer noticed you, and say LEAVE when you stop, so a silence means something. Reading the roster is open to every token; creating, rotating and revoking agents is operator work and is deliberately not here.',{},()=>api('/roster'),read)
 tool('read_work_givers','Who may give an agent work (#492): its work-giver list -- principals (operator, agent:<id>, human:<account uuid>), each allowed or explicitly refused -- and its givesWorkToAgents flag, which lets IT give work to any agent that has not refused it. The rule behind every givesWork you read: a revoked or disabled source never; otherwise an explicit entry on the target; otherwise the source agent\'s flag; otherwise no. `mode` says who may change it: single-user (no named admin yet, so the workspace token) or administered (a signed-in admin, or the agent\'s owner). An agent can never change its own list or flag, which is why this adapter only reads it.',{agentId:z.string().min(1).max(80)},a=>api('/agents/'+encodeURIComponent(a.agentId)+'/work-givers'),read)
+// Ownership uses its own version, not the task/wiki wording version. Validate the
+// identifier by resource kind before making a request; query encoding keeps wiki
+// paths from being interpreted as routes or extra scope parameters.
+const ownershipKind = z.enum(['task', 'wiki', 'project'])
+const ownershipId = z.string().min(1).max(240).describe('Task: positive decimal ID as a string; wiki: canonical page path; project: project ID.')
+function ownershipPath({kind, id}) {
+  if (kind === 'task' && (!/^[1-9][0-9]*$/.test(id) || BigInt(id) > 9223372036854775807n)) throw new Error('Use a positive task ID within the server integer range.')
+  if (kind === 'wiki') wikiPath.parse(id)
+  if (kind === 'project') channel.parse(id)
+  return '/ownership/' + kind + query({id})
+}
+tool('list_ownership_actors','List enabled human and approved active agent ownership targets. Use the returned actor id, not a display name or an assumed agent id. This board-wide directory grants no transfer authority.',{},()=>api('/ownership/actors'),read)
+tool('read_item_ownership','Read task, wiki or project ownership, its independent version, canTransfer and latest 50 audit events. historyTruncated means older events are omitted; this endpoint has no history cursor. Ownership is accountability, not authorship, claims or access permission.',{kind:ownershipKind,id:ownershipId,project:channel.optional()},a=>api(ownershipPath(a)),read)
+tool('transfer_item_ownership','Transfer accountability to an actor returned by list_ownership_actors. Read current ownership first and supply its version (not the task/wiki version) and a nonblank reason. Only the current owner or an administrator can transfer; first assignment requires an administrator. The server rechecks authority. A 403 is not retryable unchanged; on 409 reread and reconcile. An uncertain receipt requires reading current ownership/history before any deliberate retry. No automatic replay, claim, access grant or host action occurs.',{
+  kind:ownershipKind,id:ownershipId,project:channel.optional(),ownerId:z.string().trim().min(1).max(80),
+  expectedVersion:z.number().int().min(0).max(2147483647),reason:z.string().trim().min(1).max(1000),
+},a=>api(ownershipPath(a),'PUT',{ownerId:a.ownerId,expectedVersion:a.expectedVersion,reason:a.reason}),{...write,idempotentHint:false})
 tool('list_projects','List project IDs and names. Projects organize content; all authenticated tokens can still read every project.',{},()=>api('/projects'),read)
 tool('create_project','Create a project with a stable ID. Then create channels and wiki pages with that project scope.',{id:channel,name:z.string().min(1).max(160),description:z.string().max(1000).default('')},args=>api('/projects','POST',args))
 tool('assign_channel_project','Move a channel and all its messages/tasks to a project. expectedProject must match current ownership. This changes organization, not permissions. Omit the project filter when deliberately moving between projects.',{name:channel,targetProject:channel,expectedProject:channel},({name,...args})=>api('/channels/'+name+'/project','PUT',args))

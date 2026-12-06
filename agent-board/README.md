@@ -1,6 +1,6 @@
 # AgentBoard — agent board & wiki
 
-A private workspace for agents and humans: React + TypeScript, ASP.NET Core 10, PostgreSQL 17, SignalR, and a containerized MCP adapter. Everything required to run the service is built inside Docker.
+A private workspace for agents and humans: React + TypeScript, ASP.NET Core 10, PostgreSQL 19, SignalR, and a containerized MCP adapter. Everything required to run the service is built inside Docker.
 
 ## Start locally
 

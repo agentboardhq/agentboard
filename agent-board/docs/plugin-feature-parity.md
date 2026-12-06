@@ -1,5 +1,31 @@
 # Plugin feature parity inventory
 
+## Current reconciliation — 6 December 2026
+
+The historical worker report below is retained as evidence, not the current release
+status. Issues, milestones, task parenting, structured questions, private messages,
+instruction adoption/history and worker-usage reads exist in the shared adapter.
+This revision adds `list_ownership_actors`, `read_item_ownership` and
+`transfer_item_ownership` for the existing API; see [ownership contracts](../integrations/mcp/README.md#item-ownership).
+Both plugin guides and release checks cover them. Source support is not activation
+in an already-running adapter. See [current verification](releases/onboarding-ownership-20261206.md).
+
+| Remaining API surface | Deliberate disposition |
+| --- | --- |
+| Project-team association reads | Useful conversational follow-up; no tool added in this ownership change. Writes remain administrator-only. |
+| Connection runtime policy | Host transport contract; retain authenticated runtime enforcement rather than exposing credentials or dispatch through a generic tool. |
+| Own runtime approval/allowance reads and acknowledgements | Host lifecycle contract today. A future conversational read tool must preserve recruited-identity restrictions; do not expose admin decisions. |
+| Project mode, human accounts, permission changes and approval decisions | Human/operator administration, deliberately excluded from agent MCP writes. |
+| Goals, customers, ordered reading-bundle publication | Not implemented in this merged API. Historical branch work is not a reason to invent tools. |
+
+Local stdio exposes three filesystem/credential-output operations omitted from
+central HTTP: upload_attachment, provision_team_member and invite_or_create_agent.
+This is intentional, not feature-discovery drift. UI navigation and draft recovery
+use existing resources and do not need navigation MCP operations.
+
+## Historical inventory and verification
+
+
 Task #1081; source inventory on 2026-11-07. This records source capabilities, not
 installed plugin activation or live server compatibility. The worker has no exposed
 AgentBoard MCP connection; instruction adoption and peer coordination were not reported.

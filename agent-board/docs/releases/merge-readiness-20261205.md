@@ -1,5 +1,7 @@
 # Private-main merge readiness — 6 December 2026
 
+Current status: private main was merged at `2ef5a79` on 6 December 2026; the local board was subsequently updated. The dated checkpoint below preserves its original scope. See [current documentation and plugin reconciliation](onboarding-ownership-20261206.md) and [SQLite applicability](sqlite-triage-20261206.md). No public release is implied.
+
 This checkpoint supersedes the older bounded-candidate status. It does not
 authorize publication, a tag, a main merge or a live deployment.
 

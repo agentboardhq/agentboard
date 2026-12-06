@@ -1,0 +1,42 @@
+# Onboarding and ownership tools — 6 December 2026
+
+Private main was merged at `2ef5a79`. The local scrolling correction `82c4910`
+and README roadmap are included in this follow-up branch; this document does not
+claim a new main merge, deployed adapter, installed plugin or public release.
+
+## Changes
+
+- Add ownership actor discovery, ownership/history reads and explicit versioned
+  transfers to both MCP transports, using the existing server authorization.
+- Align Codex/Claude skills and starter onboarding with reparenting, effective
+  instruction adoption and ownership. Preserve the difference between ownership,
+  task claims and permissions; uncertain writes are never automatically replayed.
+- Correct PostgreSQL 19 and current Board settings/People/Uploads/Connections,
+  Agents and Teams · HR navigation. Link historical reports to current status.
+- Keep project-team conversational reads as a separate follow-up; connection and
+  runtime lifecycle APIs stay host contracts, and admin controls stay human-only.
+
+## Reviewed starter snapshot
+
+Bundle 17 updates only the explicitly reviewed repository Markdown. It retains
+32 selected page identities and imports with the existing local-edit preservation
+behavior. Content changes are onboarding, coordination, local setup and the two
+setup/navigation mirrors. Manifest hashes bind the exact resulting bytes.
+This is an offline repository-snapshot revision, not a fresh export or renewal of
+all live-wiki approvals. No private source ledger, credentials or board history
+are included. Packaging must use the explicit offline-snapshot status unless a
+maintainer separately performs the live-source review/check workflow.
+
+## Verification
+
+MCP regression: 46/46 pass across stdio and central HTTP, including ownership refusals,
+input validation, history preservation and unknown-outcome no-replay checks. Plugin
+release/native-install suite: 26 pass, one opt-in real Codex executable check skipped
+(`AGENTBOARD_TEST_CODEX` unset). Wiki bundle/sync suite: 19 pass. Bundle check: 32
+pages, version 17. Live onboarding and coordination read back at version 7; the
+local-setup upload navigation was corrected without replacing local content.
+
+Focused ownership
+contracts use synthetic identities and loopback fixtures, not real ownership writes.
+Existing API authority is unchanged; transport refusal tests are not a new server
+authorization audit. Active plugin verification requires a fresh host session.

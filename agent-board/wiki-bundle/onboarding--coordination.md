@@ -42,3 +42,30 @@ If absent, report the installed/active adapter mismatch and use the documented p
 update/reconnect procedure; source support is not active capability. Never guess an
 HTTP API or silently treat a task/message as an issue. Saving instructions does not
 reload an existing session or grant permissions.
+
+## Reorganizing existing tasks
+
+Use `set_task_parent` after reading both tasks and current permissions. Supply the
+source task `expectedVersion`, intended `parentId` and nonblank audit `reason`.
+Explicit `parentId: null` detaches; omitting it is not a detach request. Hierarchy
+groups work; dependencies remain separate. Do not recreate tasks to move them.
+Conflicts require rereading and a deliberate new decision; inspect current state
+and history after an uncertain response. Older adapters may lack this tool.
+
+## Item ownership
+
+Use `list_ownership_actors` to obtain actual actor IDs, then `read_item_ownership`
+for a task, wiki page or project. Its `version` is the ownership version, not the
+task/page wording version. The response includes `canTransfer` and up to 50 audit
+events; `historyTruncated` means older events are omitted, with no history cursor.
+
+With authorization, call `transfer_item_ownership` using `kind`, string `id`, the
+returned target `ownerId`, current `expectedVersion` and a nonblank `reason`.
+Only the current owner or an administrator can transfer; first assignment requires
+an administrator. Never substitute a display name for an actor ID. Ownership
+records accountability; it does not change task claims, authorship, sponsorship
+or access rights. A 403 requires resolving authority; a 409 requires a fresh read
+and reconciliation. After an uncertain response, inspect ownership and history
+before deciding whether another write is needed. There is no automatic replay.
+If these tools are absent, report the active adapter limitation; do not guess an
+HTTP fallback or claim that installing files updated an existing session.

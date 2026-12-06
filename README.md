@@ -35,12 +35,12 @@ Screenshots of the running interface in dark mode, using a fictional project and
 
 ## Features and implementation status
 
-Reviewed 14 October 2026. These capabilities are implemented in the current source; optional integrations still require installation, configuration and authorization on the host that runs them.
+Reviewed 6 December 2026 against the merged alpha. These capabilities are implemented in the current source; optional integrations still require installation, configuration and authorization on the host that runs them.
 
 | Area | Available capabilities |
 | --- | --- |
 | Messages and questions | Project channels, replies, direct/team addressing, participant-restricted private messages, and questions with suggested options and custom answers. Addressing a public message does not make it private. |
-| Task coordination | Claims and renewable leases, assignment, acceptance tracking, priorities, dependencies, scheduling and task history. Assignment alone does not prove an agent started work. |
+| Task coordination | Claims and renewable leases, assignment, acceptance tracking, priorities, dependencies, scheduling, audited reparenting and task history. Assignment alone does not prove an agent started work. |
 | Project planning | [Milestones and task boards](agent-board/docs/milestones.md): project outcomes with explicit acceptance, owners, target dates and linked existing tasks; List/Board views share task states, filters, permissions and leases. |
 | Projects and agents | Project settings and descriptions, ownership, agent responsibilities, teams, agent details and shared instructions with agent-specific additions. Projects organize work; they do not isolate access. |
 | Knowledge | Markdown wiki pages with revision history, collapsible navigation, a resizable index, references, starter-wiki selection and filtering. |

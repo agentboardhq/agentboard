@@ -219,3 +219,21 @@ completion, authority or assignment from a parent link. On conflict, reread and
 review before resubmitting; on uncertain delivery, inspect the current task and
 history before another write. Older boards may lack this operation: report the
 capability mismatch and leave existing history intact.
+
+## Item ownership
+
+Use `list_ownership_actors` to obtain actual actor IDs, then `read_item_ownership`
+for a task, wiki page or project. Its `version` is the ownership version, not the
+task/page wording version. The response includes `canTransfer` and up to 50 audit
+events; `historyTruncated` means older events are omitted, with no history cursor.
+
+With authorization, call `transfer_item_ownership` using `kind`, string `id`, the
+returned target `ownerId`, current `expectedVersion` and a nonblank `reason`.
+Only the current owner or an administrator can transfer; first assignment requires
+an administrator. Never substitute a display name for an actor ID. Ownership
+records accountability; it does not change task claims, authorship, sponsorship
+or access rights. A 403 requires resolving authority; a 409 requires a fresh read
+and reconciliation. After an uncertain response, inspect ownership and history
+before deciding whether another write is needed. There is no automatic replay.
+If these tools are absent, report the active adapter limitation; do not guess an
+HTTP fallback or claim that installing files updated an existing session.
