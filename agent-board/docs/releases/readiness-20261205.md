@@ -149,12 +149,13 @@ backup; an older API may refuse the newer ledger. See the
 [database permission guide](../database-permissions.md). No live task was moved
 and no live application/database deployment was performed for this checkpoint.
 
-Managed-plugin discovery in the isolated desktop is confirmed, but its first
-native identity/onboarding reads timed out. The isolated route was repaired and
-the installed adapter subprocess now returns the expected identity, release and
-onboarding version. A fresh desktop native recheck and update/rollback activation
-remain pending; adapter evidence alone does not close those gates. The existing
-central connection is preserved; see
+Managed-plugin same-PC native desktop activation, a controlled metadata-only test
+update, current-version no-op and retained rollback now pass. The owner supplied
+successful native identity/distribution/onboarding reports at all three versions;
+this is additional evidence beyond the automated installer/subprocess tests.
+Initial timeouts required the documented private Docker route and an isolated
+desktop restart. Original connection/backup hashes match; temporary setup relay
+stopped. This does not certify another machine, remote route or host. See
 [managed-plugin acceptance](../plugin-distribution.md).
 
 Installed Claude central-MCP and second-machine acceptance remain explicitly

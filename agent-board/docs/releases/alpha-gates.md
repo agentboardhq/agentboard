@@ -1,6 +1,12 @@
 # Alpha release gates — 2 December 2026
 
-This is the current disposition summary. Older dated sections in `alpha.md` and
+The current private-merge assessment is in
+[merge readiness](merge-readiness-20261205.md), including the combined UI candidate
+and completed same-PC native plugin trial. The tested-image inventory below is a
+dated deployment/security baseline, not the current source revision or a newly
+built combined-UI image. Public release and local deployment remain separate gates.
+
+This is the historical 2–3 December disposition summary. Older dated sections in `alpha.md` and
 `security-dependencies.md` retain historical evidence; their statements that no
 risks have been accepted or that Seaweed remains unreviewed are superseded here.
 The repository remains private. Preparation is not public-release approval.

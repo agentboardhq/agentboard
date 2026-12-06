@@ -109,8 +109,9 @@ To reinstall the retained previous release, run the same bootstrap with
 the board's current minimum, and uses the retained reviewed catalog. The registered
 marketplace root stays stable. Verify again in a fresh session after rollback.
 
-Current limits: a real fresh-machine desktop installation/activation acceptance run is
-still required. Automated tests cover package changes, policy choices, interruption,
+Current limits: the isolated same-PC desktop trial below passed native activation,
+update and rollback. An independent fresh-machine/other-host acceptance run is still
+required before extending that claim. Automated tests cover package changes, policy choices, interruption,
 identity/configuration preservation and rollback; they do not impersonate a desktop
 restart. Do not mark #237/#238 complete from those tests alone.
 
@@ -187,6 +188,40 @@ tests with Codex CLI `0.173.0-alpha.4.1`, using a disposable profile. Native cac
 installation, update and rollback preserved the identity binding and omitted
 hooks/credential contents. Board responses and Docker builds in that native test
 remain test doubles. This result does not close the fresh-desktop-session gate.
+
+## Native same-PC desktop acceptance — 5 December 2026
+
+An isolated Windows desktop profile passed real board-hosted installation and
+native-tool verification. The owner reported the loaded plugin, successful native
+`whoami` and `onboarding` reads for each stage:
+
+| Stage | Active distribution release | Result |
+| --- | --- | --- |
+| Initial activation | `codex-ad2812a7123af8a8ed13` | Agent identity preserved; adapter `0.5.0`; onboarding version 6. |
+| Controlled update | `codex-16c6d93c3860d4970509` | Same identity and onboarding, matching updated plugin/adapter distribution. |
+| Retained rollback | `codex-ad2812a7123af8a8ed13` | Original plugin/distribution and identity restored. |
+
+The update was a labelled local-only fixture: only plugin description/version and
+adapter distribution metadata differed. It did not change capabilities or runtime
+code and was never published or deployed into the live release catalog. The real
+recommended-policy helper installed it; a repeated check reported current/no-op.
+The real rollback restored manual policy and the original cached MCP binding.
+
+Initial native reads timed out because the adapter container could not reach the
+configured LAN HTTPS route, although the host could. The isolated trial used the
+documented private Docker-network route and a temporary loopback setup relay to
+the existing certificate-verified origin. A fresh chat alone retained the old
+adapter; restarting only the isolated desktop loaded the repaired binding. This
+does not establish general remote-HTTPS reachability or automatic host restart.
+
+Original connection/backup hashes and the additional trial backups matched after
+rollback. The temporary setup/catalog relay was stopped; the isolated profile,
+packages, images and evidence were retained. This profile is test evidence, not a
+permanent connection whose setup relay remains available. No lifecycle hooks,
+workers, live service restart or public release were enabled. Development-board
+task 1396 records the native reports and checks; local evidence is under
+`output/plugin-host-acceptance-20261205/`. Other machines and Claude remain separate
+acceptance scopes.
 
 For the first colleague acceptance run, record these results without copying secrets:
 
