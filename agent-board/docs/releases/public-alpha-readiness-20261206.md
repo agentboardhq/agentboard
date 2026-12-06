@@ -1,4 +1,4 @@
-# Public-alpha approval packet â€” 6 December 2026
+# Public-alpha approval packet — 6 December 2026
 
 **Preparation in progress; publication is not approved.** This record concerns
 source visibility, not deployment of a publicly reachable AgentBoard service.
@@ -85,6 +85,8 @@ and runtime configuration excluding Compose labels. The populated synthetic
 restore passed all 83 public table checks, migrations, runtime privileges,
 attachment import/integrity, a new dump/all-table-count round-trip, and restart
 persistence. Its isolated containers and volumes were removed successfully.
+The updated image also passed .NET HTTPS with a matching trusted certificate and
+rejected both hostname mismatch and untrusted issuer in a network-isolated fixture.
 The full API regression is still running at this checkpoint; do not treat it as
 passed until the final exit code and both suite totals are recorded.
 
@@ -145,6 +147,9 @@ source/package scans must cover subsequent preparation revisions.
 4. Resolve the owner-only review exemption without exempting required checks,
    force-push or deletion protections. If GitHub cannot express that scope, present
    the actual alternatives to the owner rather than enabling a broad bypass.
+   Native bypass is merger-actor based, not PR-author based; the two-ruleset proposal
+   needs an explicit manual-policy decision or a separately reviewed author-aware
+   invariant check before claiming an author-only exception is enforced.
    The independent reviewer roster is empty: non-owner contributions wait for
    eligible reviewers; owner-operated agents do not count as separate people.
 5. Obtain explicit visibility authorization, impose a short merge/write freeze,

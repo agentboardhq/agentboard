@@ -27,6 +27,16 @@ and disposable-branch enforcement tests at the authorized transition:
    is the individual `agentboardhq` user, restricted to pull requests. Do not add
    Repository admin, Write, Maintain, agents, apps or deploy keys as substitutes.
 
+The bypass is actor-based: the owner could also exercise it while merging a
+non-owner-authored PR. These two native rulesets alone therefore do not enforce
+an author-only exception. The written policy forbids using it for other people's
+changes, but that is a manual control. Before activation the owner must choose
+whether to accept that explicit manual boundary or require a separately reviewed,
+trusted author-aware policy check in the invariant ruleset. Such a check must use
+the authenticated PR author and eligible human approvals, not commit author text,
+agent reports or arbitrary account counts. No such check currently exists, and
+this preparation does not enable one or expand the approved owner exception.
+
 GitHub documents that applicable rulesets aggregate. Keeping checks and destructive
 push restrictions in the first ruleset is intended to keep those requirements in
 force when the owner bypasses only the second. This is a configuration proposal,
@@ -46,7 +56,8 @@ Do not enable automatic triggers or dispatch unreviewed contributed workflows as
 part of this preparation.
 
 Acceptance must demonstrate: owner PR without two reviews can pass only with all
-invariants satisfied; non-owner PR without eligible approvals remains blocked;
+invariants satisfied; non-owner PR without eligible approvals remains blocked for non-bypass actors;
+explicitly verify and disclose the owner-actor/non-owner-author boundary;
 missing/failed checks block both; stale/latest-push review requirements work for
 non-owner changes; direct updates, force pushes and deletion cannot evade the
 selected requirements. Keep publication blocked if selective enforcement cannot

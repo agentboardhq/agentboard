@@ -1,4 +1,4 @@
-# Residual security review â€” 6 December 2026
+# Residual security review — 6 December 2026
 
 This is an exact-artifact assessment for public-alpha preparation, not new risk
 acceptance, a promise of exploit absence, or authorization to deploy or publish.
