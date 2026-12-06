@@ -100,10 +100,16 @@ processing. The earlier real authorizer defect remains separately assessed.
 
 Private evidence is under `output/public-alpha-1503/security/`, including
 `app1505-image-equivalence.json`, the package/scan comparisons,
-`restore1505/restore-summary.json` and the zipfile disposition/probes. A fresh npm
-advisory query remains pending permission to send package names/versions to npm;
-no current npm result is claimed. Final packaging follows the final documentation
-revision and completed runtime checks.
+`restore1505/restore-summary.json` and the zipfile disposition/probes.
+
+A network-disabled Trivy filesystem scan using the same current database and
+including development dependencies recognizes 92 MCP and 260 frontend npm
+packages, with zero reported advisories. Archive lockfile hashes match the current
+source. The image scans recognize 98 Node packages and the API/.NET manifests
+with zero language-package findings. This supplies a safe local dependency check
+without sending the private inventory to npm. It is not an npm-registry audit or
+proof that no vulnerability exists. The rejected external query was not retried.
+Final packaging follows the final documentation revision and completed runtime checks.
 
 ## GitHub exposure inventory
 

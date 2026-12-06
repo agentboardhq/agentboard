@@ -100,8 +100,9 @@ to the previously inspected, unchanged binary; no affected package was present.
 
 ## Recommendation and outstanding decision
 
-Keep preparation private until the final tests/artifacts and npm advisory check
-are reconciled. For source publication, disclose the conditional native-library
+The offline lockfile and runtime language-package scans report no advisories in
+their recognized dependencies; their scope is recorded in the approval packet.
+Keep preparation private until final tests/artifacts and risk decisions are reconciled. For source publication, disclose the conditional native-library
 and maintenance risks rather than describing the images as security-clean. A
 restricted trusted local alpha may be a reasonable owner decision, but it is not
 permission for Internet-facing, untrusted multi-tenant, production or arbitrary
