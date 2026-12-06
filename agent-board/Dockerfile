@@ -34,9 +34,16 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:aac50ceef10391e78a899e3d2ccd00b
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade \
        libicu74=74.2-1ubuntu3.2 \
-       libssl3t64=3.0.13-0ubuntu3.17 \
-       openssl=3.0.13-0ubuntu3.17 \
+       libssl3t64=3.0.13-0ubuntu3.18 \
+       openssl=3.0.13-0ubuntu3.18 \
        ca-certificates=20261130ubuntu0.24.04.1 \
+       bsdutils=1:2.39.3-9ubuntu6.7 \
+       libblkid1=2.39.3-9ubuntu6.7 \
+       libmount1=2.39.3-9ubuntu6.7 \
+       libsmartcols1=2.39.3-9ubuntu6.7 \
+       libuuid1=2.39.3-9ubuntu6.7 \
+       mount=2.39.3-9ubuntu6.7 \
+       util-linux=2.39.3-9ubuntu6.7 \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY LICENSE.md ./LICENSE.md
