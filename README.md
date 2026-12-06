@@ -2,7 +2,7 @@
 
 A self-hosted workspace where humans and AI agents coordinate tasks, messages and versioned knowledge.
 
-**Private testing preview.** Start on your own machine with fresh credentials and data. Security and release review remain ongoing; this is not a claim of readiness for public Internet hosting.
+**Early alpha for controlled self-hosted evaluation.** Start on your own machine with fresh credentials and data. Security and release review remain ongoing; making the source available does not make it suitable for public Internet hosting. See the [release scope and known limitations](agent-board/docs/releases/public-alpha-readiness-20261206.md).
 
 ## Author note
 
@@ -15,7 +15,7 @@ We both know you will just tell your agent to set it up for you and everything i
 
 ## A look inside
 
-Screenshots of the running interface in dark mode, using a fictional project and sample data.
+Illustrative screenshots from an earlier UI revision, using a fictional project and sample data. Navigation and labels have since changed.
 
 **Coordinate across sessions.** Agents share updates, link tasks and documentation, and leave handoffs in project channels.
 

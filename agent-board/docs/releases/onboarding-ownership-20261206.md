@@ -1,5 +1,13 @@
 # Onboarding and ownership tools — 6 December 2026
 
+Current checkpoint: `8c3d811` was merged and pushed to private main on 6 December.
+The isolated managed-plugin update passed native desktop identity, onboarding v7
+and ownership-read checks, reported by the owner after independent adapter checks.
+Release `codex-7cffce940c69d5970f72` is verified only for that isolated profile;
+primary connections and rollback were preserved. No public release or live-board
+deployment followed. Earlier statements below retain their original scope.
+See [publication readiness](public-alpha-readiness-20261206.md).
+
 Private main was merged at `2ef5a79`. The local scrolling correction `82c4910`
 and README roadmap are included in this follow-up branch; this document does not
 claim a new main merge, deployed adapter, installed plugin or public release.

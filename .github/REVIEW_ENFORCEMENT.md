@@ -1,5 +1,16 @@
 # Review policy enforcement
 
+## Readback — 6 December 2026
+
+Authenticated administrator browser access is available. The private repository's
+classic branch-protection page lists no saved rules. Actions lists zero workflow
+runs. These observations establish neither a passing required check nor an active
+ruleset. The current workflow remains manually dispatched; no trigger or setting
+was changed. Owner-only review bypass feasibility still needs a concrete platform
+configuration decision; a general administrator bypass is not an equivalent.
+See the [current approval packet](../agent-board/docs/releases/public-alpha-readiness-20261206.md).
+
+
 ## Temporary owner exception — 5 December 2026
 
 The owner explicitly exempted their own changes from two independent reviews for
