@@ -14,7 +14,7 @@ from unittest.mock import patch, MagicMock
 RUNTIME=Path(__file__).resolve().parents[1]/'codex-plugin/agentboard/runtime'
 sys.path.insert(0,str(RUNTIME))
 from worker_usage import collect, sanitize, publish, mask_email
-from process_lifetime import ProcessLifetime
+from process_lifetime import ProcessLifetime, WindowsJob
 
 BUCKET={'limitId':'codex','primary':{'usedPercent':25,'windowDurationMins':300,'resetsAt':1800000000},
         'secondary':{'usedPercent':42,'windowDurationMins':10080,'resetsAt':None},'email':'private@example.invalid','credits':{'balance':'secret'}}
@@ -80,11 +80,38 @@ for line in sys.stdin:
             self.assertNotIn('maskedEmail',value)
         print('Verified: signed-out and unsupported remain explicit unknown states, never zero consumption.')
 
+    def test_job_shutdown_waits_for_members_and_refuses_unconfirmed_exit(self):
+        for outcome, error in ((0, None), (258, TimeoutError), (0xffffffff, OSError)):
+            with self.subTest(outcome=outcome):
+                job = WindowsJob.__new__(WindowsJob)
+                job.handle = 10
+                job.api = MagicMock()
+                job.api.WaitForSingleObject.return_value = outcome
+                job._member_handles = lambda: [20]
+                if error:
+                    with self.assertRaises(error):
+                        job.close()
+                else:
+                    job.close()
+                calls = job.api.mock_calls
+                self.assertEqual(calls[0].args, (10,))
+                self.assertEqual(calls[1][0], 'WaitForSingleObject')
+                self.assertEqual(calls[1].args[0], 20)
+                self.assertLessEqual(calls[1].args[1], 3000)
+                self.assertEqual(calls[2].args, (20,))
+                self.assertIsNone(job.handle)
+                job.close()
+                self.assertEqual(len(job.api.mock_calls), 3)
+        print('Verified: job cleanup waits for captured members, rejects timeout/failure and releases handles once.')
+
     def test_timeout_and_oversized_protocol_close_the_owned_process_without_raw_errors(self):
         for body in ('import time;time.sleep(30)', 'print("private"*50000,flush=True)'):
             start=time.monotonic();value=collect(self.cfg,timeout=.5,lifetime_factory=self.fake(body))
             self.assertEqual(value['status'],'unavailable');self.assertLess(time.monotonic()-start,4)
             self.assertTrue(self.life.closed);self.assertNotIn('private',json.dumps(value))
+            self.assertIsNotNone(self.life.process.poll())
+            # Removing the cwd immediately detects an asynchronously terminating child.
+            (self.root/'home').rmdir();(self.root/'home').mkdir()
         print('Verified: stalled or oversized output is bounded, sanitized and cleaned up.')
 
     def test_missing_home_never_falls_back_to_interactive_account(self):

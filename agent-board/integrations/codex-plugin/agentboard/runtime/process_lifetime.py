@@ -5,6 +5,7 @@ from pathlib import Path
 import signal
 import subprocess
 import sys
+import time
 
 
 class WindowsJob:
@@ -26,6 +27,9 @@ class WindowsJob:
             ('AssignProcessToJobObject', [w.HANDLE, w.HANDLE], w.BOOL),
             ('OpenProcess', [w.DWORD, w.BOOL, w.DWORD], w.HANDLE),
             ('CloseHandle', [w.HANDLE], w.BOOL),
+            ('QueryInformationJobObject', [w.HANDLE, c.c_int, c.c_void_p, w.DWORD, c.c_void_p], w.BOOL),
+            ('IsProcessInJob', [w.HANDLE, w.HANDLE, c.POINTER(w.BOOL)], w.BOOL),
+            ('WaitForSingleObject', [w.HANDLE, w.DWORD], w.DWORD),
         ]:
             fn = getattr(self.api, name)
             fn.argtypes, fn.restype = args, result
@@ -51,10 +55,69 @@ class WindowsJob:
         finally:
             self.api.CloseHandle(handle)
 
+    def _member_handles(self):
+        import ctypes as c
+        from ctypes import wintypes as w
+        capacity = 16
+        while capacity <= 65536:
+            class Members(c.Structure):
+                _fields_ = [('assigned', w.DWORD), ('count', w.DWORD),
+                            ('pids', c.c_size_t * capacity)]
+            members = Members()
+            if self.api.QueryInformationJobObject(self.handle, 3, c.byref(members), c.sizeof(members), None):
+                break
+            if c.get_last_error() != 234:  # ERROR_MORE_DATA
+                raise c.WinError(c.get_last_error())
+            capacity *= 2
+        else:
+            raise RuntimeError('Owned job process inventory exceeded its bound')
+        handles = []
+        try:
+            for pid in members.pids[:members.count]:
+                handle = self.api.OpenProcess(0x100000 | 0x1000, False, pid)
+                if not handle:
+                    if c.get_last_error() == 87:  # Already exited before opening.
+                        continue
+                    raise c.WinError(c.get_last_error())
+                belongs = w.BOOL()
+                if not self.api.IsProcessInJob(handle, self.handle, c.byref(belongs)):
+                    error = c.WinError(c.get_last_error())
+                    self.api.CloseHandle(handle)
+                    raise error
+                if belongs.value:
+                    handles.append(handle)
+                else:
+                    self.api.CloseHandle(handle)
+            return handles
+        except BaseException:
+            for handle in handles:
+                self.api.CloseHandle(handle)
+            raise
+
     def close(self):
-        if self.handle:
-            handle, self.handle = self.handle, None
-            self.api.CloseHandle(handle)
+        if not self.handle:
+            return
+        handles = []
+        try:
+            # Keep process handles before closing the job: termination is asynchronous,
+            # and waiting only for the bootstrap can leave the child's cwd locked.
+            # Membership validation prevents a recycled PID from becoming our wait target.
+            try:
+                handles = self._member_handles()
+            finally:
+                handle, self.handle = self.handle, None
+                self.api.CloseHandle(handle)
+            deadline = time.monotonic() + 3
+            for handle in handles:
+                remaining = max(0, int((deadline - time.monotonic()) * 1000))
+                result = self.api.WaitForSingleObject(handle, remaining)
+                if result == 258:
+                    raise TimeoutError('Owned job process did not finish termination')
+                if result != 0:
+                    raise OSError('Could not verify owned job process termination')
+        finally:
+            for handle in handles:
+                self.api.CloseHandle(handle)
 
 
 class ProcessLifetime:

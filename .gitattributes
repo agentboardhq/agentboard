@@ -1,2 +1,8 @@
 # Bundle hashes cover bytes, so Windows checkouts must preserve the release's LF encoding.
 agent-board/wiki-bundle/** text eol=lf
+
+# Shell entrypoints must execute on Unix regardless of the contributor host.
+*.sh text eol=lf
+# Packaging compares license bytes across the root and plugin-only caches.
+LICENSE.md text eol=lf
+**/LICENSE.md text eol=lf
