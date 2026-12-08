@@ -75,3 +75,4 @@
     border-bottom: 1px solid var(--board-border);
   }
 }
+/* Disposable CI routing probe: UI-only scope; no visual behavior change. */
