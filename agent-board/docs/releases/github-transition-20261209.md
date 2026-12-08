@@ -2,6 +2,30 @@
 
 Owner decision: remain on GitHub Free. Preparation only; no visibility change, activation, purchase, migration, deployment or release publication is authorized by this page. #1373 remains open until actual enforcement is verified. Existing repository configuration is in .github/protection-plan/main.json (declarative, not an API import payload).
 
+## Hosted pre-transition acceptance - 9 December 2026
+
+All probes use base main `9a48394e762e17f9b34bfc29a22f8149c77903be`.
+The actual production workflow and gate were unchanged for routing tests.
+
+| Case | Exact head | Hosted evidence | Observed outcome |
+|---|---|---|---|
+| Docs-only runbook | 8ba8cf3c8e62355a7ab029972bce8c2d3ae8cf71 | [Run 48184830145](https://github.com/agentboardhq/agentboard/actions/runs/48184830145), PR 3 | 5 successful, 6 skipped; all runtime jobs skipped; ci-required passed |
+| UI-only CSS comment | ea61c92ee60ec266ad3ff90555d0edfa5f96a760 | [Run 48184900779](https://github.com/agentboardhq/agentboard/actions/runs/48184900779), PR 4 | 12 successful, 2 skipped; API/rates skipped, fast jobs and ci-required passed |
+| Missing prerequisite | 454c537 (disposable workflow) | [Gate job](https://github.com/agentboardhq/agentboard/actions/runs/48185053452/job/147897821858), PR 5 | Expected failure, exit 1: content-checks unexpected None; required=True |
+| Cancelled prerequisite | f2d03ef328450c34303a15a437ea6a93dc345adc | [Gate job](https://github.com/agentboardhq/agentboard/actions/runs/48185172656/job/147898772351), PR 5 | Synthetic content-checks actually cancelled through GitHub; always() gate then ran and failed exit 1: unexpected cancelled; required=True |
+
+The negative fixture replaced only its disposable branch workflow, using synthetic
+prerequisites and the unchanged production ci_scope.py with GitHub's real needs
+object. It did not mock a cancelled JSON result or alter the gate. These deliberately
+red runs prove rejection, not release regression success or enforced branch rules.
+PRs 4 and 5 were closed without merging. Their branches/logs remain inspectable;
+no disposable fixture is part of the documentation candidate.
+
+Full production scope already passed in run 48155898941; earlier run48096136462
+demonstrated a selected API failure also fails the aggregate. Local 8 classifier/
+gate tests passed again. No workflow/classifier/security-rule change is proposed.
+
+
 ## Evidence and limits
 
 Last verified main: 9a48394e762e17f9b34bfc29a22f8149c77903be. [Merged PR](https://github.com/agentboardhq/agentboard/pull/2); [eligible full PR CI](https://github.com/agentboardhq/agentboard/actions/runs/48155898941): 15 jobs passed on approved e8b67d5 against 44b83a1. The merge tree equals approved head. Earlier failing API run failed ci-required as expected.
@@ -40,9 +64,9 @@ GitHub checks the bypassing merger, not authorship. This boundary remains a manu
 - [x] Record Free-plan choice and retain manual owner exception.
 - [x] Identify exact gate ci-required and GitHub Actions in the picker.
 - [x] Merge workflow and obtain green full eligible PR run.
-- [ ] Reconcile stale current-checkpoint paragraphs in .github/REVIEW_ENFORCEMENT.md through a reviewed docs change.
-- [ ] Hosted docs-only and UI-only PR routing acceptance; record expected selected/skipped jobs. Do not rerun the long API suite for docs-only proof.
-- [ ] Controlled missing/cancelled prerequisite cases demonstrate aggregate failure. Existing selected-API failure is evidence for that case only.
+- [x] Stale protection and approval-packet checkpoint prose corrected in this documentation candidate; merge review remains pending.
+- [x] Hosted docs-only and UI-only acceptance passed; exact runs and selected/skipped counts above.
+- [x] Hosted missing and actual cancelled prerequisite cases rejected by unchanged gate; exact failures above.
 - [ ] Final public-content/history/artifact/log review on the exact publication candidate, including any new test PRs/logs.
 - [ ] Obtain explicit public-transition and protection-activation authorization. Confirm the operator can remain present through activation and readback.
 

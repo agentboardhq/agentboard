@@ -1,23 +1,29 @@
 # Review policy enforcement
 
-## Current checkpoint — 8 December 2026
+## Current checkpoint - 9 December 2026
 
-The repository is **private and unprotected**. Authenticated browser inspection
-found no rulesets; the private-plan enforcement warning remains. No GitHub setting
-was changed. Remote main is `44b83a121cfa8d04148d192745e49b0d0758d701`.
-SSH reads currently fail with `publickey`; the remote readback used the signed-in UI.
+The repository remains **private and unprotected** on the owner-selected GitHub
+Free plan. The 8 December authenticated read found zero saved rulesets and the
+private-plan enforcement warning. Preparation is not activation.
 
-[CI run 3](https://github.com/agentboardhq/agentboard/actions/runs/47715192157)
-passed all 12 original jobs on that exact revision. Earlier run 1 failed and run 2
-was cancelled; neither is presented as passing. The original full suite took
-32m30s. The latest native plugin acceptance also passed; see the
-[approval packet](../agent-board/docs/releases/public-alpha-readiness-20261206.md).
+Main is `9a48394e762e17f9b34bfc29a22f8149c77903be`, the owner-approved merge of
+[PR 2](https://github.com/agentboardhq/agentboard/pull/2). Its approved head
+`e8b67d5` passed all 15 jobs in
+[eligible PR run 48155898941](https://github.com/agentboardhq/agentboard/actions/runs/48155898941).
+The merged tree matches that head. SSH fetch/push works; the earlier authentication
+failure is resolved. Earlier failing runs remain evidence, not passing runs.
 
-The owner accepted the manual own-change review exception and the documented
-restricted-alpha risks. On 8 December the owner authorized automatic change-aware
-PR checks, replacing the earlier manual-only trigger decision. The implementation
-in this branch still requires review, merge and hosted acceptance; local tests do
-not prove GitHub enforcement. No public visibility or deployment is authorized.
+Automatic change-aware PR CI is merged and hosted full-scope acceptance passed.
+Additional docs/UI routing and controlled negative cases are recorded in the
+[transition evidence](../agent-board/docs/releases/github-transition-20261209.md).
+The required-check picker resolves `ci-required` with GitHub Actions as publisher;
+no saved publisher binding or enforced ruleset has yet been verified.
+
+The owner retains the manual own-change review exception and accepted restricted
+alpha risks. Free-plan enforcement can only be verified after a separately
+authorized public visibility change. Keep merges/pushes frozen through activation
+and tests; that freeze does not prevent public access to the repository. No public
+transition, deployment or settings activation is authorized by this document.
 
 ## Change-aware CI
 

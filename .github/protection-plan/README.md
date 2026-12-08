@@ -1,13 +1,18 @@
 # GitHub protection activation plan
 
-Prepared 8 December 2026; **not saved or activated**. Repository remains private.
+Updated 9 December 2026; **not saved or activated**. Repository remains private.
 [main.json](main.json) records exact intended settings, not GitHub API syntax.
 Null numeric identities are deliberate: resolve and read them back on GitHub;
 never substitute an admin role, unknown app or broad bypass.
 
+Owner selected GitHub Free on 9 December. The full operational checklist and
+acceptance evidence are in [the transition runbook](../../agent-board/docs/releases/github-transition-20261209.md).
+Actual private enforcement is unavailable on the current plan; public visibility
+will precede its verification. The merge freeze is not a confidentiality control.
+
 ## Before the visibility transition
 
-- Review/merge the change-aware workflow privately and obtain an actual PR run.
+- Completed: workflow merged as `9a48394`; eligible full PR run `48155898941` passed.
   Record base and merge/head revisions, real `ci-required` context and GitHub
   Actions publisher. Verify docs-only, UI-only and full-risk selections.
 - Demonstrate a failed selected job and a missing/cancelled job keep the aggregate
@@ -23,8 +28,8 @@ never substitute an admin role, unknown app or broad bypass.
 ## At the separately authorized transition
 
 1. Freeze merges and pushes; verify the exact reviewed main SHA and scope.
-2. Use the approved public-Free path (or separately approved eligible paid private
-   plan). Create/activate **both** main rulesets from main.json. Add the expected
+2. After explicit visibility authorization, use the selected public-Free path.
+   Create/activate **both** main rulesets from main.json. Add the expected
    GitHub Actions publisher, not "any source". Preserve no bypass in invariants.
 3. Set public fork workflow approval to all external contributors, read-only
    workflow tokens and no fork secrets/write tokens. Keep Actions PR approval off.
@@ -34,7 +39,10 @@ never substitute an admin role, unknown app or broad bypass.
    review bypass with green checks; non-owner insufficient reviews blocked;
    failed/missing/cancelled checks blocked for both; new commits invalidate review;
    conversation resolution required; direct updates, force and deletion denied.
-   A separate eligible reviewer is needed to verify the independent approval path.
+   Two real eligible independent reviewers are needed to prove the full approval
+   path; no fake accounts or fabricated reports. Current CI targets main: a
+   disposable test-base branch needs a reviewed test trigger/fixture, otherwise
+   missing workflow execution proves nothing. Never merge fault-injection fixtures.
 5. Re-read actual main targeting, all settings, publisher and owner actor/mode.
    Record rule IDs, actors, revisions, test evidence and date. If anything fails,
    retain the freeze. Never silently broaden bypass to make a test pass.
