@@ -126,8 +126,10 @@ test("a demoted administrator logged out during the owner-rule fallback's own wa
     pending = a.api.status('/attachments/' + file.id, 'DELETE')
     await first.blocking()
     await sql(`UPDATE human_accounts SET is_admin=false WHERE id='${a.user.id}'`)   // live session: the override will fall back
-    // A second transaction queues on the row behind the withdrawal, so the fallback has a wait of its own.
-    queue.stdin.write(`BEGIN;\nSELECT id FROM attachments WHERE id='${file.id}' FOR UPDATE;\n`)
+    // A queued relation lock waits for the override transaction to roll back, then blocks the new
+    // owner transaction. A second tuple waiter can be overtaken when the aborted UPDATE releases its
+    // row lock; relying on that handoff makes this security test depend on backend scheduling.
+    queue.stdin.write(`BEGIN;\nLOCK TABLE attachments IN EXCLUSIVE MODE;\n`)
     let queuePid = ''
     await until('the second transaction queued', async () => {
       queuePid = await sql(`SELECT pid FROM pg_stat_activity WHERE application_name='${name}' LIMIT 1`)
@@ -136,7 +138,7 @@ test("a demoted administrator logged out during the owner-rule fallback's own wa
     await first.commit()
     await until('the fallback is waiting behind the queued transaction', async () => Number(await sql(`SELECT count(*) FROM pg_stat_activity
       WHERE ${queuePid} = ANY(pg_blocking_pids(pid)) AND application_name NOT LIKE 'held-change-%'
-      AND application_name NOT LIKE 'withdraw-queue-%' AND application_name <> 'psql'`)) > 0, 10000, 25)
+      AND application_name NOT LIKE 'withdraw-queue-%' AND application_name <> 'psql' AND query LIKE '%AND uploaded_by=%'`)) > 0, 10000, 25)
     await sql(`DELETE FROM human_sessions WHERE token_hash='${a.hash}'`)
     queue.stdin.end('COMMIT;\n')
     await exited

@@ -2,10 +2,12 @@
 
 **Review packet prepared; publication is not approved.** This record concerns
 source visibility, not deployment of a publicly reachable AgentBoard service.
-The reviewed runtime/tool baseline is main `8c3d811`; the owner's README paragraph
-removal is the separate normal commit `791f4cd`, pending merge approval. No history
-rewrite was performed. Final preparation changes must receive their own exact
-revision/artifact verification before publication.
+Current checkpoint: 8 December 2026. Private main is
+`44b83a121cfa8d04148d192745e49b0d0758d701`, including the normal README removal
+and tested CI fixes. No history rewrite was performed. The change-aware CI and
+documentation follow-up prepared under task #1510 is a separate local candidate;
+it is not merged, hosted-tested, deployed or published. Final artifact identities
+are recorded outside this document to avoid a document/ZIP self-checksum cycle.
 
 ## Intended scope and support
 
@@ -31,14 +33,15 @@ isolated profile; those results do not establish every host or network topology.
 
 | Area | Evidence | Limit |
 | --- | --- | --- |
-| Main and ownership update | Remote main readback `8c3d811`; 46 MCP tests, 26 packaging tests, 19 wiki tests | One optional native executable test skipped; separate owner-reported desktop checks passed |
-| Latest desktop acceptance | `assistant-coordinator`, adapter 0.5.0, release `codex-7cffce940c69d5970f72`, onboarding 7, three ownership tools exposed and read calls pass | Read-only; no live ownership transfer or general host acceptance claimed |
-| Source history | Seven remote branches, no tags, 145 commits, single clean root `9516bb0`; author/committer identities use agentboardhq noreply addresses | Snapshot of named outgoing refs; not all GitHub metadata |
-| Secret scanning | Gitleaks 8.30.1 scans of complete outgoing history and main tree | Each raw exit 1 contains only known invalid-key fixture `ca-check.test.mjs:79`; not a zero-finding claim |
+| Main and original full CI | Browser readback `44b83a1`; [run 3](https://github.com/agentboardhq/agentboard/actions/runs/47715192157) passed all 12 original jobs | 32m30s; prior run 1 failed, run 2 cancelled; new selective workflow still requires hosted acceptance |
+| Latest desktop acceptance | `assistant-coordinator`, adapter 0.5.0, release `codex-701b7ba3259fc2d9d5cc`, onboarding 7, three ownership tools exposed and read calls pass | Read-only; no live ownership transfer or general host acceptance claimed |
+| Source history | Nine remote branches, no tags, 156 commits, single clean root `9516bb0`; author/committer identities use agentboardhq noreply addresses | Snapshot of named outgoing refs; not all GitHub metadata |
+| Secret scanning | Historical Gitleaks 8.30.1 scans of the then-outgoing history and exact 44b83a1 source/plugin packages | Each raw exit 1 contains only known invalid-key fixture `ca-check.test.mjs:79`; not a zero-finding claim |
 | Starter documentation | Bundle 17, 32 selected pages with verified exact archive hashes | Reviewed offline snapshot; not fresh live approval of every page |
 | Functional/security regression | Prior 1079 web tests and PostgreSQL refresh 447 primary + 13 fresh-board API tests, populated restore and privilege checks | Historical runs retain exact scopes; not relabelled as fresh tests of later documentation |
 
-Private audit evidence is retained in `output/public-alpha-1503/`; no credentials,
+Private audit evidence is retained in `output/public-alpha-1503/`,
+`output/alpha-packages-20261207/` and `output/public-content-20261208/`; no credentials,
 private board exports or raw operational logs are added to release packages.
 
 ## Residual security conditions
@@ -75,8 +78,11 @@ change from 0 Critical / 0 High / 66 Medium / 5 Low to
 none added. Four surviving OpenSSL rows change installed version only; they are
 not new advisory identities. The [residual review](residual-security-20261206.md) records exact component
 exclusions, maintenance constraints and unresolved native-library uncertainty.
-New conditional findings have not been accepted by the owner. The scan does not assert vulnerability-free
-software or extend the owner's installation-specific exceptions.
+The owner subsequently accepted these documented residual conditions for the
+restricted alpha, with existing limits and verified local paired backups. This
+does not assert vulnerability-free software, transfer acceptance to other operators
+or permit Internet-facing deployment. Expiry remains 31 December 2026 or an
+applicable supported fix sooner.
 
 The scanned app image is
 `sha256:fe1dee45d73b36166fec941aa1cecd0f526e8093835256a68a0897849f582ce5`.
@@ -117,81 +123,70 @@ Final packaging follows the final documentation revision and completed runtime c
 
 ## GitHub exposure inventory
 
-Authenticated browser inspection found the repository Private at main `8c3d811`:
-zero issues across all states; zero Actions workflow runs; one merged community
-policy PR; no published releases or packages; Wikis and Discussions disabled.
-The PR body and visible timeline contained policy/review evidence, no observed
-credential or attached operational export. Its pre-merge wording is historical.
-The classic branch-protection page lists no saved rules. The ruleset settings page
-explicitly says no rulesets have been created and warns that enforcement on this
-private repository requires a GitHub Team organization account. Administrator
-access is available; no rule enforcement or successful required checks are claimed.
-The settled project inventory has no linked projects (zero open and closed). The
-separate historical repository remains Private.
+Authenticated browser inspection on 8 December found main `44b83a1`, nine branches
+(all other branches have zero commits ahead of main), no tags, zero issues across
+all states, one merged policy PR with zero discussion comments/reviews, no releases,
+no packages and no linked projects. Wikis and Discussions remain disabled. The
+separate historical repository remains private. The original PR body contains
+pre-merge/manual-CI wording; it is a dated historical record, not current policy.
+
+Actions now lists three runs: failed, cancelled and successful, respectively. The
+successful run has all 12 original jobs green; it is not acceptance of the new
+change-aware gate. No uploaded release assets are claimed. Actions logs contain
+synthetic CI test output; the exposure inventory is not a new line-by-line audit
+of every hosted log. Never insert credentials or operational exports into CI output.
+
+No classic rule was saved at the prior inspection; a fresh ruleset readback still
+says none have been created and displays the private-plan enforcement warning.
+Default workflow tokens are read-only, Actions PR approvals are off and private
+fork workflow execution is disabled. No settings were changed. The prepared
+[protection plan](../../../.github/protection-plan/README.md) preserves these
+boundaries and requires public-transition readback/negative tests. SSH remote reads
+failed with publickey during this check; remote inventory used authenticated UI.
 
 The tracked binary inventory contains three README screenshots and one decorative
 hero PNG. Visual inspection found demo content and no visible credentials or
 private operational data. The screenshots depict an earlier UI revision; the
 README now labels that limitation rather than presenting them as current UI.
 
-All 145 outgoing commits were inspected through authenticated commit-detail pages:
+At the 6 December checkpoint, all 145 then-outgoing commits were inspected through authenticated commit-detail pages:
 each showed zero commit comments. Five history pages covered 35/35/35/35/5
 commits; the complete SHA set matched local outgoing history. Historical binary
 inspection covered all 1,308 blobs (20,259,784 bytes): the only four NUL-containing
 objects were the same four reviewed PNGs, without ancillary metadata or trailing
-data. This completes the inspected outgoing-history/comment surfaces, not a
-promise about future changes. Zero Actions runs is not passing CI. Final
-source/package scans must cover subsequent preparation revisions.
+data. These are historical inspection counts, not a fresh inspection of later comments.
+The later preparation and CI commits add 11 commits through main44b83a1. Final
+source/history/package scans must cover the exact new preparation revision;
+remote metadata must be rechecked if it changes before publication.
 
-## Transition plan for owner review
+## Transition plan and remaining gates
 
-1. Review the final source SHA, package checksums and private verification manifest
-   recorded alongside this packet. Exposure inventory, current offline advisory
-   review, supported-fix regression, populated restore and TLS checks are complete
-   within their stated scopes. Recheck if the source, artifacts or remote surfaces
-   change before publication.
-2. Review this support/risk statement and the final documentation diff. Keep known
-   limitations visible. Decide whether the resulting scope is suitable for the
-   first public source alpha.
-3. Prepare concrete GitHub protections under [the enforcement guide](../../../.github/REVIEW_ENFORCEMENT.md).
-   Preserve manual CI unless the owner explicitly changes that policy. Obtain real
-   successful run/job names and trusted publishing source before requiring checks;
-   names in workflow YAML alone are not verified statuses.
-4. Resolve the owner-only review exemption without exempting required checks,
-   force-push or deletion protections. If GitHub cannot express that scope, present
-   the actual alternatives to the owner rather than enabling a broad bypass.
-   Native bypass is merger-actor based, not PR-author based; the two-ruleset proposal
-   needs an explicit manual-policy decision or a separately reviewed author-aware
-   invariant check before claiming an author-only exception is enforced.
-   The independent reviewer roster is empty: non-owner contributions wait for
-   eligible reviewers; owner-operated agents do not count as separate people.
-5. Obtain explicit visibility authorization, impose a short merge/write freeze,
-   then activate and read back the chosen protections at the authorized transition.
-   Test insufficient/stale approvals, missing/failed checks and prohibited pushes
-   on disposable equivalents. Retain the freeze on failure.
-6. Publish only the separately approved source/tag/assets. Changing repository
-   visibility does not authorize deployment or updating anyone's installed plugin.
+The owner has accepted the documented restricted-alpha risks and selected manual
+own-change discipline for the native actor-based review bypass. These decisions
+are complete; they are not independent review quorum or a general security warranty.
+The reviewer roster remains empty: non-owner contributions wait for eligible humans.
 
-## Concrete go/no-go
+1. Review the exact local #1510 CI/docs candidate and its public-content evidence.
+   Approve a private push/PR separately. It adds automatic change-aware PR checks
+   (explicitly approved on 8 December), while retaining a full manual release mode.
+2. Obtain hosted acceptance of the new workflow, including a full run for this
+   CI-sensitive change, docs-only selection and failure/skip gate behavior. The old
+   12-job pass cannot establish the new `ci-required` status or publisher. Manual
+   dispatch alone does not satisfy PR ruleset requirements under current GitHub guidance.
+3. Refresh exact source artifacts/checksums after final revision approval. Plugin
+   inputs remain unchanged from the verified `codex-701b7ba3259fc2d9d5cc` package;
+   verify byte identity before carrying forward its native acceptance.
+4. Review the two-layer protection plan, impose a merge/write freeze and obtain
+   explicit visibility/protection authorization. Activate and read back rules at
+   the authorized transition; verify owner/non-owner approvals, invalidation,
+   failed/missing/cancelled checks and prohibited pushes on disposable equivalents.
+   Keep the freeze if selective enforcement cannot be demonstrated.
+5. Publish only separately approved source/tag/assets. Repository visibility does
+   not authorize deployment, plugin installation or a service exposure change.
 
-**No-go for publication now.** Technical preparation supports owner review; it
-does not substitute for the following decisions and transition validation:
-
-- Review and accept or defer the newly reconciled conditional native-library and
-  maintenance risks in the [residual assessment](residual-security-20261206.md).
-  Earlier installation-specific acceptance is not silently extended.
-- Choose the documented owner-bypass boundary: manual enforcement of own changes
-  only, or a separately reviewed author-aware required check. No broad bypass
-  or automated reputation system is implied.
-- Approve the exact local preparation revision for any private push/merge; the
-  earlier specific push rejection remains respected. Main is still `8c3d811`.
-- Before lifting a publication freeze, obtain actual trusted CI contexts, activate
-  and test the chosen protections under separate authorization, and obtain an
-  explicit source-visibility/release decision. No workflow run or enforcement
-  success is inferred from configuration alone.
-
-The native zoom/screen-reader and broader host/device limitations remain disclosed
-rather than silently treated as completed. Final artifact identities are external
-verification receipts to avoid a document/ZIP self-checksum cycle.
-No deployment, public release, visibility change or protection activation is
-performed by preparing this document.
+**No-go for publication now:** local changes require review/hosted verification,
+protections require activation/negative tests, and visibility still needs explicit
+owner authorization. No additional risk decision is invented merely because prior
+documentation was stale. Native zoom/screen-reader and broader host/device checks
+remain disclosed deferrals. Current dependency-fix availability must be reconciled
+at the actual transition; this content check is not a fresh vulnerability database scan.

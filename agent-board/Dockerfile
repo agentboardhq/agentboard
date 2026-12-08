@@ -33,7 +33,7 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:aac50ceef10391e78a899e3d2ccd00b
 # is not evidence that every advisory affecting that library has been resolved.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade \
-       libicu74=74.2-1ubuntu3.2 \
+       libicu74=74.2-1ubuntu3.3 \
        libssl3t64=3.0.13-0ubuntu3.18 \
        openssl=3.0.13-0ubuntu3.18 \
        ca-certificates=20261130ubuntu0.24.04.1 \

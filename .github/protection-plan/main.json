@@ -1,0 +1,51 @@
+{
+  "status": "prepared-not-activated",
+  "repository": "agentboardhq/agentboard",
+  "target": "refs/heads/main",
+  "rulesets": [
+    {
+      "name": "Main invariants",
+      "bypassActors": [],
+      "pullRequest": {
+        "requiredApprovals": 0,
+        "resolveConversations": true
+      },
+      "requiredStatusChecks": {
+        "contexts": [
+          {
+            "name": "ci-required",
+            "publisher": "GitHub Actions",
+            "verifiedAppId": null
+          }
+        ],
+        "strict": true,
+        "allowCreationWithoutChecks": false
+      },
+      "blockForcePushes": true,
+      "blockDeletion": true
+    },
+    {
+      "name": "Independent reviews",
+      "pullRequest": {
+        "requiredApprovals": 2,
+        "dismissStaleApprovals": true,
+        "requireLastPushApproval": true
+      },
+      "bypassActors": [
+        {
+          "type": "User",
+          "login": "agentboardhq",
+          "verifiedId": null,
+          "mode": "pull_request"
+        }
+      ]
+    }
+  ],
+  "activationBlockedUntil": [
+    "Exact revision reviewed and hosted PR gate accepted",
+    "Trusted check publisher and individual owner identity read back",
+    "Explicit visibility/protection authorization",
+    "Two saved rulesets and disposable negative tests verified"
+  ],
+  "manualBoundary": "Owner bypass only for own changes; native actor bypass does not enforce authorship"
+}

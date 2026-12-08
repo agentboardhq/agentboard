@@ -75,3 +75,30 @@ migrations. Do not weaken the major-version guard to make an image-swapped legac
 Follow the [PostgreSQL upgrade runbook](postgresql-upgrade.md) for paired blob verification and
 rollback boundaries. Use fresh project/volume names, route preflight and scoped cleanup. Record
 restore, schema and full regression results separately: success in one does not imply the others.
+
+## Change-aware GitHub CI
+
+PRs targeting main run the change-aware workflow; manual dispatch remains available
+and defaults to `full`. Documentation-only changes run source-secret and release
+tooling checks (Linux/Windows). Web source TypeScript/CSS changes also run frontend,
+API build/contracts, MCP and Python integration checks, but skip full API/rate-limit
+fixtures. Backend, dependencies, plugins, Docker, workflow and unknown paths run
+all suites. A UI dependency or build configuration change is full-risk too.
+
+Use a full run before release, and after changes to CI selection itself. Manual
+`changes` mode requires a complete 40-character SHA of a reviewed passing ancestor;
+never choose a newer untested commit just to shorten the comparison. PR selection
+uses the event base and tests the merge revision. Missing ancestry or no provable
+change set selects full; invalid manual inputs fail rather than silently skipping.
+
+`ci-required` checks all selected job conclusions; conditional skipped jobs alone
+are not release evidence. Required-check activation and hosted acceptance are
+tracked in [the protection plan](../../.github/protection-plan/README.md).
+No workflow deploys or publishes. Local classifier/gate regression:
+
+```text
+python -m unittest discover -s .github/scripts -p "test_ci_*.py" -v
+```
+
+Run that command from the repository root. Actual fixture/network requirements
+above still apply to local integration tests.
