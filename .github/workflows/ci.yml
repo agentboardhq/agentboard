@@ -1,30 +1,95 @@
 name: CI
 
-# Automatic CI is paused at the owner's request. Run explicitly from Actions when needed.
+# Trusted manual dispatch remains available. Full is the release/default mode.
 on:
+  pull_request:
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Full release check or changes since a reviewed passing baseline'
+        type: choice
+        options: [full, changes]
+        default: full
+      base_commit:
+        description: 'Changes mode only: full 40-character SHA of the reviewed passing baseline'
+        type: string
+        default: ''
 
-# Keep only the latest explicitly requested run for each ref.
+permissions:
+  contents: read
+
+# Superseded PR updates need no runner time; manual release runs remain per-ref.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      code: ${{ steps.select.outputs.code }}
+      api: ${{ steps.select.outputs.api }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify selection and gate guarantees
+        run: python3 -m unittest discover -s .github/scripts -p 'test_ci_*.py' -v
+      - id: select
+        env:
+          CI_MODE: ${{ github.event_name == 'pull_request' && 'changes' || inputs.mode || 'full' }}
+          CI_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || inputs.base_commit }}
+        run: python3 .github/scripts/ci_scope.py
+
+  content-checks:
+    needs: scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Scan tracked source without network access
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/ci-source" "$RUNNER_TEMP/ci-report"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/ci-source"
+          docker pull zricethezav/gitleaks:v8.30.1
+          result=0
+          docker run --rm --network none \
+            -v "$RUNNER_TEMP/ci-source:/source:ro" \
+            -v "$RUNNER_TEMP/ci-report:/report" \
+            zricethezav/gitleaks:v8.30.1 dir /source --redact \
+            --report-format json --report-path /report/secrets.json || result=$?
+          if [ "$result" -gt 1 ]; then exit "$result"; fi
+          python3 .github/scripts/check_secret_report.py "$RUNNER_TEMP/ci-report/secrets.json" "$RUNNER_TEMP/ci-source"
+
   api-tests:
+    needs: scope
+    if: needs.scope.outputs.api == 'true'
     name: api-tests
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: agent-board
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       # compose.test.yaml carries its own throwaway credentials, so no secrets here.
       - name: Run containerized integration suite
         run: python3 scripts/test-network.py --subnet 10.253.64.0/24 --run
 
   rate-limits:
+    needs: scope
+    if: needs.scope.outputs.api == 'true'
     name: rate-limits-${{ matrix.case }}
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -34,19 +99,26 @@ jobs:
         working-directory: agent-board
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       # Each case needs untouched budgets and a fresh database; ordinary suite traffic would
       # spend these deliberately tiny limits and turn a security regression into a timing test.
       - name: Verify dedicated low-limit fixture
         run: python3 scripts/test-network.py --subnet 10.253.66.0/24 --command python3 scripts/test-rate-limits.py --case ${{ matrix.case }}
 
   web:
+    needs: scope
+    if: needs.scope.outputs.code == 'true'
     name: web
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: agent-board/src/agent-board-web
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -63,13 +135,18 @@ jobs:
       - run: npm run build
 
   api-build:
+    needs: scope
+    if: needs.scope.outputs.code == 'true'
     name: api-build
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: agent-board
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
@@ -79,10 +156,15 @@ jobs:
         run: python3 tests/schema-baseline.py
 
   mcp-smoke:
+    needs: scope
+    if: needs.scope.outputs.code == 'true'
     name: mcp-smoke
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Build adapter under test
         run: docker build -t agentboard-mcp-ci agent-board/integrations/mcp
       - name: Check CA parsing without network access
@@ -97,8 +179,11 @@ jobs:
         run: python3 scripts/test-network.py --subnet 10.253.65.0/24 --command bash ../.github/scripts/mcp-smoke.sh
 
   python-integrations:
+    needs: scope
+    if: needs.scope.outputs.code == 'true'
     name: python-${{ matrix.suite }}-${{ matrix.os }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -113,6 +198,8 @@ jobs:
             os: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -123,13 +210,17 @@ jobs:
         run: python -m unittest discover -v -p 'test_*.py'
 
   release-tooling:
+    needs: scope
     name: release-tooling-${{ matrix.os }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -137,3 +228,18 @@ jobs:
       - run: python agent-board/scripts/test_wiki_bundle.py
       - run: python agent-board/scripts/test_wiki_sync.py
       - run: python agent-board/scripts/test_publication_sync.py
+
+  ci-required:
+    name: ci-required
+    if: always()
+    needs: [scope, content-checks, api-tests, rate-limits, web, api-build, mcp-smoke, python-integrations, release-tooling]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Reject failed, cancelled, missing or unexpectedly skipped suites
+        env:
+          CI_NEEDS: ${{ toJSON(needs) }}
+        run: python3 .github/scripts/ci_scope.py --gate

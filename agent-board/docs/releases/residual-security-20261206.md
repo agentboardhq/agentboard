@@ -98,7 +98,7 @@ expires on 31 December 2026 or an applicable supported fix sooner. It does not
 transfer to future operators. Seaweed's retained OpenPGP advisory remains scoped
 to the previously inspected, unchanged binary; no affected package was present.
 
-## Recommendation and outstanding decision
+## Recommendation and subsequent owner decision
 
 The offline lockfile and runtime language-package scans report no advisories in
 their recognized dependencies; their scope is recorded in the approval packet.
@@ -106,8 +106,11 @@ Keep preparation private until final tests/artifacts and risk decisions are reco
 and maintenance risks rather than describing the images as security-clean. A
 restricted trusted local alpha may be a reasonable owner decision, but it is not
 permission for Internet-facing, untrusted multi-tenant, production or arbitrary
-utility workloads. No acceptance of the newly reconciled conditional findings is
-recorded here. The owner must review those conditions before a positive go decision.
+utility workloads. The owner subsequently accepted these documented conditions
+for the restricted alpha with the existing limits and verified paired local
+backup. The decision does not extend to other operators or broader exposure.
+See the [current approval packet](public-alpha-readiness-20261206.md) for completed
+CI/plugin checks and the remaining publication/protection gates.
 
 Preserve memory/privilege/network limits and verified paired backups. Recheck
 supported package availability before publication; new relevant fixes supersede

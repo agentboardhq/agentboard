@@ -1,16 +1,17 @@
 # Onboarding and ownership tools — 6 December 2026
 
-Current checkpoint: `8c3d811` was merged and pushed to private main on 6 December.
-The isolated managed-plugin update passed native desktop identity, onboarding v7
-and ownership-read checks, reported by the owner after independent adapter checks.
-Release `codex-7cffce940c69d5970f72` is verified only for that isolated profile;
-primary connections and rollback were preserved. No public release or live-board
-deployment followed. Earlier statements below retain their original scope.
+Current checkpoint: 8 December 2026. Private main `44b83a1` includes the ownership
+and onboarding update, scrolling/roadmap corrections and the hosted CI fixes.
+The owner reported a fresh read-only native desktop acceptance on 7 December:
+`assistant-coordinator`, adapter 0.5.0, release `codex-701b7ba3259fc2d9d5cc`,
+plugin `0.2.1+board.codex-701b7ba3259fc2d9d5cc`, onboarding version 7, all three
+ownership tools exposed, actor listing and task1502 ownership reads successful.
+The isolated profile preserves rollback `codex-7cffce940c69d5970f72` and earlier
+packages. Primary connections were preserved. No public release followed.
 See [publication readiness](public-alpha-readiness-20261206.md).
 
-Private main was merged at `2ef5a79`. The local scrolling correction `82c4910`
-and README roadmap are included in this follow-up branch; this document does not
-claim a new main merge, deployed adapter, installed plugin or public release.
+The implementation and artifact details below are the dated 6 December checkpoint;
+they do not supersede the latest native acceptance or claim broader host coverage.
 
 ## Changes
 
@@ -35,7 +36,7 @@ all live-wiki approvals. No private source ledger, credentials or board history
 are included. Packaging must use the explicit offline-snapshot status unless a
 maintainer separately performs the live-source review/check workflow.
 
-## Verification
+## Verification — original implementation
 
 MCP regression: 46/46 pass across stdio and central HTTP, including ownership refusals,
 input validation, history preservation and unknown-outcome no-replay checks. Plugin
@@ -49,7 +50,7 @@ contracts use synthetic identities and loopback fixtures, not real ownership wri
 Existing API authority is unchanged; transport refusal tests are not a new server
 authorization audit. Active plugin verification requires a fresh host session.
 
-## Private artifacts
+## Private artifacts — 6 December snapshot
 
 Implementation revision: `dfbb23148a4d198a881539df25e61cc4573d8637`.
 Two managed-plugin builds were byte-identical; all 87 catalog file hashes verified.
@@ -60,7 +61,19 @@ in changed entry documentation resolve (not a whole-repository anchor audit).
 The first package command failed because the new output directory did not exist;
 creating that directory and rerunning succeeded. No artifact was published.
 
-These packages remain local review artifacts. No host configuration, installed
-plugin, live adapter or database was changed. A fresh-session plugin check remains
-necessary after a separately authorized installation; existing connection and
-rollback packages are preserved. Main integration is still pending.
+These original packages were local review artifacts, then installed and verified
+under separate authorization in the isolated profile. Their original source-stage
+record did not claim installation or main integration; those steps subsequently
+completed as recorded above.
+
+## Latest verified private artifacts — 7 December
+
+Exact source revision: `44b83a121cfa8d04148d192745e49b0d0758d701`.
+Source ZIP SHA-256: `cd361114c18424167f4c5c6747efd4d53226d743e3f1f40dfba8a97519476e40`.
+Plugin ZIP SHA-256: `d14da43e126da3375c0b72198f7dde17060e01b6bb140847dacf0927e4e64db9`.
+Two plugin builds were byte-identical; all 87 catalog hashes, 32 wiki page hashes
+(bundle 17) and six first-party license copies passed. Source/plugin secret scans
+reported only the known invalid CA-test key fixture, not zero findings. Private
+receipts are in `output/alpha-packages-20261207/`. Fresh native acceptance is
+owner-relayed and read-only; no ownership mutation or general fresh-machine pass
+is claimed. New source archives require their own exact revision/checksum.
