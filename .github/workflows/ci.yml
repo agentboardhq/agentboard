@@ -49,17 +49,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: exit 1
-  # content-checks is deliberately absent. The production gate must reject this
-  # real hosted needs object; this disposable workflow must never reach main.
+  content-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Wait for owner-authorized cancellation probe
+        run: |
+          echo "Synthetic job waiting for manual cancellation; no source scan claim"
+          sleep 540
   ci-required:
     if: always()
-    needs: [scope, release-tooling, web, api-build, mcp-smoke, python-integrations, api-tests, rate-limits]
+    needs: [scope, content-checks, release-tooling, web, api-build, mcp-smoke, python-integrations, api-tests, rate-limits]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Reject missing prerequisite with unchanged production gate
+      - name: Reject cancelled prerequisite with unchanged production gate
         env:
           CI_NEEDS: ${{ toJSON(needs) }}
         run: python3 .github/scripts/ci_scope.py --gate
