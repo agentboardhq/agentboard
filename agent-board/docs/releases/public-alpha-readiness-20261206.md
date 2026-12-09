@@ -2,12 +2,14 @@
 
 **Review packet prepared; publication is not approved.** This record concerns
 source visibility, not deployment of a publicly reachable AgentBoard service.
-Current checkpoint: 8 December 2026. Private main is
-`44b83a121cfa8d04148d192745e49b0d0758d701`, including the normal README removal
-and tested CI fixes. No history rewrite was performed. The change-aware CI and
-documentation follow-up prepared under task #1510 is a separate local candidate;
-it is not merged, hosted-tested, deployed or published. Final artifact identities
-are recorded outside this document to avoid a document/ZIP self-checksum cycle.
+Current checkpoint: 9 December 2026. Private main is
+`9a48394e762e17f9b34bfc29a22f8149c77903be`. The change-aware workflow, ICU
+security pin refresh and withdrawal test-barrier fix are merged through approved
+head `e8b67d5`; eligible full PR CI passed all 15 jobs. No deployment or public
+visibility change followed. The owner selected GitHub Free and retains the manual
+own-change review exception. Remaining hosted acceptance and the exact activation
+procedure are recorded in [the transition runbook](github-transition-20261209.md).
+Final artifact identities are kept outside this document to avoid checksum cycles.
 
 ## Intended scope and support
 
@@ -33,7 +35,7 @@ isolated profile; those results do not establish every host or network topology.
 
 | Area | Evidence | Limit |
 | --- | --- | --- |
-| Main and original full CI | Browser readback `44b83a1`; [run 3](https://github.com/agentboardhq/agentboard/actions/runs/47715192157) passed all 12 original jobs | 32m30s; prior run 1 failed, run 2 cancelled; new selective workflow still requires hosted acceptance |
+| Main and eligible full PR CI | `9a48394`; [run 48155898941](https://github.com/agentboardhq/agentboard/actions/runs/48155898941) passed all 15 jobs on approved head `e8b67d5`; merge tree identical | 32m26s; earlier failures retained; ruleset enforcement not yet active |
 | Latest desktop acceptance | `assistant-coordinator`, adapter 0.5.0, release `codex-701b7ba3259fc2d9d5cc`, onboarding 7, three ownership tools exposed and read calls pass | Read-only; no live ownership transfer or general host acceptance claimed |
 | Source history | Nine remote branches, no tags, 156 commits, single clean root `9516bb0`; author/committer identities use agentboardhq noreply addresses | Snapshot of named outgoing refs; not all GitHub metadata |
 | Secret scanning | Historical Gitleaks 8.30.1 scans of the then-outgoing history and exact 44b83a1 source/plugin packages | Each raw exit 1 contains only known invalid-key fixture `ca-check.test.mjs:79`; not a zero-finding claim |
@@ -121,7 +123,7 @@ without sending the private inventory to npm. It is not an npm-registry audit or
 proof that no vulnerability exists. The rejected external query was not retried.
 Final packaging follows the final documentation revision and completed runtime checks.
 
-## GitHub exposure inventory
+## Historical GitHub exposure inventory (8 December, before PR 2)
 
 Authenticated browser inspection on 8 December found main `44b83a1`, nine branches
 (all other branches have zero commits ahead of main), no tags, zero issues across
@@ -166,13 +168,12 @@ own-change discipline for the native actor-based review bypass. These decisions
 are complete; they are not independent review quorum or a general security warranty.
 The reviewer roster remains empty: non-owner contributions wait for eligible humans.
 
-1. Review the exact local #1510 CI/docs candidate and its public-content evidence.
-   Approve a private push/PR separately. It adds automatic change-aware PR checks
-   (explicitly approved on 8 December), while retaining a full manual release mode.
-2. Obtain hosted acceptance of the new workflow, including a full run for this
-   CI-sensitive change, docs-only selection and failure/skip gate behavior. The old
-   12-job pass cannot establish the new `ci-required` status or publisher. Manual
-   dispatch alone does not satisfy PR ruleset requirements under current GitHub guidance.
+1. Review the final pre-transition documentation candidate and refreshed content
+   evidence. Automatic change-aware PR checks are already merged; full manual
+   release mode remains available.
+2. Record hosted docs/UI selection and missing/cancelled gate results in the
+   transition runbook. Full eligible PR acceptance already passed on `e8b67d5`.
+   These prove CI behavior, not currently unavailable private Free-plan enforcement.
 3. Refresh exact source artifacts/checksums after final revision approval. Plugin
    inputs remain unchanged from the verified `codex-701b7ba3259fc2d9d5cc` package;
    verify byte identity before carrying forward its native acceptance.
@@ -184,7 +185,7 @@ The reviewer roster remains empty: non-owner contributions wait for eligible hum
 5. Publish only separately approved source/tag/assets. Repository visibility does
    not authorize deployment, plugin installation or a service exposure change.
 
-**No-go for publication now:** local changes require review/hosted verification,
+**No-go for publication now:** final documentation changes require review,
 protections require activation/negative tests, and visibility still needs explicit
 owner authorization. No additional risk decision is invented merely because prior
 documentation was stale. Native zoom/screen-reader and broader host/device checks
