@@ -124,13 +124,26 @@
       value === '' ? '(empty output)' : typeof value === 'string' ? value : JSON.stringify(value, null, 2));
     output.className = 'terminal'; parent.append(output);
   }
+  function recordedDuration(ms) {
+    if (!Number.isFinite(ms) || ms < 0 || ms > Number.MAX_SAFE_INTEGER) return null;
+    if (ms < 1000) return '<1 s';
+    const seconds = Math.floor(ms / 1000);
+    if (seconds < 60) return seconds + ' s';
+    const minutes = Math.floor(seconds / 60);
+    const remainder = seconds % 60 + ' s';
+    if (minutes < 60) return minutes + ' min ' + remainder;
+    return Math.floor(minutes / 60) + ' h ' + minutes % 60 + ' min ' + remainder;
+  }
+
   function activity(parent, entry) {
     const d = node('details'), detail = entry.detail || {};
     d.dataset.key = (detail.id || '') + '/' + entry.event + '/' + entry.at;
     const name = detail.tool || (entry.kind === 'agentMessage' ? 'Visible assistant explanation' : entry.kind);
     const status = detail.status || (entry.event === 'started' ? 'running' : entry.event);
+    const duration = recordedDuration(detail.durationMs);
     d.append(node('summary', time(entry.at) + ' · ' + name + ' · ' + status +
-      (detail.exitCode != null ? ' · exit ' + detail.exitCode : '') + (detail.durationMs != null ? ' · ' + detail.durationMs + ' ms' : '')));
+      (detail.exitCode != null ? ' · exit ' + detail.exitCode : '') + (detail.durationMs != null ? ' · ' + (duration ?? 'Unavailable') : '')));
+    if (duration !== null) block(d, 'Recorded duration (ms)', detail.durationMs);
     if (detail.notice) d.append(node('p', detail.notice));
     else if (entry.kind === 'agentMessage') {
       const explanation = node('div'); explanation.className = 'markdown'; renderMarkdown(explanation, detail.text || 'No visible text.'); d.append(explanation);
