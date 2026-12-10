@@ -191,3 +191,26 @@ test('stopped, idle and retried work each read as what was measured: nothing cou
   expect(events).toContain('Finished execution is not acceptance of any board task')
   console.log('Verified: stopped work counts nothing, a lost run shows a lower bound, retries total overlaps once, and idle and finished durations are fixed values.')
 })
+
+
+test.each([
+  [0, '<1 s'], [999.5, '<1 s'], [1000, '1 s'], [59999, '59 s'],
+  [60000, '1 min 0 s'], [3600000, '1 h 0 min 0 s'], [90061000, '25 h 1 min 1 s'],
+  [-1, 'Unavailable'], ['1000', 'Unavailable'], [Number.MAX_SAFE_INTEGER + 1, 'Unavailable'],
+  [null, null], [undefined, null],
+])('recorded tool duration %s has a readable summary and preserves valid raw measurements', async (ms, label) => {
+  const data = state()
+  Object.assign(data.requests[0].run.items[0].detail, { durationMs: ms })
+  await start('?worker=current&view=handled', () => data)
+  const item = document.querySelector('#events details:last-of-type')!
+  const summary = item.querySelector('summary')!.textContent
+  expect(summary).toContain('exit 0')
+  expect(summary?.endsWith(label === null ? 'exit 0' : ' \u00b7 ' + label)).toBe(true)
+  if (label !== null && label !== 'Unavailable') {
+    expect(item.textContent).toContain('Recorded duration (ms)')
+    expect(Array.from(item.querySelectorAll('.terminal'), el => el.textContent)).toContain(String(ms))
+  } else {
+    expect(item.textContent).not.toContain('Recorded duration (ms)')
+  }
+  console.log('Verified: recorded durations preserve their units, boundaries and measurement availability.')
+})
