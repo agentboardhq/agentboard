@@ -9,4 +9,4 @@ jobs:
     name: ci-required
     runs-on: ubuntu-latest
     steps:
-      - run: sleep 240
+      - run: echo 'Verified disposable green gate'
