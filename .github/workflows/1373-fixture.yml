@@ -1,0 +1,12 @@
+name: Disposable protection fixture
+on:
+  pull_request:
+    branches: [codex/protection-verification-1373]
+permissions:
+  contents: read
+jobs:
+  gate:
+    name: ci-required
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 1
