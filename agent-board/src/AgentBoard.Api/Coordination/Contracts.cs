@@ -68,6 +68,9 @@ public sealed record BoardTask(
     public string Priority { get; init; } = "normal";
     public decimal? EstimatedWorkHours { get; init; }
     public DateTime? PlannedStartAt { get; init; }
+    public IReadOnlyList<string> ParticipantActorIds { get; init; } = [];
+    public IReadOnlyList<string> ParticipantTeamIds { get; init; } = [];
+    public string? ParticipationLeadActorId { get; init; }
 
     /// <summary>
     /// Which wording of <see cref="Title"/> and <see cref="Body"/> this is: 1 until the first edit. Distinct
@@ -185,6 +188,7 @@ public sealed record TaskChanged(long Id, string State, string? Assignee, int Ve
 
 public sealed class CreateTaskRequest
 {
+    public Participation.TaskParticipantSelection? Participation { get; set; }
     [Range(typeof(decimal), "0", "1000000")] public decimal? EstimatedWorkHours { get; set; }
     public DateTime? PlannedStartAt { get; set; }
     internal DateTime? PlannedStartAtUtc => Instant.Utc(PlannedStartAt);
@@ -293,6 +297,8 @@ public sealed class TaskActionRequest
 
 public sealed class TaskQuery : Projects.IProjectRequest
 {
+    [StringLength(80, MinimumLength = 1)] public string? ParticipantActor { get; set; }
+    [RegularExpression("^[a-z0-9][a-z0-9-]{0,63}$")] public string? ParticipantTeam { get; set; }
     public bool? HasEstimate { get; set; }
     public DateTime? PlannedBefore { get; set; }
     internal DateTime? PlannedBeforeUtc => Instant.Utc(PlannedBefore);

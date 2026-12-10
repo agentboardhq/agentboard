@@ -1,3 +1,4 @@
+import { TaskParticipationSummary } from './TaskParticipation'
 // Turns the board's reference vocabulary -- #42, ^109, @agent-three, &demo-project, ~engineering,
 // /projects/orion/brief -- into something a reader can follow, using only what the server already
 // decided.
@@ -139,7 +140,7 @@ function PlainChip({ reference, onNavigate, state, showLabel = false }: { refere
 
 /** Linked IDs need their own reads: aggregate progress cannot establish any individual task's state.
  * Shared by structured task-link surfaces, with the same navigation and preview as prose references. */
-export function LinkedTaskReference({ api, id, onNavigate }: { api: Api; id: number; onNavigate?: Navigate }) {
+export function LinkedTaskReference({ api, id, onNavigate, showParticipation = false }: { api: Api; id: number; onNavigate?: Navigate; showParticipation?: boolean }) {
   const [result, setResult] = useState<{ api: Api; id: number; task?: BoardTask; missing?: boolean; failed?: boolean } | null>(null)
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
@@ -167,7 +168,7 @@ export function LinkedTaskReference({ api, id, onNavigate }: { api: Api; id: num
   if (!current || current.failed) return <span className="linked-task-reference">#{id} · {current ? 'Task unavailable' : 'Loading task…'}{current && <button type="button" onClick={() => setAttempt(n => n + 1)}>Retry #{id}</button>}</span>
   return <span className="linked-task-reference"><ReferencePreview reference={reference} task={current.task}>
     <PlainChip reference={reference} onNavigate={onNavigate} state={current.task?.state} showLabel/>
-  </ReferencePreview><span className="reference-task-state"> · {current.missing ? 'missing' : current.task?.state}</span></span>
+  </ReferencePreview><span className="reference-task-state"> · {current.missing ? 'missing' : current.task?.state}</span>{showParticipation && current.task && <TaskParticipationSummary task={current.task}/>}</span>
 }
 
 /**

@@ -112,3 +112,8 @@
 .task-filter-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 .task-filter-chips button{max-width:100%;overflow-wrap:anywhere;white-space:normal;text-align:left}
 @media(max-width:760px){.task-filter-panel>summary,.task-filter-chips button{min-height:44px}.task-filter-fields{align-items:stretch}.task-filter-fields label{max-width:100%}.task-filter-fields select{max-width:100%;min-height:36px}}
+
+@media (max-width: 600px) {
+  .tasks > .channel-header { flex-wrap: wrap; gap: 12px; }
+  .tasks > .channel-header > div { flex-basis: 100%; }
+}

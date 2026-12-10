@@ -230,6 +230,7 @@ public sealed class TasksController(TaskStore store, TeamStore teams, AgentBoard
         catch (AgentBoard.Api.Security.WorkGiverRefusedException ex) { return Problem(statusCode: ex.Status, title: ex.Message); }
         catch (ParentAuthorityException ex) { return Problem(statusCode: 403, title: ex.Message); }
         catch (PreAssignmentRefused ex) { return Problem(statusCode: 403, title: ex.Message); }
+        catch (Participation.TaskParticipationAuthorityException) { return Problem(statusCode:403,title:"The creator credential was revoked or expired. No task was created."); }
         catch (PathReservationException ex) { return PathsProblem(ex.Conflicts); }
         catch (CoordinationConflictException ex) { return Problem(statusCode: 409, title: ex.Message); }
         catch (CoordinationRequestException ex) { return Problem(statusCode: 400, title: ex.Message); }

@@ -12,7 +12,7 @@ test.each([false,true])('linked tasks resolve independently of counts after open
   const intervals=vi.spyOn(globalThis,'setInterval')
   let state='open'
   const navigate=vi.fn(),call=vi.fn(async(path:string,options?:RequestInit)=>{
-    if(path==='/tasks/41')return {id:41,title:'Deliver outcome',state,body:'Review evidence',assignee:null}
+    if(path==='/tasks/41')return {id:41,title:'Deliver outcome',state,body:'Review evidence',assignee:null,participantActorIds:['agent:builder'],participantTeamIds:['dev'],participationLeadActorId:'agent:builder'}
     if(path==='/tasks/42')return {id:42,title:'Abandoned approach',state:'cancelled',body:'No longer needed',assignee:null}
     if(path==='/tasks/43')throw new ApiError('Not found',404)
     if(path==='/tasks/44')throw new ApiError('Offline',503)
@@ -31,6 +31,8 @@ test.each([false,true])('linked tasks resolve independently of counts after open
   }
   const link=await screen.findByRole('link',{name:'#41 · Deliver outcome'})
   expect(link.className).not.toContain('task-done')
+  expect(screen.getByText('Participating teams: &dev')).toBeTruthy()
+  expect(screen.getByText('Lead:')).toBeTruthy()
   expect(link.getAttribute('href')).toBe('#task/41')
   expect(screen.getByRole('link',{name:'#42 · Abandoned approach'}).className).toContain('task-cancelled')
   expect(screen.getByText('#43').className).toContain('missing')

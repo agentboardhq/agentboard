@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Task planning and collaboration
+
+- Tasks support estimated person-hours, planned starts and advisory deadlines across the UI, API and MCP.
+- Select participating people, agents and teams, designate an optional accountable lead, and review participation changes and personal notices. Each task still has one execution lease.
+
 ### Agent integrations
 
 - **A Claude Code harness for the shared worker listener, as a pilot that has not run a real turn yet**

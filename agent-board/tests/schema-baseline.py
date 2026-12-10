@@ -119,6 +119,11 @@ with tempfile.TemporaryDirectory(prefix='agentboard-baseline-') as work:
                 AND creation_planning->>'estimatedWorkHours' IS NULL
                 AND creation_planning->>'plannedStartAt' IS NULL
                 """,name)=='4'
+            # Participation must not reinterpret a current executor or owner as a collaborator.
+            # These tables remain empty even when the upgrade fixtures include claimed tasks.
+            for table in ['task_participation','task_participant_actors','task_participant_teams','task_participation_events','task_participation_receipts']:
+                assert sql(f'SELECT count(*) FROM {table}',name)=='0'
+            assert sql("SELECT condeferrable AND condeferred FROM pg_constraint WHERE conname='task_participation_explicit_lead'",name)=='t'
             assert sql('SELECT count(*) FROM project_teams',name)=='0'
             assert sql('SELECT count(*) FROM projects WHERE teams_version<>0',name)=='0'
             if name == 'baseline_current_adopted':
@@ -127,6 +132,7 @@ with tempfile.TemporaryDirectory(prefix='agentboard-baseline-') as work:
             current=snapshot(name);migrate(name,'current');assert snapshot(name)==current
         print('Verified: current migrations preserve existing task states, leases, gates, deadlines and reservations on baseline/adopted databases; planning starts unset with original-deadline snapshots and reruns are idempotent.',flush=True)
 
+        print('Verified: participation migration preserves all existing task fields, leaves selections/history empty and defers the explicit-lead constraint for atomic replacements on baseline/adopted databases.',flush=True)
         sql('CREATE DATABASE baseline_rollback TEMPLATE baseline_legacy')
         sql("DELETE FROM schema_versions WHERE version LIKE '%001_baseline.sql'",'baseline_rollback')
         before=snapshot('baseline_rollback')

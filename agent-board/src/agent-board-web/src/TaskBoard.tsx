@@ -1,5 +1,6 @@
 import type { BoardTask } from './api'
 import { TaskPlanningSummary } from './TaskPlanning'
+import { TaskParticipationSummary } from './TaskParticipation'
 
 const columns = [
   ['open', 'Open'], ['claimed', 'Claimed'], ['blocked', 'Blocked or deferred'],
@@ -24,6 +25,7 @@ export function TaskBoard({ tasks, selectedId, onSelect }: {
             <span className="task-board-card-meta"><span>#{t.id} · {t.channel}</span><span className={'priority-pill '+(t.priority??'normal')}>{t.priority??'normal'}</span></span>
             <strong>{t.title}</strong>
             <TaskPlanningSummary task={t}/>
+            <TaskParticipationSummary task={t}/>
             {t.state==='claimed'&&<span>Held by {t.assignee}{t.accepted===false?' · assigned, not picked up yet':''}</span>}
             {t.storedState==='claimed'&&t.state==='open'&&<span>Lease lapsed · previously {t.assignee}</span>}
             {t.notYetStarted&&t.notBefore&&<span>Deferred until {new Date(t.notBefore).toLocaleString()}</span>}

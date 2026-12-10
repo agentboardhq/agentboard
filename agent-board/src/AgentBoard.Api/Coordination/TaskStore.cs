@@ -1,5 +1,7 @@
 using System.Text.Json;
 using AgentBoard.Api.Messages;
+using AgentBoard.Api.Participation;
+using AgentBoard.Api.Security;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -176,7 +178,15 @@ public sealed partial class TaskStore(NpgsqlDataSource db, IHttpContextAccessor 
         t.not_before, t.due_at, {Overdue},
         (t.not_before IS NOT NULL AND t.not_before > statement_timestamp()),
         {Outstanding}, {CancelledBlockers}, t.meta, t.path_prefixes, {PathConflictsSql}, t.priority,
-        t.revision, t.edited_at, t.edited_by, t.estimated_work_hours, t.planned_start_at
+        t.revision, t.edited_at, t.edited_by, t.estimated_work_hours, t.planned_start_at,
+        ARRAY(SELECT pa.actor_id FROM task_participant_actors pa WHERE pa.task_id=t.id
+            UNION SELECT ba.id FROM task_participant_teams pt
+            JOIN teams g ON g.id=pt.team_id AND g.archived_at IS NULL
+            JOIN team_members tm ON tm.team_id=g.id JOIN agents a ON a.id=tm.agent_id
+            JOIN board_actors ba ON ba.agent_id=a.id
+            WHERE pt.task_id=t.id AND a.disabled_at IS NULL AND a.approved_at IS NOT NULL ORDER BY 1),
+        ARRAY(SELECT pt.team_id FROM task_participant_teams pt WHERE pt.task_id=t.id ORDER BY pt.team_id),
+        (SELECT p.lead_actor_id FROM task_participation p WHERE p.task_id=t.id)
         """;
 
     // A task's team is who may claim it, never who holds it: assignee_team sits beside assignee and
@@ -200,6 +210,9 @@ public sealed partial class TaskStore(NpgsqlDataSource db, IHttpContextAccessor 
         EditedBy = r.IsDBNull(34) ? null : r.GetString(34),
         EstimatedWorkHours = r.IsDBNull(35) ? null : r.GetDecimal(35),
         PlannedStartAt = r.IsDBNull(36) ? null : r.GetDateTime(36),
+        ParticipantActorIds = r.GetFieldValue<string[]>(37),
+        ParticipantTeamIds = r.GetFieldValue<string[]>(38),
+        ParticipationLeadActorId = r.IsDBNull(39) ? null : r.GetString(39),
     };
 
     private static async Task<BoardTask?> SingleAsync(NpgsqlCommand cmd, CancellationToken ct)
@@ -237,6 +250,12 @@ public sealed partial class TaskStore(NpgsqlDataSource db, IHttpContextAccessor 
             AND ($19::bigint IS NULL OR EXISTS (SELECT 1 FROM issue_tasks it WHERE it.task_id=t.id AND it.issue_id=$19))
             AND ($20::boolean IS NULL OR (t.estimated_work_hours IS NOT NULL)=$20)
             AND ($21::timestamptz IS NULL OR t.planned_start_at < $21)
+            AND ($22::text IS NULL OR EXISTS (SELECT 1 FROM task_participant_actors pa WHERE pa.task_id=t.id AND pa.actor_id=$22)
+                OR EXISTS (SELECT 1 FROM task_participant_teams pt JOIN teams g ON g.id=pt.team_id AND g.archived_at IS NULL
+                    JOIN team_members tm ON tm.team_id=g.id JOIN agents a ON a.id=tm.agent_id
+                    JOIN board_actors ba ON ba.agent_id=a.id
+                    WHERE pt.task_id=t.id AND ba.id=$22 AND a.disabled_at IS NULL AND a.approved_at IS NOT NULL))
+            AND ($23::text IS NULL OR EXISTS (SELECT 1 FROM task_participant_teams pt WHERE pt.task_id=t.id AND pt.team_id=$23))
             AND ($15::text IS NULL OR t.priority=$15)
             AND ($13::text IS NULL OR t.channel IN (SELECT name FROM channels WHERE project_id=$13))
             AND ($2::text IS NULL OR t.channel=$2)
@@ -276,6 +295,8 @@ public sealed partial class TaskStore(NpgsqlDataSource db, IHttpContextAccessor 
         cmd.Parameters.Add(new() { NpgsqlDbType = NpgsqlDbType.Bigint, Value = (object?)query.IssueId ?? DBNull.Value });
         cmd.Parameters.Add(new() { NpgsqlDbType = NpgsqlDbType.Boolean, Value = (object?)query.HasEstimate ?? DBNull.Value });
         cmd.Parameters.Add(new() { NpgsqlDbType = NpgsqlDbType.TimestampTz, Value = (object?)query.PlannedBeforeUtc ?? DBNull.Value });
+        cmd.Parameters.Add(new() { NpgsqlDbType = NpgsqlDbType.Text, Value = (object?)query.ParticipantActor ?? DBNull.Value });
+        cmd.Parameters.Add(new() { NpgsqlDbType = NpgsqlDbType.Text, Value = (object?)query.ParticipantTeam ?? DBNull.Value });
         var items = new List<BoardTask>();
         await using var connection=await db.OpenConnectionAsync(ct);
         await using var batch=Projects.ProjectQueries.Batch(connection,cmd,query.Project,13,9);
@@ -347,6 +368,7 @@ public sealed partial class TaskStore(NpgsqlDataSource db, IHttpContextAccessor 
         Func<NpgsqlConnection, NpgsqlTransaction, CancellationToken, Task>? beforeCommit = null)
     {
         var paths = NormalizePaths(input.PathPrefixes);
+        var initialParticipation = InitialTaskParticipation.Snapshot(input.Participation);
         var delegation = input.Mode;
         await using var connection = await db.OpenConnectionAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);
@@ -397,6 +419,7 @@ public sealed partial class TaskStore(NpgsqlDataSource db, IHttpContextAccessor 
             plan.Parameters.Add(new() { NpgsqlDbType = NpgsqlDbType.Numeric, Value = (object?)input.EstimatedWorkHours ?? DBNull.Value });
             if (await plan.ExecuteScalarAsync(ct) is not true)
                 throw new CoordinationConflictException("This clientTaskId was already used with different planning content.");
+            await InitialTaskParticipation.VerifyRetryAsync(connection,transaction,existing.Id,initialParticipation,ct);
             return (existing, false);
         }
         // The foreign key proves the team exists, not that it is still running. Archiving says the
@@ -466,6 +489,9 @@ public sealed partial class TaskStore(NpgsqlDataSource db, IHttpContextAccessor 
             await LinkAsync(connection, transaction, task.Id, blockers, createdBy, ct);
             task = await ReadAsync(connection, transaction, task.Id, ct) ?? task;
         }
+        if(await InitialTaskParticipation.CreateAsync(connection,transaction,task.Id,input.Participation,
+            initialParticipation,input.SuppliedMeta,http.HttpContext?.Caller(),ct))
+            task = await ReadAsync(connection,transaction,task.Id,ct) ?? task;
         if (beforeCommit is not null) await beforeCommit(connection, transaction, ct);
         await transaction.CommitAsync(ct);
         return (task, true);

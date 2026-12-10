@@ -192,6 +192,9 @@ export type TaskState = 'open' | 'claimed' | 'done' | 'cancelled' | 'blocked' | 
 export type PathConflict = { taskId: number; assignee: string; pathPrefix: string; conflictingPrefix: string }
 export type TaskPriority = 'urgent' | 'high' | 'normal' | 'low'
 export type BoardTask = {
+  participantActorIds?: string[]
+  participantTeamIds?: string[]
+  participationLeadActorId?: string | null
   estimatedWorkHours?: number | null
   plannedStartAt?: string | null
   priority?: TaskPriority

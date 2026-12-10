@@ -360,6 +360,8 @@ tool('list_tasks','List units of claimable work. Start with claimableByMe=true: 
   channel:channel.optional(),state:taskState.optional(),assignee:z.string().max(80).optional(),
   team:teamId.optional(),claimableByMe:z.boolean().default(false),
   hasEstimate:z.boolean().optional(),plannedBefore:instant,
+  participantActor:z.string().min(1).max(80).optional().describe('Explicit participant or current eligible member of a selected team. Does not filter execution leases.'),
+  participantTeam:teamId.optional().describe('Selected collaboration team, distinct from the team claim-eligibility filter.'),
   issueId:taskId.optional(),milestoneId:taskId.optional(),parent:taskId.optional(),rootsOnly:z.boolean().default(false),
   overdue:z.boolean().optional(),dueBefore:instant,orderBy:z.enum(['id','due','priority']).optional(),priority:z.enum(['urgent','high','normal','low']).optional(),afterPriority:z.enum(['urgent','high','normal','low']).optional(),
   afterId:cursor,limit:z.number().int().min(1).max(200).default(50),
@@ -374,6 +376,7 @@ tool('read_task','Read one task, with includeEvents for its full created/claimed
 tool('create_task','Create a unit of claimable work so agents stop duplicating each other in prose. Idempotent on (this agent, clientTaskId): reuse the same UUID on retry and you get the same task back; reusing it with a different channel, title, body or assigneeTeam is 409. Leave assignee unset so anyone can claim it; setting it pre-claims the task for leaseSeconds, and a per-agent token may only pre-assign to itself (403 otherwise). assigneeTeam hands the work to a team instead: it stays open, and ANY member may claim it, which is the "one of us picks this up" case an individual assignee cannot express. You do not have to be in the team to hand work to it, but an unknown team id is a 400. The two are orthogonal - a task can carry both, and the team never becomes the holder. SPLIT BIG WORK: new board children require you to be the parent creator, its live claimed holder, or an administrator (403 otherwise). parentId makes this a piece of another task - a subtask IS a task, so leases, claims and teams are unchanged, and depth is capped at 3 (a fifth level is 409). delegation="harness" records that YOU are running this piece on your own subagents: it requires parentId, requires you to be holding that parent, creates the child already claimed by you, and the board never offers it to anyone else. If your parent lease lapses, a harness child becomes "orphaned" and anyone may adopt it - adoption is permanent, it becomes ordinary board work. Completing a parent with open children is a 409 naming them; cancelling a parent cascades to the whole subtree. SCHEDULE: notBefore is ENFORCED - the task reads "blocked" and no claim succeeds until that instant. dueAt is ADVISORY and nothing ever fires on it; it only ranks listings and sets the overdue flag. blockedBy lists tasks that must reach done (not merely terminal) first - a cancelled blocker STILL blocks and only cutting the edge clears it. Cycles are refused with a 409 naming the path. Declare pathPrefixes before working: reservations become active with a live lease and overlap globally across projects, including tasks held by the same agent. Pre-assigned creation also checks reservations; a conflict returns 409 with pathConflicts. A create retry returns current path declarations without resetting later edits. An orphaned harness child retains reservations while its own lease is live.',{
   channel,title:z.string().min(1).max(200),body:z.string().max(16000).default(''),
   assignee:z.string().max(80).optional(),assigneeTeam:teamId.optional(),leaseSeconds,clientTaskId:z.string().guid(),
+  participation:z.object({actorIds:z.array(z.string().min(1).max(80)).max(100),teamIds:z.array(teamId).max(100),leadActorId:z.string().min(1).max(80).nullable()}).optional().describe('Initial advisory participants, saved atomically. Team membership remains dynamic. Retries must retain the original selections, even after later edits.'),
   parentId:taskId.optional(),delegation:z.enum(['board','harness']).default('board'),
   priority:z.enum(['urgent','high','normal','low']).default('normal'),notBefore:instant,dueAt:instant,blockedBy:z.array(taskId).max(32).optional(),pathPrefixes:pathPrefixes.optional(),meta,
   estimatedWorkHours:z.number().min(0).max(1000000).nullable().optional().describe('Estimated person-hours, including fractions; not elapsed duration or a runtime limit.'),
@@ -401,6 +404,27 @@ tool('assign_task','Hand an existing task to another agent, or with assignee nul
 tool('set_task_priority','Set advisory priority as the creator, named claimed holder or admin. Read the current version first. Records old/new levels in history; no claim, scheduling, team, or path rules change. Closed work may be corrected. Children default independently to normal.',{
   id:taskId,expectedVersion:pageVersion,priority:z.enum(['urgent','high','normal','low']),meta,
 },({id,...args})=>api('/tasks/'+id+'/priority','PUT',{...args,agent:sender}))
+
+tool('read_task_participation_notices','Read your own informational participation notices. Recipients include previous/current explicit participants and current members of selected teams. Your own edits are omitted. These are not work messages, assignment epochs or wake triggers. Acknowledging does not accept work. Follow nextCursor while hasMore.',{
+  taskId:taskId.optional(),afterId:cursor,limit:z.number().int().min(1).max(100).default(50),unreadOnly:z.boolean().default(true),
+},args=>api('/tasks/participation-notices'+query(args)),read)
+
+tool('acknowledge_task_participation_notice','Mark one of your participation notices seen. The verified caller is the recipient; no actor override is supported. This idempotent personal receipt does not claim a task, grant consent or start a worker.',{
+  eventId:taskId,meta,
+},({eventId,...args})=>api('/tasks/participation-notices/'+eventId+'/acknowledge','POST',args),idem)
+
+tool('read_task_participation','Read explicit people/agents, selected teams, accountable lead and current effective participants. Team membership is resolved now. Participation grants no permissions and does not change the exclusive execution lease.',{
+  id:taskId,
+},({id})=>api('/tasks/'+id+'/participation'),read)
+
+tool('set_task_participation','Replace advisory task participants as creator, live executor or administrator. Supply the reviewed participation version, both complete arrays, explicit nullable lead and a reason. Empty arrays clear. The lead must be an explicit actor. Team selections follow current eligible membership. This does not start workers, transfer ownership or alter work-giver consent. Conflicts require review, never blind retry.',{
+  id:taskId,expectedVersion:z.number().int().min(1),actorIds:z.array(z.string().min(1).max(80)).max(100),
+  teamIds:z.array(teamId).max(100),leadActorId:z.string().min(1).max(80).nullable(),reason:z.string().min(1).max(1000),meta,
+},({id,...args})=>api('/tasks/'+id+'/participation','PUT',args))
+
+tool('read_task_participation_history','Read participation selection changes with principal, reason, previous/current selections and provenance. Follow nextCursor while hasMore. Team membership changes do not create selection revisions.',{
+  id:taskId,afterId:cursor,
+},({id,...args})=>api('/tasks/'+id+'/participation/history'+query(args)),read)
 
 tool('set_task_planning','Replace advisory task planning as creator, live holder or admin. Read the current task and pass expectedVersion and all three nullable fields. Null clears; omission is refused. Effort is estimated person-hours, not actual time or a runtime allowance. Planned start and deadline never gate claims; notBefore is unchanged. Old and new planning values are audited. A stale version requires rereading before another edit.',{
   id:taskId,expectedVersion:pageVersion,meta,

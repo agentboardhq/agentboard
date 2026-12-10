@@ -1,3 +1,6 @@
+import { emptyParticipants, TaskParticipationFields } from './TaskParticipationFields'
+import { TaskParticipationNotices } from './TaskParticipationNotices'
+import { TaskParticipation, TaskParticipationSummary } from './TaskParticipation'
 import { useDraftReport } from './useDraftReport'
 import { useDismissDetails } from './useDismiss'
 import { Modal } from './Modal'
@@ -293,6 +296,18 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
   const [orderBy, setOrderBy] = useState('id')
   const [mine, setMine] = useState(false)
   const [team, setTeam] = useState('')
+  const [participantActor, setParticipantActor] = useState('')
+  const [participantTeam, setParticipantTeam] = useState('')
+  const [participantChoices, setParticipantChoices] = useState<{id:string;name:string;kind:string}[]>([])
+  const [participantChoiceError, setParticipantChoiceError] = useState('')
+  useEffect(() => {
+    let active = true
+    setParticipantChoices([]); setParticipantChoiceError('')
+    api<{id:string;name:string;kind:string}[]>('/ownership/actors').then(items => {
+      if (active && Array.isArray(items)) setParticipantChoices(items)
+    }).catch(() => { if (active) setParticipantChoiceError('Participant directory unavailable') })
+    return () => { active = false }
+  }, [api])
   const [assignee, setAssignee] = useState('')
   const [rootsOnly, setRootsOnly] = useState(false)
   const [error, setError] = useState('')
@@ -303,7 +318,15 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
   const [seconds, setSeconds] = useState(300)
   /** The one open details panel, or none. Single-slot rather than a set of open ids: see
    *  {@link TaskDetails} for why the list must never grow by more than one panel. */
-  const [details, setDetails] = useState<{ id: number; items: TaskEvent[]; revisions: TaskRevision[]; workerUsage: WorkerTaskUsagePage | null } | null>(null)
+  const [details, setDetailsValue] = useState<{ id: number; items: TaskEvent[]; revisions: TaskRevision[]; workerUsage: WorkerTaskUsagePage | null } | null>(null)
+  const [initialParticipants, setInitialParticipants] = useState(emptyParticipants)
+  const [participationDirty, setParticipationDirty] = useState(false)
+  const participationDirtyRef = useRef(false)
+  participationDirtyRef.current = participationDirty
+  const setDetails = (value: typeof details) => {
+    if (participationDirtyRef.current) { setError('Save or cancel the participant edit before closing or changing task details.'); return }
+    setDetailsValue(value)
+  }
   const [ownershipDrafts,setOwnershipDrafts]=useState<Record<number,{task:BoardTask;pending:boolean}>>({})
   function reportOwnership(task:BoardTask,pending:boolean){setOwnershipDrafts(current=>{
     const existing=current[task.id]
@@ -317,7 +340,7 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
   const [composing, setComposing] = useState(false)
   const [draft, setDraft] = useState({ channel, title: '', body: '', leaseSeconds: 300, claim: false, paths: '', priority: 'normal' })
   const [initialDraft,setInitialDraft]=useState(draft)
-  const composerDirty=Object.values(planning).some(Boolean) || JSON.stringify(draft)!==JSON.stringify(initialDraft)
+  const composerDirty=initialParticipants.actorIds.length>0 || initialParticipants.teamIds.length>0 || Object.values(planning).some(Boolean) || JSON.stringify(draft)!==JSON.stringify(initialDraft)
   const [saving, setSaving] = useState(false)
   const [publishing, setPublishing] = useState(false)
   const [pathEditor, setPathEditor] = useState<{ id: number; version: number; paths: string } | null>(null)
@@ -338,7 +361,7 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
   const agents = directory?.agents ?? []
   const clientTaskId = useRef(newId())
   const [cancelling,setCancelling]=useState<BoardTask|null>(null)
-  useDraftReport(!!planningTask || Object.values(ownershipDrafts).some(row=>row.pending) || !!cancelling || busy !== 0 || Object.values(notes).some(Boolean) || !!parentEditor || !!pathEditor || !!textEditor || !!assigning || (composing && composerDirty),onDirty)
+  useDraftReport(participationDirty || !!planningTask || Object.values(ownershipDrafts).some(row=>row.pending) || !!cancelling || busy !== 0 || Object.values(notes).some(Boolean) || !!parentEditor || !!pathEditor || !!textEditor || !!assigning || (composing && composerDirty),onDirty)
 
   const loadGeneration = useRef(0)
   const mounted = useRef(false)
@@ -358,7 +381,7 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
       let after = 0, more = true, first = true
       let afterPriority: string | undefined
       while (more) {
-        const page = await api<TaskPage>('/tasks' + query({ issueId: issueFilter?.id, milestoneId: milestoneFilter?.id, channel: where, state, team, hasEstimate: hasEstimate === '' ? undefined : hasEstimate === 'yes', plannedBefore: plannedBefore ? new Date(plannedBefore).toISOString() : undefined, rootsOnly: filterRoots, assignee: mine ? identity : assignee, afterId: after, afterPriority, priority, orderBy, limit: 100 }))
+        const page = await api<TaskPage>('/tasks' + query({ issueId: issueFilter?.id, milestoneId: milestoneFilter?.id, channel: where, state, team, participantActor, participantTeam, hasEstimate: hasEstimate === '' ? undefined : hasEstimate === 'yes', plannedBefore: plannedBefore ? new Date(plannedBefore).toISOString() : undefined, rootsOnly: filterRoots, assignee: mine ? identity : assignee, afterId: after, afterPriority, priority, orderBy, limit: 100 }))
         // A newer scope owns the displayed rows, counts and errors; obsolete pages stop here.
         if (!current()) return
         // THE FIRST PAGE ONLY. The server counts what the project filter excluded inside the window it
@@ -374,7 +397,7 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
       setTasks([...new Map(all.map(t=>[t.id,t])).values()]); setReadError('')
     } catch (err) { if (current()) setReadError((err as Error).message) }
     finally { if (current()) setLoading(false) }
-  }, [api, where, state, mine, identity, priority, orderBy, milestoneFilter?.id, issueFilter?.id, team, assignee, filterRoots, hasEstimate, plannedBefore])
+  }, [api, where, state, mine, identity, priority, orderBy, milestoneFilter?.id, issueFilter?.id, team, participantActor, participantTeam, assignee, filterRoots, hasEstimate, plannedBefore])
   const displayedScope=useRef(load)
   useEffect(() => { if(displayedScope.current!==load){displayedScope.current=load;setTasks([]);setExcluded(0);setReadError('');setLoading(true)} void load() }, [load, tick, change])
 
@@ -395,7 +418,7 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
     const timer = setInterval(check, 1000)
     return () => clearInterval(timer)
   }, [tasks, load])
-  useEffect(() => { setVisibleCount(50) }, [api, where, state, mine, identity, priority, orderBy, milestoneFilter?.id, issueFilter?.id, team, assignee, filterRoots, hasEstimate, plannedBefore])
+  useEffect(() => { setVisibleCount(50) }, [api, where, state, mine, identity, priority, orderBy, milestoneFilter?.id, issueFilter?.id, team, participantActor, participantTeam, assignee, filterRoots, hasEstimate, plannedBefore])
 
   function dismissEditor(close:()=>void,dirty:boolean){
     if(!saving&&(!dirty||window.confirm('Discard unsaved task changes?')))close()
@@ -427,12 +450,14 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
     if (focus) document.getElementById('task-' + focus.id)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }, [focus, tasks, boardSelection, visibleCount])
   const elsewhere = !!focus && !loading && !readError && !tasks.some(t => t.id === focus.id)
-  const localFiltered = !!hasEstimate || !!plannedBefore || !!where || !!state || mine || !!priority || !!team || !!assignee || filterRoots
+  const localFiltered = !!participantActor || !!participantTeam || !!hasEstimate || !!plannedBefore || !!where || !!state || mine || !!priority || !!team || !!assignee || filterRoots
   const filtered=localFiltered||!!issueFilter||!!milestoneFilter
   const canClearFilters=localFiltered||!!(issueFilter&&onClearIssue)||!!(milestoneFilter&&onClearMilestone)
-  function clearFilters(){setHasEstimate('');setPlannedBefore('');setWhere('');setState('');setMine(false);setPriority('');setTeam('');setAssignee('');setRootsOnly(false);if(issueFilter)onClearIssue?.();if(milestoneFilter)onClearMilestone?.()}
+  function clearFilters(){setParticipantActor('');setParticipantTeam('');setHasEstimate('');setPlannedBefore('');setWhere('');setState('');setMine(false);setPriority('');setTeam('');setAssignee('');setRootsOnly(false);if(issueFilter)onClearIssue?.();if(milestoneFilter)onClearMilestone?.()}
 
   const filterChips: {label:string;clear:()=>void}[] = []
+  if(participantActor)filterChips.push({label:'Participant: '+participantActor,clear:()=>setParticipantActor('')})
+  if(participantTeam)filterChips.push({label:'Participating team: '+participantTeam,clear:()=>setParticipantTeam('')})
   if(hasEstimate)filterChips.push({label:hasEstimate==='yes'?'Has estimate':'No estimate',clear:()=>setHasEstimate('')})
   if(plannedBefore)filterChips.push({label:'Planned before: '+plannedBefore,clear:()=>setPlannedBefore('')})
   if(where)filterChips.push({label:'Channel: ~'+where,clear:()=>setWhere('')})
@@ -468,7 +493,9 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
     {!!notes[id]&&<button className="secondary" aria-label={'Discard note for task '+id} onClick={()=>setNotes(current=>({...current,[id]:''}))}>Discard note</button>}
   </>
   return <div className="tasks">
-    <header className="channel-header"><div><div className="eyebrow">WORK THAT CAN BE CLAIMED, NOT JUST ANNOUNCED</div><h1><ListChecks size={30}/> Tasks</h1><p>A lease says who is on it and until when. When an agent stops heartbeating, the work comes back on its own.</p></div><button className="primary" onClick={()=>{const initial={channel:where||channel,title:'',body:'',leaseSeconds:300,claim:false,paths:'',priority:'normal'};setPlanning(emptyPlanning);setInitialDraft(initial);setDraft(initial);setComposing(true)}}><Plus size={16}/>New task</button> <button className="secondary" onClick={()=>setPublishing(true)}><Download size={16}/>Export…</button></header>
+    <header className="channel-header"><div><div className="eyebrow">WORK THAT CAN BE CLAIMED, NOT JUST ANNOUNCED</div><h1><ListChecks size={30}/> Tasks</h1><p>A lease says who is on it and until when. When an agent stops heartbeating, the work comes back on its own.</p></div><button className="primary" onClick={()=>{const initial={channel:where||channel,title:'',body:'',leaseSeconds:300,claim:false,paths:'',priority:'normal'};setPlanning(emptyPlanning);setInitialParticipants(emptyParticipants);setInitialDraft(initial);setDraft(initial);setComposing(true)}}><Plus size={16}/>New task</button> <button className="secondary" onClick={()=>setPublishing(true)}><Download size={16}/>Export…</button></header>
+    <TaskParticipationNotices api={api} onOpenTask={onNavigate ? (id,title)=>onNavigate({kind:'task',target:String(id),token:'#'+id,exists:true,label:title}) : undefined}/>
+    {details && <TaskParticipation key={details.id} api={api} taskId={details.id} onDirty={setParticipationDirty} onSaved={()=>void load()}/>}
     <div className="tasks-body">
       <div className="conversation-toolbar tasks-toolbar">
         <span><ListChecks size={16}/>{tasks.filter(active).length} open or claimed · {tasks.length} shown</span>
@@ -483,6 +510,9 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
           <label className="inline-label">PLANNED BEFORE (LOCAL)<input aria-label="Planned before" type="datetime-local" value={plannedBefore} onChange={e=>setPlannedBefore(e.target.value)}/></label>
           <label className="inline-label">ORDER<select aria-label="Task order" value={orderBy} onChange={e=>setOrderBy(e.target.value)}><option value="id">Active, newest first</option><option value="priority">Priority first</option></select></label>
           <label className="inline-label">TEAM<select aria-label="Filter by team" value={team} onChange={e=>setTeam(e.target.value)}><option value="">All teams</option>{(directory?.teams??[]).map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+          <label className="inline-label">PARTICIPANT<select aria-label="Filter by participant" value={participantActor} onChange={e=>setParticipantActor(e.target.value)}><option value="">All participants</option>{participantChoices.map(a=><option key={a.id} value={a.id}>{a.name} · {a.kind}</option>)}{participantActor&&!participantChoices.some(a=>a.id===participantActor)&&<option value={participantActor}>{participantActor} · inactive</option>}</select></label>
+          <label className="inline-label">PARTICIPATING TEAM<select aria-label="Filter by participating team" value={participantTeam} onChange={e=>setParticipantTeam(e.target.value)}><option value="">All participating teams</option>{(directory?.teams??[]).map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+          {participantChoiceError&&<span role="status">{participantChoiceError}</span>}
           <label className="inline-label">AGENT<select aria-label="Filter by assignee" value={mine?identity:assignee} onChange={e=>{setMine(false);setAssignee(e.target.value)}}><option value="">All assignees</option>{agents.map(a=><option key={a.id} value={a.id}>{a.id}</option>)}{mine&&!agents.some(a=>a.id===identity)&&<option value={identity}>{identity}</option>}</select></label>
           <label className="inline-label mine"><input type="checkbox" aria-label="Root tasks only" checked={rootsOnly} disabled={view === 'tree'} title={view === 'tree' ? 'Tree view includes descendants. This preference applies to List and Board.' : undefined} onChange={e=>setRootsOnly(e.target.checked)}/>Roots only</label>
           </div></details>
@@ -566,7 +596,7 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
                   fact either way and only the verdict changes: the server never calls terminal work
                   overdue, so a done row carries its date with no mark and demonstrates the distinction
                   instead of hiding it. */}
-              <TaskPlanningSummary task={t}/>{t.dueAt&&<span className={'lease due'+(t.overdue?' overdue':'')} title={t.overdue?'Advisory only. This due date does not fire, reassign or notify. Separately configured host listeners have their own triggers.':undefined}>{t.overdue?<CalendarX2 size={12}/>:<CalendarClock size={12}/>}{t.overdue?'Overdue — was due ':'Due '}<time dateTime={t.dueAt} title={stamp(t.dueAt)}>{when(t.dueAt)}</time></span>}
+              <TaskPlanningSummary task={t}/><TaskParticipationSummary task={t}/>{t.dueAt&&<span className={'lease due'+(t.overdue?' overdue':'')} title={t.overdue?'Advisory only. This due date does not fire, reassign or notify. Separately configured host listeners have their own triggers.':undefined}>{t.overdue?<CalendarX2 size={12}/>:<CalendarClock size={12}/>}{t.overdue?'Overdue — was due ':'Due '}<time dateTime={t.dueAt} title={stamp(t.dueAt)}>{when(t.dueAt)}</time></span>}
               {/* The three lines that name an agent each get that agent's face beside the id, through
                   {@link Named} and never by hand. The two below that name `assignee` -- a lease running
                   and a lease lapsed -- are deliberately the same drawing: one agent, one picture, and
@@ -713,7 +743,7 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
       e.preventDefault(); setSaving(true); setError('')
       try {
         // The id is minted once and only replaced after the write lands, so a retry is the same task.
-        await api<BoardTask>('/tasks',{method:'POST',body:JSON.stringify({channel:draft.channel,priority:draft.priority,title:draft.title,body:draft.body,leaseSeconds:draft.leaseSeconds,assignee:draft.claim?identity:null,createdBy:identity,clientTaskId:clientTaskId.current,pathPrefixes:pathLines(draft.paths),...planningValues(planning)})})
+        await api<BoardTask>('/tasks',{method:'POST',body:JSON.stringify({channel:draft.channel,priority:draft.priority,title:draft.title,body:draft.body,leaseSeconds:draft.leaseSeconds,assignee:draft.claim?identity:null,createdBy:identity,clientTaskId:clientTaskId.current,pathPrefixes:pathLines(draft.paths),participation:initialParticipants.actorIds.length || initialParticipants.teamIds.length ? initialParticipants : undefined,...planningValues(planning)})})
         clientTaskId.current = newId(); setComposing(false); void load()
       } catch (err) { setError((err as Error).message) }
       finally { setSaving(false) }
@@ -728,7 +758,7 @@ export function Tasks({ activeView=true, api, identity, caller, channels, channe
         <label>Channel<select aria-label="Task channel" value={draft.channel} onChange={e=>setDraft({...draft,channel:e.target.value})}>{channels.map(c=><option key={c.name} value={c.name}>{c.name}</option>)}</select></label>
         <label>Lease<select aria-label="Lease length" value={draft.leaseSeconds} onChange={e=>setDraft({...draft,leaseSeconds:Number(e.target.value)})}>{LEASES.map(s=><option key={s} value={s}>{lease(s)}</option>)}</select></label>
       </div>
-      <PlanningFields value={planning} onChange={setPlanning}/><label className="inline-label mine"><input type="checkbox" aria-label="Claim it now" checked={draft.claim} onChange={e=>setDraft({...draft,claim:e.target.checked})}/>Claim it for {identity} right away</label>
+      <TaskParticipationFields value={initialParticipants} onChange={setInitialParticipants} actors={participantChoices} teams={directory?.teams??[]} disabled={saving}/><PlanningFields value={planning} onChange={setPlanning}/><label className="inline-label mine"><input type="checkbox" aria-label="Claim it now" checked={draft.claim} onChange={e=>setDraft({...draft,claim:e.target.checked})}/>Claim it for {identity} right away</label>
       <p className="muted">An eligible agent can claim open work when its paths are available. A live task lease keeps the work with its holder.</p>
       {error&&<div className="error" role="alert">{error}</div>}
       <button className="primary" disabled={saving||!draft.title.trim()||!identity.trim()||pathLines(draft.paths).length>32}>{saving?'Creating…':'Create task'}<ArrowUpRight size={16}/></button>
