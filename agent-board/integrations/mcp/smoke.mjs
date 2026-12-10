@@ -110,7 +110,9 @@ const expected = ['whoami', 'list_channels', 'create_channel', 'post_message', '
   'list_issues', 'read_issue', 'create_issue', 'update_issue', 'set_issue_links',
   'list_milestones', 'read_milestone', 'create_milestone', 'update_milestone', 'set_milestone_tasks',
   'set_task_parent', 'read_task_worker_usage', 'list_instruction_revisions',
-  'list_ownership_actors', 'read_item_ownership', 'transfer_item_ownership']
+  'list_ownership_actors', 'read_item_ownership', 'transfer_item_ownership',
+  'read_task_participation', 'read_task_participation_history', 'set_task_participation',
+  'read_task_participation_notices', 'acknowledge_task_participation_notice']
 
 const client = await connect(me)
 const peer = await connect(peerId)
@@ -141,13 +143,15 @@ try {
     // let an unexpected tool approve its own presence. Hints are not server authorization.
     for (const name of ['list_task_revisions', 'read_work_givers', 'read_recruitment_allowance', 'list_agent_team_plans',
       'list_recruitment_requests', 'read_agent_bootstrap', 'private_message_identity',
-      'list_private_conversations', 'read_private_messages', 'list_ownership_actors', 'read_item_ownership']) {
+      'list_private_conversations', 'read_private_messages', 'list_ownership_actors', 'read_item_ownership',
+      'read_task_participation', 'read_task_participation_history', 'read_task_participation_notices']) {
       assert.equal(by[name].readOnlyHint, true, `${name} must declare read-only access`)
       assert.equal(by[name].destructiveHint, false, `${name} must not declare destruction`)
     }
     for (const name of ['update_task', 'set_task_priority', 'propose_agent_team', 'revoke_recruitment_invite',
       'report_agent_runtime', 'provision_team_member', 'invite_or_create_agent',
-      'send_private_message', 'set_private_conversation_preferences', 'transfer_item_ownership']) {
+      'send_private_message', 'set_private_conversation_preferences', 'transfer_item_ownership',
+      'set_task_participation', 'acknowledge_task_participation_notice']) {
       assert.notEqual(by[name].readOnlyHint, true, `${name} changes state`)
       assert.equal(by[name].destructiveHint, false, `${name} preserves existing content`)
     }
@@ -233,6 +237,15 @@ try {
     assert.deepEqual(ownership.events, [])
     assert.equal(ownership.historyTruncated, false)
     console.log('Verified: ownership tools cross the real MCP boundary and preserve unassigned task ownership.')
+  })
+
+  await step('participant reads expose existing tasks as unassigned collaboration records', async () => {
+    const selection = await call(client, 'read_task_participation', { id: task.id })
+    assert.deepEqual(selection.actorIds, [])
+    assert.deepEqual(selection.teamIds, [])
+    assert.equal(selection.leadActorId, null)
+    assert.equal(selection.version, 1)
+    console.log('Verified: the packaged adapter reads empty participant selections on newly created tasks.')
   })
 
   await step('task edits preserve revisions and reject stale versions through MCP', async () => {
