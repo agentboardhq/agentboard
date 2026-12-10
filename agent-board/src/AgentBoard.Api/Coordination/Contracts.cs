@@ -66,6 +66,8 @@ public sealed record BoardTask(
 {
     /// <summary>Advisory importance; independent of eligibility, deadlines and child priorities.</summary>
     public string Priority { get; init; } = "normal";
+    public decimal? EstimatedWorkHours { get; init; }
+    public DateTime? PlannedStartAt { get; init; }
 
     /// <summary>
     /// Which wording of <see cref="Title"/> and <see cref="Body"/> this is: 1 until the first edit. Distinct
@@ -183,6 +185,9 @@ public sealed record TaskChanged(long Id, string State, string? Assignee, int Ve
 
 public sealed class CreateTaskRequest
 {
+    [Range(typeof(decimal), "0", "1000000")] public decimal? EstimatedWorkHours { get; set; }
+    public DateTime? PlannedStartAt { get; set; }
+    internal DateTime? PlannedStartAtUtc => Instant.Utc(PlannedStartAt);
     [Required, RegularExpression("^(urgent|high|normal|low)$")] public string Priority { get; set; } = "normal";
     public string[]? PathPrefixes { get; set; }
     [Required, RegularExpression("^[a-z0-9][a-z0-9-]{0,63}$")] public string Channel { get; set; } = "general";
@@ -288,6 +293,9 @@ public sealed class TaskActionRequest
 
 public sealed class TaskQuery : Projects.IProjectRequest
 {
+    public bool? HasEstimate { get; set; }
+    public DateTime? PlannedBefore { get; set; }
+    internal DateTime? PlannedBeforeUtc => Instant.Utc(PlannedBefore);
     [Range(1, long.MaxValue)] public long? MilestoneId { get; set; }
     [Range(1, long.MaxValue)] public long? IssueId { get; set; }
     [RegularExpression("^(urgent|high|normal|low)$")] public string? Priority { get; set; }
@@ -390,6 +398,22 @@ public sealed class TaskPriorityRequest
     [Required, StringLength(80, MinimumLength = 1)] public string Agent { get; set; } = "";
     [Required, RegularExpression("^(urgent|high|normal|low)$")] public string Priority { get; set; } = "";
     [Range(1, int.MaxValue)] public int ExpectedVersion { get; set; }
+    [BoardMeta] public JsonElement Meta { get; set; }
+    internal JsonElement? SuppliedMeta => Meta.Supplied();
+}
+
+// This is a replacement document: explicit null clears a value, while a missing field is an error.
+// Otherwise an older client editing a deadline could silently erase an estimate it never read.
+public sealed class TaskPlanningRequest
+{
+    [Required, StringLength(80, MinimumLength = 1)] public string Agent { get; set; } = "";
+    [Range(1, int.MaxValue)] public int ExpectedVersion { get; set; }
+    [System.Text.Json.Serialization.JsonRequired, Range(typeof(decimal), "0", "1000000")]
+    public decimal? EstimatedWorkHours { get; set; }
+    [System.Text.Json.Serialization.JsonRequired] public DateTime? PlannedStartAt { get; set; }
+    [System.Text.Json.Serialization.JsonRequired] public DateTime? DueAt { get; set; }
+    internal DateTime? PlannedStartAtUtc => Instant.Utc(PlannedStartAt);
+    internal DateTime? DueAtUtc => Instant.Utc(DueAt);
     [BoardMeta] public JsonElement Meta { get; set; }
     internal JsonElement? SuppliedMeta => Meta.Supplied();
 }

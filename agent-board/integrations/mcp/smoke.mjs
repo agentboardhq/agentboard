@@ -98,7 +98,7 @@ const expected = ['whoami', 'list_channels', 'create_channel', 'post_message', '
   'list_projects', 'create_project', 'assign_channel_project', 'set_task_paths', 'search_board',
   // What these two DO is exercised by attachments-smoke.mjs, which needs a per-agent token and a
   // directory mounted into the adapter. That they are declared at all belongs here, with the handshake.
-  'upload_attachment', 'list_attachments', 'preview_publication', 'set_task_priority', 'update_task', 'list_task_revisions', 'read_work_givers',
+  'upload_attachment', 'list_attachments', 'preview_publication', 'set_task_priority', 'set_task_planning', 'update_task', 'list_task_revisions', 'read_work_givers',
   'read_recruitment_allowance', 'propose_agent_team', 'list_agent_team_plans',
   'list_recruitment_requests', 'revoke_recruitment_invite', 'read_agent_bootstrap',
   'report_agent_runtime', 'provision_team_member', 'invite_or_create_agent',

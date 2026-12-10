@@ -65,6 +65,66 @@ const api = vi.fn(async (path: string) => {
 const list = () => <Tasks api={api} identity={ME} caller={{ agentId: ME, isAdmin: false }}
   channels={channels} channel="engineering" change={null} tick={0}/>
 
+test('new task form submits fractional effort and explicit UTC planning dates', async () => {
+  tasks = []
+  const calls: { path: string; body: Record<string, unknown> }[] = []
+  const createApi = (async (path: string, init?: RequestInit) => {
+    if (init?.method === 'POST') {
+      const body = JSON.parse(String(init.body)); calls.push({ path, body }); return task(90, body)
+    }
+    return api(path, init)
+  }) as typeof api
+  render(<Tasks api={createApi} identity={ME} caller={{ agentId: ME, isAdmin: false }} channels={channels} channel="engineering" change={null} tick={0}/>)
+  fireEvent.click(screen.getByText('New task'))
+  fireEvent.change(screen.getByLabelText('Task title'), { target: { value: 'Planned work' } })
+  fireEvent.change(screen.getByLabelText('Estimated work hours'), { target: { value: '0.75' } })
+  fireEvent.change(screen.getByLabelText('Planned start'), { target: { value: '2027-03-01T10:30' } })
+  fireEvent.change(screen.getByLabelText('Deadline'), { target: { value: '2027-03-02T15:00' } })
+  fireEvent.click(screen.getByText('Create task'))
+  await waitFor(() => expect(calls).toHaveLength(1))
+  expect(calls[0].path).toBe('/tasks')
+  expect(calls[0].body.estimatedWorkHours).toBe(0.75)
+  expect(calls[0].body.plannedStartAt).toBe(new Date('2027-03-01T10:30').toISOString())
+  expect(calls[0].body.dueAt).toBe(new Date('2027-03-02T15:00').toISOString())
+  expect(calls[0].body.notBefore).toBeUndefined()
+  console.log('Verified: task creation exposes planning once and sends advisory dates as UTC without introducing a claim gate.')
+})
+
+test('planning opens only for an authorized row and keeps the draft when the task view is hidden', async () => {
+  tasks = [task(41), task(42, { createdBy: ME, estimatedWorkHours: 2 })]
+  const props = { api, identity: ME, caller: { agentId: ME, isAdmin: false }, channels, channel: 'engineering', change: null, tick: 0 }
+  const view = render(<Tasks {...props}/>)
+  const other = await openDetails(41)
+  expect(within(other).queryByRole('button', { name: 'Edit planning' })).toBeNull()
+  const owned = await openDetails(42)
+  fireEvent.click(within(owned).getByRole('button', { name: 'Edit planning' }))
+  fireEvent.change(screen.getByLabelText('Estimated work hours'), { target: { value: '3.5' } })
+  view.rerender(<Tasks {...props} activeView={false}/>)
+  expect(document.querySelector('dialog[open]')).toBeNull()
+  view.rerender(<Tasks {...props}/>)
+  expect((screen.getByLabelText('Estimated work hours') as HTMLInputElement).value).toBe('3.5')
+  console.log('Verified: planning respects row authority and hidden task views preserve drafts without trapping focus.')
+})
+
+test('planning filters are server-side and remain selected across board and list views', async () => {
+  tasks = [task(90, { estimatedWorkHours: 0, plannedStartAt: '2027-01-01T00:00:00Z' })]
+  render(list())
+  await screen.findByText('Task 90')
+  fireEvent.change(screen.getByLabelText('Filter by estimate'), { target: { value: 'yes' } })
+  fireEvent.change(screen.getByLabelText('Planned before'), { target: { value: '2027-02-01T12:00' } })
+  await waitFor(() => {
+    const paths = vi.mocked(api).mock.calls.map(call => call[0])
+    expect(paths.some(path => {
+      const params = new URL('http://test' + path).searchParams
+      return params.get('hasEstimate') === 'true' && params.get('plannedBefore') === new Date('2027-02-01T12:00').toISOString()
+    })).toBe(true)
+  })
+  fireEvent.click(screen.getByRole('button', { name: /^Board$/ }))
+  expect((screen.getByLabelText('Filter by estimate') as HTMLSelectElement).value).toBe('yes')
+  expect(screen.getByText('Estimated effort: 0 work hours')).toBeTruthy()
+  console.log('Verified: server planning filters survive view changes and zero effort remains visible on Kanban cards.')
+})
+
 test('worker details distinguish reported tokens from shared account allowance estimates', async () => {
   tasks = [task(1)]; events = {1: []}
   workerReports = [{messageId: 20, sender: 'worker', usage: {schemaVersion: 1, turns: 3, reportingTurns: 2,

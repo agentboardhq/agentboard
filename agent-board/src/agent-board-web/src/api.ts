@@ -192,6 +192,8 @@ export type TaskState = 'open' | 'claimed' | 'done' | 'cancelled' | 'blocked' | 
 export type PathConflict = { taskId: number; assignee: string; pathPrefix: string; conflictingPrefix: string }
 export type TaskPriority = 'urgent' | 'high' | 'normal' | 'low'
 export type BoardTask = {
+  estimatedWorkHours?: number | null
+  plannedStartAt?: string | null
   priority?: TaskPriority
   id: number; channel: string; title: string; body: string
   // `state` is effective: a claimed row whose lease has lapsed reports 'open'. `storedState` is the
@@ -262,7 +264,7 @@ export type TaskRevision = {
 export type TaskPage = { items: BoardTask[]; nextCursor: number; hasMore: boolean; scope?: ProjectScope | null; nextPriority?: TaskPriority | null }
 export type TaskEvent = {
   id: number; taskId: number
-  event: 'created' | 'claimed' | 'reclaimed' | 'heartbeat' | 'completed' | 'released' | 'cancelled' | 'priority_updated' | 'paths_updated' | 'dep_added' | 'dep_removed' | 'edited' | 'assigned' | 'unassigned'
+  event: 'created' | 'claimed' | 'reclaimed' | 'heartbeat' | 'completed' | 'released' | 'cancelled' | 'priority_updated' | 'planning_updated' | 'paths_updated' | 'dep_added' | 'dep_removed' | 'edited' | 'assigned' | 'unassigned'
   actor: string; state: TaskState; previousAssignee: string | null; note: string | null; createdAt: string
   /** What this transition's note points at. Per row rather than merged into the task's, because a note
    *  belongs to the actor and the moment that wrote it. */

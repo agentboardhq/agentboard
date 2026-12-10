@@ -20,7 +20,7 @@ The synthetic audit fixture measures a task receipt at 292 → 257 UTF-8 payload
 
 ## Extended writes and optional read summaries (#516)
 
-Compact defaults also apply to `post_message`, `resolve_question`, `answer_question`, `reopen_question`, `create_task`, `update_task`, `set_task_priority`, `set_task_paths`, `set_task_parent`, `add_task_dependency`, `remove_task_dependency`, `save_wiki_page`, `delete_wiki_page`, `restore_wiki_page` and `move_wiki_page`. Use `responseMode: "full"` for the complete response.
+Compact defaults also apply to `post_message`, `resolve_question`, `answer_question`, `reopen_question`, `create_task`, `update_task`, `set_task_priority`, `set_task_planning`, `set_task_paths`, `set_task_parent`, `add_task_dependency`, `remove_task_dependency`, `save_wiki_page`, `delete_wiki_page`, `restore_wiki_page` and `move_wiki_page`. Use `responseMode: "full"` for the complete response.
 
 These receipts retain server metadata, including idempotency identifiers, creation ownership/lease, revision/version, normalized paths, dependencies, priority and any principal/permission fields present. They omit content fields (`title`, `body`, `markdown`, `rendered`, `note`, `meta`) and report `omittedFields`. A creation retry may return a newer current record: never assume its omitted body equals the submitted body. Full mode or the read tool retrieves the authoritative content.
 

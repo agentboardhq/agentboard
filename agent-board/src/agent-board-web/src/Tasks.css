@@ -80,13 +80,13 @@
 .task-view-toggle button[aria-pressed="true"] { background: var(--accent, #5865d5); color: white; }
 .task-board-help { color: var(--muted, #a9b6ca); font-size: 13px; line-height: 1.6; }
 .task-board-columns { display: grid; grid-template-columns: repeat(6, minmax(230px, 1fr)); gap: 12px; overflow-x: auto; padding-bottom: 16px; }
-.task-board-column { min-width: 0; background: #101923; border: 1px solid #334155; border-radius: 10px; padding: 12px; }
+.task-board-column { min-width: 0; background: var(--board-surface-alt, #f5f7fb); color: var(--board-text, #253047); border: 1px solid var(--board-border, #dfe4ec); border-radius: 10px; padding: 12px; }
 .task-board-column h2 { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; margin: 0 0 14px; }
-.task-board-column h2 span { font-size: 12px; color: #b4c1d5; }
-.task-board-card { display: flex; flex-direction: column; align-items: stretch; text-align: left; gap: 8px; width: 100%; padding: 12px; margin: 0 0 10px; background: #1b2838; border: 1px solid #3c4c62; border-radius: 8px; color: inherit; overflow-wrap: anywhere; cursor: pointer; }
-.task-board-card:hover, .task-board-card.selected { border-color: #8896ff; background: #24324a; }
+.task-board-column h2 span { font-size: 12px; color: var(--board-muted, #62718a); }
+.task-board-card { display: flex; flex-direction: column; align-items: stretch; text-align: left; gap: 8px; width: 100%; padding: 12px; margin: 0 0 10px; background: var(--board-surface, white); border: 1px solid var(--board-border, #dfe4ec); border-radius: 8px; color: inherit; overflow-wrap: anywhere; cursor: pointer; }
+.task-board-card:hover, .task-board-card.selected { border-color: var(--board-accent, #667adb); background: var(--board-accent-soft, #eef1ff); }
 .task-board-card:focus-visible { outline: 2px solid #aab4ff; outline-offset: 2px; }
-.task-board-card > span { font-size: 12px; color: #becbe0; }
+.task-board-card > span { font-size: 12px; color: var(--board-muted, #62718a); }
 .task-board-card-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .task-board-empty { color: #a9b6ca; font-size: 12px; }
 .task-board-selection { display: flex; align-items: center; justify-content: space-between; margin: 20px 0 12px; }

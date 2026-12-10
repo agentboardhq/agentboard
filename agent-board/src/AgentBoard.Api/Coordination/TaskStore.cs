@@ -55,7 +55,8 @@ public sealed partial class TaskStore(NpgsqlDataSource db, IHttpContextAccessor 
     private const string Raw = """
         id, channel, title, body, state, assignee, assignee_team, last_assignee, lease_expires_at, created_by,
         client_task_id, version, created_at, updated_at, closed_by, closed_at, note, parent_id, delegation, depth,
-        not_before, due_at, meta, path_prefixes, priority, revision, edited_at, edited_by
+        not_before, due_at, meta, path_prefixes, priority, revision, edited_at, edited_by,
+        estimated_work_hours, planned_start_at
         """;
 
     /// <summary>
@@ -175,7 +176,7 @@ public sealed partial class TaskStore(NpgsqlDataSource db, IHttpContextAccessor 
         t.not_before, t.due_at, {Overdue},
         (t.not_before IS NOT NULL AND t.not_before > statement_timestamp()),
         {Outstanding}, {CancelledBlockers}, t.meta, t.path_prefixes, {PathConflictsSql}, t.priority,
-        t.revision, t.edited_at, t.edited_by
+        t.revision, t.edited_at, t.edited_by, t.estimated_work_hours, t.planned_start_at
         """;
 
     // A task's team is who may claim it, never who holds it: assignee_team sits beside assignee and
@@ -197,6 +198,8 @@ public sealed partial class TaskStore(NpgsqlDataSource db, IHttpContextAccessor 
         Revision = r.GetInt32(32),
         EditedAt = r.IsDBNull(33) ? null : r.GetDateTime(33),
         EditedBy = r.IsDBNull(34) ? null : r.GetString(34),
+        EstimatedWorkHours = r.IsDBNull(35) ? null : r.GetDecimal(35),
+        PlannedStartAt = r.IsDBNull(36) ? null : r.GetDateTime(36),
     };
 
     private static async Task<BoardTask?> SingleAsync(NpgsqlCommand cmd, CancellationToken ct)
@@ -232,6 +235,8 @@ public sealed partial class TaskStore(NpgsqlDataSource db, IHttpContextAccessor 
             WHERE (NOT $16::boolean AND t.id > $1 OR $16::boolean AND ($1 = 0 OR (array_position(ARRAY['urgent','high','normal','low'],t.priority),t.id) > (array_position(ARRAY['urgent','high','normal','low'],$17::text),$1)))
             AND ($18::bigint IS NULL OR EXISTS (SELECT 1 FROM milestone_tasks mt WHERE mt.task_id=t.id AND mt.milestone_id=$18))
             AND ($19::bigint IS NULL OR EXISTS (SELECT 1 FROM issue_tasks it WHERE it.task_id=t.id AND it.issue_id=$19))
+            AND ($20::boolean IS NULL OR (t.estimated_work_hours IS NOT NULL)=$20)
+            AND ($21::timestamptz IS NULL OR t.planned_start_at < $21)
             AND ($15::text IS NULL OR t.priority=$15)
             AND ($13::text IS NULL OR t.channel IN (SELECT name FROM channels WHERE project_id=$13))
             AND ($2::text IS NULL OR t.channel=$2)
@@ -269,6 +274,8 @@ public sealed partial class TaskStore(NpgsqlDataSource db, IHttpContextAccessor 
         cmd.Parameters.Add(new() { NpgsqlDbType = NpgsqlDbType.Text, Value = (object?)query.AfterPriority ?? DBNull.Value });
         cmd.Parameters.Add(new() { NpgsqlDbType = NpgsqlDbType.Bigint, Value = (object?)query.MilestoneId ?? DBNull.Value });
         cmd.Parameters.Add(new() { NpgsqlDbType = NpgsqlDbType.Bigint, Value = (object?)query.IssueId ?? DBNull.Value });
+        cmd.Parameters.Add(new() { NpgsqlDbType = NpgsqlDbType.Boolean, Value = (object?)query.HasEstimate ?? DBNull.Value });
+        cmd.Parameters.Add(new() { NpgsqlDbType = NpgsqlDbType.TimestampTz, Value = (object?)query.PlannedBeforeUtc ?? DBNull.Value });
         var items = new List<BoardTask>();
         await using var connection=await db.OpenConnectionAsync(ct);
         await using var batch=Projects.ProjectQueries.Batch(connection,cmd,query.Project,13,9);
@@ -358,7 +365,7 @@ public sealed partial class TaskStore(NpgsqlDataSource db, IHttpContextAccessor 
             // Assignee is not compared: the task may legitimately have been claimed since the first create.
             // The team is, because nothing ever rewrites it, so a differing one is a different request. The
             // original parent is checked separately; delegation changes on claim/release.
-            // notBefore and dueAt join the compared set: no route rewrites either, so a retry naming a
+            // notBefore is immutable. Planning compares the original snapshot, so a retry naming a
             // different one is a different plan. blockedBy deliberately does not, because dependencies
             // *are* mutable -- comparing them would turn an ordinary retry into a 409 the moment somebody
             // cut an edge, which is the one thing the idempotency key exists to prevent.
@@ -370,7 +377,7 @@ public sealed partial class TaskStore(NpgsqlDataSource db, IHttpContextAccessor 
             // failure than storing the first attempt's. First write wins; the retry reads it back.
             if (existing.Channel != input.Channel || existing.Title != input.Title.Trim()
                 || existing.Body != input.Body.Trim() || existing.AssigneeTeam != assigneeTeam
-                || existing.NotBefore != input.NotBeforeUtc || existing.DueAt != input.DueAtUtc)
+                || existing.NotBefore != input.NotBeforeUtc)
                 throw new CoordinationConflictException("This clientTaskId was already used with different content.");
             // The immutable creation parent preserves retries after a legitimate hierarchy move.
             await using var original = new NpgsqlCommand("SELECT creation_parent_id IS NOT DISTINCT FROM $2 FROM tasks WHERE id=$1", connection, transaction);
@@ -378,6 +385,18 @@ public sealed partial class TaskStore(NpgsqlDataSource db, IHttpContextAccessor 
             original.Parameters.Add(new() { NpgsqlDbType = NpgsqlDbType.Bigint, Value = (object?)input.ParentId ?? DBNull.Value });
             if (await original.ExecuteScalarAsync(ct) is not true)
                 throw new CoordinationConflictException("This clientTaskId was already used with a different parent.");
+            await using var plan = new NpgsqlCommand("""
+                SELECT (creation_planning->>'dueAt')::timestamptz IS NOT DISTINCT FROM $2
+                  AND (creation_planning->>'plannedStartAt')::timestamptz IS NOT DISTINCT FROM $3
+                  AND (creation_planning->>'estimatedWorkHours')::numeric IS NOT DISTINCT FROM $4
+                FROM tasks WHERE id=$1
+                """, connection, transaction);
+            plan.Parameters.AddWithValue(existing.Id);
+            plan.Parameters.Add(new() { NpgsqlDbType = NpgsqlDbType.TimestampTz, Value = (object?)input.DueAtUtc ?? DBNull.Value });
+            plan.Parameters.Add(new() { NpgsqlDbType = NpgsqlDbType.TimestampTz, Value = (object?)input.PlannedStartAtUtc ?? DBNull.Value });
+            plan.Parameters.Add(new() { NpgsqlDbType = NpgsqlDbType.Numeric, Value = (object?)input.EstimatedWorkHours ?? DBNull.Value });
+            if (await plan.ExecuteScalarAsync(ct) is not true)
+                throw new CoordinationConflictException("This clientTaskId was already used with different planning content.");
             return (existing, false);
         }
         // The foreign key proves the team exists, not that it is still running. Archiving says the
@@ -399,11 +418,13 @@ public sealed partial class TaskStore(NpgsqlDataSource db, IHttpContextAccessor 
         await using var cmd = new NpgsqlCommand($"""
             WITH created AS (
                 INSERT INTO tasks(channel,title,body,created_by,client_task_id,assignee,assignee_team,state,
-                    lease_expires_at,parent_id,delegation,depth,not_before,due_at,meta,path_prefixes,priority,created_at,updated_at,creation_parent_id)
+                    lease_expires_at,parent_id,delegation,depth,not_before,due_at,meta,path_prefixes,priority,created_at,updated_at,creation_parent_id,
+                    estimated_work_hours,planned_start_at,creation_planning)
                 VALUES ($1,$2,$3,$4,$5,$6,$7,
                     CASE WHEN $6::text IS NULL THEN 'open' ELSE 'claimed' END,
                     CASE WHEN $6::text IS NULL THEN NULL ELSE statement_timestamp() + ($8::int * interval '1 second') END,
-                    $9,$10,$11,$12,$13,$14,$15,$16,statement_timestamp(),statement_timestamp(),$9)
+                    $9,$10,$11,$12,$13,$14,$15,$16,statement_timestamp(),statement_timestamp(),$9,$18,$19,
+                    jsonb_build_object('dueAt',$13::timestamptz,'estimatedWorkHours',$18::numeric,'plannedStartAt',$19::timestamptz))
                 RETURNING {Raw}
             ),
             -- The 'created' event carries no meta of its own: the creation's provenance is the task's
@@ -432,6 +453,8 @@ public sealed partial class TaskStore(NpgsqlDataSource db, IHttpContextAccessor 
         cmd.Parameters.AddWithValue(paths);
         cmd.Parameters.AddWithValue(input.Priority);
         cmd.Parameters.Add(Principal());
+        cmd.Parameters.Add(new() { NpgsqlDbType = NpgsqlDbType.Numeric, Value = (object?)input.EstimatedWorkHours ?? DBNull.Value });
+        cmd.Parameters.Add(new() { NpgsqlDbType = NpgsqlDbType.TimestampTz, Value = (object?)input.PlannedStartAtUtc ?? DBNull.Value });
         var task = await SingleAsync(cmd, ct) ?? throw new CoordinationConflictException("The task could not be created.");
         // The edges need the row to exist, so they cannot be part of the statement above, and the task is
         // therefore re-read: the projection returned by the insert predates its own dependencies and would

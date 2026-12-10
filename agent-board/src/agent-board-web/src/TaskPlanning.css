@@ -1,0 +1,12 @@
+/* More planning fields must not push the submit action beyond a fixed backdrop. */
+.tasks .modal { width: min(420px, calc(100vw - 40px)); min-width: 0; box-sizing: border-box; max-height: calc(100dvh - 40px); overflow-y: auto; }
+.task-planning-fields { min-width: 0; margin: 12px 0 18px; padding: 16px; border: 1px solid var(--board-border, #dfe4ec); border-radius: 8px; display: grid; gap: 14px; }
+.task-planning-fields legend { padding: 0 6px; font-weight: 600; }
+.task-planning-fields label { display: grid; gap: 6px; min-width: 0; }
+.task-planning-fields input { min-width: 0; width: 100%; }
+.task-planning-fields p { margin: 0; }
+.task-planning-editor { margin: 16px 0; }
+.task-planning-editor > button { margin: 0 8px 8px 0; }
+@media (max-width: 600px) {
+  .tasks .modal { padding: 24px 18px; }
+}
