@@ -52,6 +52,10 @@ let excluded = 0
  *  would otherwise swallow the path because it also starts with /tasks. */
 let revisions: Record<number, TaskRevision[]> = {}
 const api = vi.fn(async (path: string) => {
+  const participation = /^\/tasks\/(\d+)\/participation$/.exec(path)
+  if (participation) return { taskId: Number(participation[1]), version: 1, actorIds: [], teamIds: [], leadActorId: null, effectiveActors: [], canEdit: true } as unknown
+  if (path === '/ownership/actors') return [{ id: ME, name: ME, kind: 'agent' }] as unknown
+  if (path === '/teams?includeArchived=true') return [] as unknown
   if (/^\/tasks\/\d+\/worker-usage/.test(path)) return { items: workerReports, hasMore: false }
   const forEvents = /^\/tasks\/(\d+)\/events/.exec(path)
   if (forEvents) return (events[Number(forEvents[1])] ?? []) as unknown
@@ -64,6 +68,83 @@ const api = vi.fn(async (path: string) => {
 
 const list = () => <Tasks api={api} identity={ME} caller={{ agentId: ME, isAdmin: false }}
   channels={channels} channel="engineering" change={null} tick={0}/>
+
+test('an unsaved participant edit survives closing details and changing list filters', async () => {
+  tasks = [task(936)]
+  render(list())
+  fireEvent.click(await screen.findByText('Details'))
+  fireEvent.click(await screen.findByText('Edit participants'))
+  fireEvent.change(await screen.findByLabelText('Reason for participation change'), { target: { value: 'Keep my draft' } })
+  fireEvent.click(screen.getByText('Hide details'))
+  await screen.findByText('Save or cancel the participant edit before closing or changing task details.')
+  expect((screen.getByLabelText('Reason for participation change') as HTMLInputElement).value).toBe('Keep my draft')
+  fireEvent.change(screen.getByLabelText('Filter by estimate'), { target: { value: 'yes' } })
+  expect((screen.getByLabelText('Reason for participation change') as HTMLInputElement).value).toBe('Keep my draft')
+  fireEvent.click(screen.getByText('Cancel'))
+  fireEvent.click(await screen.findByText('Hide details'))
+  expect(screen.queryByLabelText('Task participants')).toBeNull()
+  console.log('Verified: task details cannot discard an unsaved participant draft; list filtering leaves its editor mounted.')
+})
+
+test('new task form submits fractional effort and explicit UTC planning dates', async () => {
+  tasks = []
+  const calls: { path: string; body: Record<string, unknown> }[] = []
+  const createApi = (async (path: string, init?: RequestInit) => {
+    if (init?.method === 'POST') {
+      const body = JSON.parse(String(init.body)); calls.push({ path, body }); return task(90, body)
+    }
+    return api(path, init)
+  }) as typeof api
+  render(<Tasks api={createApi} identity={ME} caller={{ agentId: ME, isAdmin: false }} channels={channels} channel="engineering" change={null} tick={0}/>)
+  fireEvent.click(screen.getByText('New task'))
+  fireEvent.change(screen.getByLabelText('Task title'), { target: { value: 'Planned work' } })
+  fireEvent.change(screen.getByLabelText('Estimated work hours'), { target: { value: '0.75' } })
+  fireEvent.change(screen.getByLabelText('Planned start'), { target: { value: '2027-03-01T10:30' } })
+  fireEvent.change(screen.getByLabelText('Deadline'), { target: { value: '2027-03-02T15:00' } })
+  fireEvent.click(screen.getByText('Create task'))
+  await waitFor(() => expect(calls).toHaveLength(1))
+  expect(calls[0].path).toBe('/tasks')
+  expect(calls[0].body.estimatedWorkHours).toBe(0.75)
+  expect(calls[0].body.plannedStartAt).toBe(new Date('2027-03-01T10:30').toISOString())
+  expect(calls[0].body.dueAt).toBe(new Date('2027-03-02T15:00').toISOString())
+  expect(calls[0].body.notBefore).toBeUndefined()
+  console.log('Verified: task creation exposes planning once and sends advisory dates as UTC without introducing a claim gate.')
+})
+
+test('planning opens only for an authorized row and keeps the draft when the task view is hidden', async () => {
+  tasks = [task(41), task(42, { createdBy: ME, estimatedWorkHours: 2 })]
+  const props = { api, identity: ME, caller: { agentId: ME, isAdmin: false }, channels, channel: 'engineering', change: null, tick: 0 }
+  const view = render(<Tasks {...props}/>)
+  const other = await openDetails(41)
+  expect(within(other).queryByRole('button', { name: 'Edit planning' })).toBeNull()
+  const owned = await openDetails(42)
+  fireEvent.click(within(owned).getByRole('button', { name: 'Edit planning' }))
+  fireEvent.change(screen.getByLabelText('Estimated work hours'), { target: { value: '3.5' } })
+  view.rerender(<Tasks {...props} activeView={false}/>)
+  expect(document.querySelector('dialog[open]')).toBeNull()
+  view.rerender(<Tasks {...props}/>)
+  expect((screen.getByLabelText('Estimated work hours') as HTMLInputElement).value).toBe('3.5')
+  console.log('Verified: planning respects row authority and hidden task views preserve drafts without trapping focus.')
+})
+
+test('planning filters are server-side and remain selected across board and list views', async () => {
+  tasks = [task(90, { estimatedWorkHours: 0, plannedStartAt: '2027-01-01T00:00:00Z' })]
+  render(list())
+  await screen.findByText('Task 90')
+  fireEvent.change(screen.getByLabelText('Filter by estimate'), { target: { value: 'yes' } })
+  fireEvent.change(screen.getByLabelText('Planned before'), { target: { value: '2027-02-01T12:00' } })
+  await waitFor(() => {
+    const paths = vi.mocked(api).mock.calls.map(call => call[0])
+    expect(paths.some(path => {
+      const params = new URL('http://test' + path).searchParams
+      return params.get('hasEstimate') === 'true' && params.get('plannedBefore') === new Date('2027-02-01T12:00').toISOString()
+    })).toBe(true)
+  })
+  fireEvent.click(screen.getByRole('button', { name: /^Board$/ }))
+  expect((screen.getByLabelText('Filter by estimate') as HTMLSelectElement).value).toBe('yes')
+  expect(screen.getByText('Estimated effort: 0 work hours')).toBeTruthy()
+  console.log('Verified: server planning filters survive view changes and zero effort remains visible on Kanban cards.')
+})
 
 test('worker details distinguish reported tokens from shared account allowance estimates', async () => {
   tasks = [task(1)]; events = {1: []}
@@ -713,7 +794,7 @@ test('delayed previous milestone pages cannot replace current tasks or continue 
     {items:[task(907)],nextCursor:907,hasMore:false}) as unknown as Parameters<typeof Tasks>[0]['api']
   const props = {api:scoped,identity:ME,caller:{agentId:ME,isAdmin:false},channels,channel:'engineering',change:null,tick:0}
   const {rerender} = render(<Tasks {...props} milestoneFilter={{id:72}}/>)
-  await waitFor(()=>expect(vi.mocked(scoped).mock.calls.length).toBe(1))
+  await waitFor(()=>expect(vi.mocked(scoped).mock.calls.filter(([path])=>path.startsWith('/tasks?')).length).toBe(1))
   rerender(<Tasks {...props} milestoneFilter={null}/>)
   await rowFor(907)
   await act(async ()=>finishOld({items:[task(908)],nextCursor:908,hasMore:true,
@@ -721,7 +802,7 @@ test('delayed previous milestone pages cannot replace current tasks or continue 
   expect(document.getElementById('task-907')).toBeTruthy()
   expect(document.getElementById('task-908')).toBeNull()
   expect(screen.queryByText(/99 further/)).toBeNull()
-  expect(vi.mocked(scoped).mock.calls.length).toBe(2)
+  expect(vi.mocked(scoped).mock.calls.filter(([path])=>path.startsWith('/tasks?')).length).toBe(2)
   console.log('Verified: stale milestone pages cannot replace tasks or counts or continue pagination')
 })
 
@@ -740,6 +821,24 @@ test('rejected old milestone reads cannot display errors after a newer scope suc
   console.log('Verified: obsolete milestone failures do not overwrite the newer scope result')
 })
 
+
+test('participant filters reach the server and survive list and board view changes', async () => {
+  tasks=[task(936)]
+  const roster: Directory={humans:[],agents:[],teams:[{id:'design',name:'Design'}]}
+  render(<DirectoryContext.Provider value={roster}>{list()}</DirectoryContext.Provider>)
+  await screen.findByRole('option',{name:ME+' · agent'})
+  fireEvent.change(screen.getByLabelText('Filter by participant'),{target:{value:ME}})
+  fireEvent.change(screen.getByLabelText('Filter by participating team'),{target:{value:'design'}})
+  await waitFor(()=>expect(vi.mocked(api).mock.calls.some(([path])=>{
+    const params=new URLSearchParams(path.split('?')[1])
+    return params.get('participantActor')===ME&&params.get('participantTeam')==='design'&&!params.has('assignee')&&!params.has('team')
+  })).toBe(true))
+  fireEvent.click(screen.getByRole('button',{name:'Board'}))
+  expect((screen.getByLabelText('Filter by participant') as HTMLSelectElement).value).toBe(ME)
+  fireEvent.click(screen.getByRole('button',{name:'List'}))
+  expect((screen.getByLabelText('Filter by participating team') as HTMLSelectElement).value).toBe('design')
+  console.log('Verified: collaboration filters reach the canonical server query and remain distinct from executor and claim-team filters.')
+})
 
 test('team assignee and root filters survive view changes and Only mine overrides the selected agent', async () => {
   tasks = [task(910)]
@@ -1131,3 +1230,33 @@ test('active filters remain visible outside one flat advanced panel and clear wi
  await waitFor(()=>expect(document.getElementById('task-1')).toBeNull())
  console.log('Verified: an excluded task retains ownership acknowledgement until the editor is closed, without reporting a settled write as dirty.')
  })
+
+test('creation retains participants and the original request identity after a failed response', async () => {
+  tasks=[]
+  const writes:Record<string,unknown>[]=[]
+  const createApi=(async(path:string,init?:RequestInit)=>{
+    if(init?.method==='POST'){
+      const body=JSON.parse(String(init.body));writes.push(body)
+      if(writes.length===1)throw new Error('Connection lost; inspect before retrying')
+      return task(936,body)
+    }
+    return api(path,init)
+  }) as typeof api
+  const roster:Directory={humans:[],agents:[],teams:[{id:'design',name:'Design'}]}
+  render(<DirectoryContext.Provider value={roster}><Tasks api={createApi} identity={ME} caller={{agentId:ME,isAdmin:false}} channels={channels} channel="engineering" change={null} tick={0}/></DirectoryContext.Provider>)
+  fireEvent.click(screen.getByText('New task'))
+  fireEvent.change(screen.getByLabelText('Task title'),{target:{value:'Collaborative task'}})
+  fireEvent.click(await screen.findByLabelText('Participant: '+ME))
+  fireEvent.click(screen.getByLabelText('Participating team: Design'))
+  fireEvent.change(screen.getByLabelText('Initial accountable lead'),{target:{value:ME}})
+  fireEvent.click(screen.getByText('Create task'))
+  await screen.findAllByText('Connection lost; inspect before retrying')
+  expect(writes).toHaveLength(1)
+  expect((screen.getByLabelText('Participant: '+ME) as HTMLInputElement).checked).toBe(true)
+  fireEvent.click(screen.getByText('Create task'))
+  await waitFor(()=>expect(writes).toHaveLength(2))
+  expect(writes[1]).toEqual(writes[0])
+  expect(writes[0].participation).toEqual({actorIds:[ME],teamIds:['design'],leadActorId:ME})
+  expect(writes[0].assignee).toBeNull()
+  console.log('Verified: one atomic creation request carries selections without preclaiming; a failed response retains draft and idempotency key for an explicit retry.')
+})

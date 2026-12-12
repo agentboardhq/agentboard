@@ -230,6 +230,7 @@ public sealed class TasksController(TaskStore store, TeamStore teams, AgentBoard
         catch (AgentBoard.Api.Security.WorkGiverRefusedException ex) { return Problem(statusCode: ex.Status, title: ex.Message); }
         catch (ParentAuthorityException ex) { return Problem(statusCode: 403, title: ex.Message); }
         catch (PreAssignmentRefused ex) { return Problem(statusCode: 403, title: ex.Message); }
+        catch (Participation.TaskParticipationAuthorityException) { return Problem(statusCode:403,title:"The creator credential was revoked or expired. No task was created."); }
         catch (PathReservationException ex) { return PathsProblem(ex.Conflicts); }
         catch (CoordinationConflictException ex) { return Problem(statusCode: 409, title: ex.Message); }
         catch (CoordinationRequestException ex) { return Problem(statusCode: 400, title: ex.Message); }
@@ -350,6 +351,29 @@ public sealed class TasksController(TaskStore store, TeamStore teams, AgentBoard
             return Ok(await Resolve(updated, ct));
         }
         catch (TaskPriorityForbiddenException) { return Problem(statusCode: 403, title: "Only the creator, named holder, or admin may change task priority."); }
+        catch (CoordinationConflictException ex) { return Problem(statusCode: 409, title: ex.Message); }
+    }
+
+    [HttpPut("{id:long}/planning")]
+    public async Task<IActionResult> Planning(long id, TaskPlanningRequest input, CancellationToken ct)
+    {
+        if (Actor(input.Agent) is not { } agent) return ForbidActor(input.Agent);
+        try
+        {
+            var caller = HttpContext.Caller();
+            if (caller.Access != BoardAccess.Full) return Forbid();
+            if (await AsLiveAdmin((admin, gate) => store.UpdatePlanningAsync(id, input, agent, admin, ct,
+                async (c, tx, token) =>
+                {
+                    if (gate is not null) await gate(c, tx, token);
+                    if (!caller.IsHumanSession && !caller.LocalAdminToken && !await CurrentAgentAsync(caller, c, tx, token))
+                        throw new SessionRevoked();
+                })) is not { } updated) return NotFound();
+            await NotifyAsync(updated);
+            return Ok(await Resolve(updated, ct));
+        }
+        catch (TaskPlanningForbiddenException) { return Problem(statusCode: 403, title: "Only the creator, live holder, or admin may change task planning."); }
+        catch (CoordinationRequestException ex) { return Problem(statusCode: 400, title: ex.Message); }
         catch (CoordinationConflictException ex) { return Problem(statusCode: 409, title: ex.Message); }
     }
 
@@ -481,10 +505,7 @@ public sealed class TasksController(TaskStore store, TeamStore teams, AgentBoard
                     // Agent authentication is also a snapshot: a queued move must not outlive token rotation or disable.
                     if (caller.AgentId is null || caller.CredentialHash is null)
                         throw new ParentAuthorityException("A current full-board credential is required.");
-                    await using var live = new NpgsqlCommand("SELECT id FROM agents WHERE id=$1 AND token_hash=$2 AND disabled_at IS NULL AND approved_at IS NOT NULL FOR SHARE", c, tx);
-                    live.Parameters.AddWithValue(caller.AgentId);
-                    live.Parameters.AddWithValue(Convert.FromHexString(caller.CredentialHash));
-                    if (await live.ExecuteScalarAsync(token) is null)
+                    if (!await CurrentAgentAsync(caller, c, tx, token))
                         throw new ParentAuthorityException("The agent credential is no longer current.");
                 }));
             if (changed is null) return NotFound();
@@ -573,6 +594,15 @@ public sealed class TasksController(TaskStore store, TeamStore teams, AgentBoard
                 "An active session is required. Nothing was written.")) { StatusCode = 403 };
             context.ExceptionHandled = true;
         }
+    }
+
+    private static async Task<bool> CurrentAgentAsync(BoardCaller caller, NpgsqlConnection c, NpgsqlTransaction tx, CancellationToken ct)
+    {
+        if (caller.AgentId is null || caller.CredentialHash is null) return false;
+        await using var live = new NpgsqlCommand("SELECT id FROM agents WHERE id=$1 AND token_hash=$2 AND disabled_at IS NULL AND approved_at IS NOT NULL FOR SHARE", c, tx);
+        live.Parameters.AddWithValue(caller.AgentId);
+        live.Parameters.AddWithValue(Convert.FromHexString(caller.CredentialHash));
+        return await live.ExecuteScalarAsync(ct) is not null;
     }
 
     private async Task<T> AsLiveAdmin<T>(Func<bool, Func<NpgsqlConnection, NpgsqlTransaction, CancellationToken, Task>?, Task<T>> write)

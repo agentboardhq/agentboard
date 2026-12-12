@@ -1,3 +1,4 @@
+import { TaskParticipationTeamTasks } from './TaskParticipationTeamTasks'
 import {routeHref} from './route'
 import {useDraftReport} from './useDraftReport'
 import { useEffect, useRef, useState } from 'react'
@@ -108,6 +109,7 @@ export function TeamDirectory({ api, isAdmin = false, onDirty, focus, onOpenTeam
   const [loading,setLoading]=useState(true)
   const [archived, setArchived] = useState(false)
   const [search, setSearch] = useState('')
+  const [taskTeam, setTaskTeam] = useState<string | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   useEffect(()=>{if(focus&&!onOpenTeam)setOpen(focus.id)},[focus,onOpenTeam])
   const expanded=onOpenTeam?focus?.id??null:open
@@ -119,7 +121,7 @@ export function TeamDirectory({ api, isAdmin = false, onDirty, focus, onOpenTeam
   useEffect(() => {
     let live = true
     // Refresh metadata without destroying membership editors; a new credential must clear their old context.
-    if(identity.current!==api){identity.current=api;setTeams(null);setOpen(null);setVisited({});setPending({})}
+    if(identity.current!==api){identity.current=api;setTaskTeam(null);setTeams(null);setOpen(null);setVisited({});setPending({})}
     setError('');setLoading(true)
     void api<Team[]>('/teams?includeArchived=true').then(rows => { if (live) setTeams(rows) })
       .catch(e => { if (live) setError(e.message) }).finally(()=>{if(live)setLoading(false)})
@@ -152,6 +154,8 @@ export function TeamDirectory({ api, isAdmin = false, onDirty, focus, onOpenTeam
         {retained.includes(team)&&<p role="status">This team is absent from the latest directory read. Unfinished member changes are retained with its last loaded details.</p>}
         <p>{team.description || 'No description recorded.'}</p>
         <button type="button" aria-expanded={expanded === team.id} onClick={() => select(expanded === team.id ? null : team.id)}>{expanded === team.id ? 'Hide members' : `View members (${team.memberCount})`}</button>
+        <button type="button" aria-expanded={taskTeam === team.id} onClick={() => setTaskTeam(taskTeam === team.id ? null : team.id)}>{taskTeam === team.id ? 'Hide participating tasks' : 'View participating tasks'}</button>
+        {taskTeam === team.id && <TaskParticipationTeamTasks api={api} teamId={team.id} project={project}/>}
         {visited[team.id]&&<div hidden={expanded!==team.id}><Members api={api} id={team.id} project={project} canManage={isAdmin && !team.archivedAt} onDirty={value=>setPending(previous=>previous[team.id]===value?previous:{...previous,[team.id]:value})} onCount={count => setTeams(rows => rows?.map(row => row.id === team.id ? { ...row, memberCount: count } : row) ?? null)}/></div>}
       </article>)}</div>
     </>}

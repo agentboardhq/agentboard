@@ -93,15 +93,46 @@ with tempfile.TemporaryDirectory(prefix='agentboard-baseline-') as work:
             sql(f'CREATE DATABASE {name} TEMPLATE {template}')
             if name == 'baseline_current_adopted':
                 sql("DELETE FROM schema_versions WHERE version LIKE '%001_baseline.sql'",name)
+            # Existing tasks must keep their execution state and original create deadline when planning
+            # becomes mutable. Include every stored state and both dated/undated rows before migration.
+            sql("""
+                INSERT INTO channels(name,project_id) VALUES ('planning-upgrade','unassigned');
+                INSERT INTO tasks(channel,title,body,state,assignee,lease_expires_at,created_by,client_task_id,
+                                  version,not_before,due_at,path_prefixes)
+                SELECT 'planning-upgrade','Preserve '||s,'existing brief',s,
+                       CASE WHEN s='claimed' THEN 'fixture-holder' END,
+                       CASE WHEN s='claimed' THEN '2099-01-01'::timestamptz END,
+                       'fixture-creator',gen_random_uuid(),7,'2027-01-01'::timestamptz,
+                       CASE WHEN s<>'open' THEN '2027-02-01T10:30:00+02:00'::timestamptz END,
+                       ARRAY['fixture/reserved/']
+                FROM unnest(ARRAY['open','claimed','done','cancelled']) s;
+                """,name)
+            tasks_before=sql("SELECT jsonb_agg(to_jsonb(t) ORDER BY id) FROM tasks t WHERE channel='planning-upgrade'",name)
             migrate(name,'current')
+            tasks_after=sql("SELECT jsonb_agg(to_jsonb(t)-'estimated_work_hours'-'planned_start_at'-'creation_planning'-'creation_parent_id' ORDER BY id) FROM tasks t WHERE channel='planning-upgrade'",name)
+            assert tasks_after==tasks_before
+            assert sql("""
+                SELECT count(*) FROM tasks WHERE channel='planning-upgrade'
+                AND estimated_work_hours IS NULL AND planned_start_at IS NULL
+                AND (creation_planning->>'dueAt')::timestamptz IS NOT DISTINCT FROM due_at
+                AND creation_planning ?& ARRAY['estimatedWorkHours','plannedStartAt','dueAt']
+                AND creation_planning->>'estimatedWorkHours' IS NULL
+                AND creation_planning->>'plannedStartAt' IS NULL
+                """,name)=='4'
+            # Participation must not reinterpret a current executor or owner as a collaborator.
+            # These tables remain empty even when the upgrade fixtures include claimed tasks.
+            for table in ['task_participation','task_participant_actors','task_participant_teams','task_participation_events','task_participation_receipts']:
+                assert sql(f'SELECT count(*) FROM {table}',name)=='0'
+            assert sql("SELECT condeferrable AND condeferred FROM pg_constraint WHERE conname='task_participation_explicit_lead'",name)=='t'
             assert sql('SELECT count(*) FROM project_teams',name)=='0'
             assert sql('SELECT count(*) FROM projects WHERE teams_version<>0',name)=='0'
             if name == 'baseline_current_adopted':
                 assert sql("SELECT body FROM messages WHERE channel='customer-channel'",name)=='preserve this record'
                 assert sql('SELECT state FROM upload_policy',name)=='disabled'
             current=snapshot(name);migrate(name,'current');assert snapshot(name)==current
-        print('Verified: current project-team migration applies to fresh and populated legacy databases and remains idempotent.',flush=True)
+        print('Verified: current migrations preserve existing task states, leases, gates, deadlines and reservations on baseline/adopted databases; planning starts unset with original-deadline snapshots and reruns are idempotent.',flush=True)
 
+        print('Verified: participation migration preserves all existing task fields, leaves selections/history empty and defers the explicit-lead constraint for atomic replacements on baseline/adopted databases.',flush=True)
         sql('CREATE DATABASE baseline_rollback TEMPLATE baseline_legacy')
         sql("DELETE FROM schema_versions WHERE version LIKE '%001_baseline.sql'",'baseline_rollback')
         before=snapshot('baseline_rollback')

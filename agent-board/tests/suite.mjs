@@ -125,3 +125,6 @@ import './issues.test.mjs'
 
 import './worker-status.test.mjs'
 import './worker-usage.test.mjs'
+import './task-planning.test.mjs'
+
+import './task-participation.test.mjs'

@@ -72,7 +72,7 @@ function MilestoneDetail({api,id,project,projects,onOpenTasks,onNavigate,onChang
     <h3>Linked tasks</h3><p>{record.taskCounts.done} done · {record.taskCounts.claimed} claimed · {record.taskCounts.open} open · {record.taskCounts.cancelled} cancelled · {record.taskCounts.blocked??0} blocked · {record.taskCounts.orphaned??0} orphaned</p>
     <p className="muted">Task progress and acceptance are separate. Mark achieved only after reviewing the outcome.</p>
     <button className="secondary" onClick={()=>onOpenTasks(record.id,record.taskIds)}>Open linked tasks</button>
-    <ReferencePreviewApi.Provider value={api}><div className="milestone-task-links">{record.taskIds.map(task=><LinkedTaskReference key={task} api={api} id={task} onNavigate={onNavigate}/>)}</div></ReferencePreviewApi.Provider>
+    <ReferencePreviewApi.Provider value={api}><div className="milestone-task-links">{record.taskIds.map(task=><LinkedTaskReference key={task} api={api} id={task} onNavigate={onNavigate} showParticipation/>)}</div></ReferencePreviewApi.Provider>
     <RelatedIssues api={api} milestoneId={id} onNavigate={onNavigate} onReport={onReportIssue?()=>onReportIssue(id):undefined}/>
     {!!record.events?.length&&<details><summary>Milestone history</summary><p>Recorded submissions, not inferred differences. Showing up to the latest 100 events.</p><ol>{record.events.map((event,i)=><li key={i}>Version {event.version} · {event.actor} · {event.kind??'Updated'} · <time dateTime={event.occurredAt}>{new Date(event.occurredAt).toLocaleString()}</time><MilestoneEventDetail detail={event.detail}/></li>)}</ol></details>}
   </article>

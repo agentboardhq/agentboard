@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.mjs",
     "smoke": "node smoke.mjs",
-    "test": "node --test inbox-hint.test.mjs ca-check.test.mjs meta-provenance.adapter.test.mjs task-receipts.test.mjs outage.adapter.test.mjs schema-defaults.test.mjs http-server.test.mjs feature-parity.test.mjs task-parent.adapter.test.mjs ownership.adapter.test.mjs",
+    "test": "node --test inbox-hint.test.mjs ca-check.test.mjs meta-provenance.adapter.test.mjs task-receipts.test.mjs outage.adapter.test.mjs schema-defaults.test.mjs http-server.test.mjs feature-parity.test.mjs task-parent.adapter.test.mjs ownership.adapter.test.mjs task-planning.adapter.test.mjs",
     "probe:host-launch": "node --test host-launch.probe.mjs",
     "start:http": "node http-server.mjs"
   },

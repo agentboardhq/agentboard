@@ -154,6 +154,7 @@ vi.mock('./api', async importOriginal => {
     }
     if (/^\/tasks\/\d+\/(events|revisions)/.test(path)) return []
     if (/^\/tasks\/\d+\/worker-usage/.test(path)) return {items:[],hasMore:false}
+    if (/^\/tasks\/\d+\/participation$/.test(path)) return { version: 1, actorIds: [], teamIds: [], leadActorId: null, effectiveActors: [], canEdit: false }
     if (path.startsWith('/tasks')) return { items: [task(26), task(27, { assignee: 'agent-two', state: 'claimed', storedState: 'claimed',
       leaseExpiresAt: '2099-01-01T00:00:00.000Z' })], nextCursor: 0, hasMore: false } satisfies TaskPage
     // The board is 0.6.0 throughout, so a test says what this browser last saw and nothing else.
